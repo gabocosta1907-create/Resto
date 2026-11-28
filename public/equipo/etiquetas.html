@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Hoja de etiquetas</title>
 <style>
-:root{--m:5mm}
+:root{--m:5mm;--b:calc((210mm - 2*var(--m))/3)}
 *{box-sizing:border-box}
 body{margin:0;background:#EEE;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#111}
 .barra{position:sticky;top:0;z-index:5;background:#2B2B2B;color:#fff;padding:12px 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:15px}
@@ -10,18 +10,18 @@ body{margin:0;background:#EEE;font-family:system-ui,-apple-system,Segoe UI,Robot
 .barra select{min-height:40px;border-radius:8px;border:0;padding:0 8px;font:15px system-ui}
 .barra .n{opacity:.8;font-size:13px;flex-basis:100%}
 .err{color:#B3402F;padding:14px 24px;font-weight:600;margin:0}
-.hoja{width:210mm;height:297mm;margin:14px auto;background:#fff;padding:var(--m);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr);box-shadow:0 2px 10px rgba(0,0,0,.15);page-break-after:always;break-after:page;overflow:hidden}
-.et{border:.2mm dashed #BBB;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1.5mm;overflow:hidden}
-.q{width:44mm;height:44mm;flex:none}.q svg{width:100%;height:100%;display:block}
-.t1{font-weight:800;font-size:6mm;line-height:1.1;margin-top:.8mm}
-.t2{font-size:3.4mm;line-height:1.2;margin-top:.6mm;color:#333}
-.cd{font:2.6mm/1 ui-monospace,Menlo,monospace;color:#888;margin-top:.8mm;letter-spacing:.2mm}
+.hoja{width:210mm;height:297mm;margin:14px auto;background:#fff;padding:var(--m);display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(0,0,0,.15);page-break-after:always;break-after:page;overflow:hidden}
+.cab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+.cab .s{font-size:3.4mm;color:#444}.cab .k{font-weight:800;font-size:10mm;letter-spacing:1.5mm;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:repeat(4,var(--b));flex:none}
+.et{border:.2mm dashed #BBB;overflow:hidden}
+.q{width:100%;height:100%}.q svg{width:100%;height:100%;display:block}
 @page{size:A4;margin:0}
 @media print{body{background:#fff}.barra,#errs{display:none}.hoja{margin:0;box-shadow:none;width:210mm;height:297mm}.hoja:last-child{page-break-after:auto;break-after:auto}.et{border-color:#CCC}}
 </style></head><body>
 <div class="barra"><button id="imp" type="button">Imprimir</button><button id="pdf" type="button">Descargar PDF</button>
 <label>Margen de la hoja <select id="mar"><option value="0">0 mm</option><option value="5" selected>5 mm</option><option value="10">10 mm</option></select></label>
-<span class="n">Imprimir: en el cuadro de impresión elegí tamaño A4 y escala 100 % (sin «ajustar a la página»). Para llevar a una imprenta usá «Descargar PDF» (A4, vectorial, a tamaño real). Son 12 etiquetas por hoja (3 columnas × 4 filas), cada una con su QR propio y sin número de mesa: la mesa se asigna después desde Gratto.</span></div>
+<span class="n">Imprimir: en el cuadro de impresión elegí tamaño A4 y escala 100 % (sin «ajustar a la página»). Para llevar a una imprenta usá «Descargar PDF» (A4, vectorial, a tamaño real). Son 12 etiquetas por hoja (3 columnas × 4 filas), cada una con su QR propio y sin número de mesa: la mesa se asigna después desde Gratto. El código de la hoja va una sola vez, arriba: se anota al asociarla al comercio (llevá la hoja entera, sin recortar).</span></div>
 <div id="errs"></div>
 <div id="hojas"></div>
 <script src="qr.js"></script>
@@ -34,13 +34,9 @@ body{margin:0;background:#EEE;font-family:system-ui,-apple-system,Segoe UI,Robot
   for(var r=0;r<n;r++)for(var k=0;k<n;k++)if(z.isDark(r,k))d+='M'+(k+4)+' '+(r+4)+'h1v1h-1z';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+(n+8)+' '+(n+8)+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'}
  function hoja(c,h){
-  var base=location.origin+'/q/'+c,html='';
-  for(var i=0;i<N;i++){
-   html+='<div class="et"><div class="q">'+qrSvg(base+'/'+(i+1))+'</div>'
-    +'<div class="t1">Mirá la carta</div><div class="t2">Escaneá este código</div>'
-    +'<div class="cd">'+esc(c)+'</div></div>';
-  }
-  var d=document.createElement('div');d.className='hoja';d.innerHTML=html;return d}
+  var base=location.origin+'/q/'+c,html='<div class="cab"><div class="s">Código de la hoja · anotalo al asociarla al comercio · no recortar antes</div><div class="k">'+esc(c.toUpperCase())+'</div></div><div class="grid">';
+  for(var i=0;i<N;i++)html+='<div class="et"><div class="q">'+qrSvg(base+'/'+(i+1))+'</div></div>';
+  var d=document.createElement('div');d.className='hoja';d.innerHTML=html+'</div>';return d}
  document.getElementById('imp').onclick=function(){window.print()};
  document.getElementById('mar').onchange=function(){document.documentElement.style.setProperty('--m',this.value+'mm')};
  var errs=document.getElementById('errs');
@@ -60,23 +56,21 @@ body{margin:0;background:#EEE;font-family:system-ui,-apple-system,Segoe UI,Robot
  function lit(t){var o='(';for(var i=0;i<t.length;i++){var c=t.charCodeAt(i);if(c===40||c===41||c===92)o+='\\'+t[i];else if(c<32||c>126)o+='\\'+('00'+(c&255).toString(8)).slice(-3);else o+=t[i]}return o+')'}
  function f2(x){return x.toFixed(2)}
  function paginaPdf(c,h,mm){
-  var W=595.28,H=841.89,pt=72/25.4,m=mm*pt,cw=(W-2*m)/3,ch=(H-2*m)/4,qs=44*pt,bloque=qs+37,s='q\n0.57 w [2 2] 0 d 0.73 G\n',txt='',cache={};
+  var W=595.28,H=841.89,pt=72/25.4,m=mm*pt,cw=(W-2*m)/3,ch=cw,qs=cw,cab=H-2*m-4*ch,yG=H-m-cab,s='q\n0.57 w [2 2] 0 d 0.73 G\n',txt='',cache={};
   for(var i=0;i<N;i++){
    var url=location.origin+'/q/'+c+'/'+(i+1);
    var z=cache[url];if(!z){z=qrcode(0,'M');z.addData(url);z.make();cache[url]=z}
-   var n=z.getModuleCount(),ms=qs/(n+8),col=i%3,fila=Math.floor(i/3),x0=m+col*cw,yT=H-m-fila*ch;
+   var n=z.getModuleCount(),ms=qs/(n+8),col=i%3,fila=Math.floor(i/3),x0=m+col*cw,yT=yG-fila*ch;
    s+=f2(x0)+' '+f2(yT-ch)+' '+f2(cw)+' '+f2(ch)+' re S\n';
-   var qx=x0+(cw-qs)/2,qy=yT-(ch-bloque)/2;
+   var qx=x0,qy=yT;
    s+='0 g\n';
    for(var r=0;r<n;r++){var k=0;while(k<n){if(!z.isDark(r,k)){k++;continue}var k0=k;while(k<n&&z.isDark(r,k))k++;
      s+=f2(qx+(k0+4)*ms)+' '+f2(qy-(r+5)*ms)+' '+f2((k-k0)*ms)+' '+f2(ms)+' re\n'}}
    s+='f\n';
-   var yb=qy-qs,t1='Mirá la carta',t2='Escaneá este código',t3=c;
-   var ty=yb-2.3-12.5,sy=ty-3-7.5,cy=sy-3-6.5;
-   txt+='BT /F2 17 Tf 0 g '+f2(x0+(cw-ancho(t1,17,1))/2)+' '+f2(ty)+' Td '+lit(t1)+' Tj ET\n';
-   txt+='BT /F1 9.6 Tf 0.2 g '+f2(x0+(cw-ancho(t2,9.6))/2)+' '+f2(sy)+' Td '+lit(t2)+' Tj ET\n';
-   txt+='BT /F1 7.4 Tf 0.53 g '+f2(x0+(cw-ancho(t3,7.4))/2)+' '+f2(cy)+' Td '+lit(t3)+' Tj ET\n';
   }
+  var u=c.toUpperCase(),a1='Código de la hoja · anotalo al asociarla al comercio · no recortar antes',ty=H-m-cab/2;
+  txt+='BT /F1 9.6 Tf 0.27 g '+f2((W-ancho(a1,9.6))/2)+' '+f2(ty+14)+' Td '+lit(a1)+' Tj ET\n';
+  txt+='BT /F2 28 Tf 0 g '+f2((W-ancho(u,28,1)-4*u.length)/2)+' '+f2(ty-17)+' Td 4 Tc '+lit(u)+' Tj 0 Tc ET\n';
   return s+'Q\n'+txt}
  function armarPdf(paginas){
   var o=[],np=paginas.length,kids=[];
