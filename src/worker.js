@@ -36,6 +36,7 @@ async function quien(env,req){
 // ───────── Despliegue desde el campo (etapa C) ─────────
 const FUENTES=['Newsreader','DM Sans','Playfair Display','Cormorant Garamond','Inter','Lora','Fraunces','Work Sans'];
 const COLOR=/^#[0-9a-fA-F]{6}$/;
+const LOGO=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;// logo chico dentro de la carta; sin SVG (puede llevar scripts)
 const MAPA=/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page|maps\.google\.com)/i;
 const ID=/^[a-z0-9][a-z0-9_-]{0,119}$/;
 const RATIO=/^\d{1,2}(\.\d+)?\/\d{1,2}(\.\d+)?$/;
@@ -51,6 +52,7 @@ function limpiar(p,slug){
   for(const k of['subtitulo','bajada','direccion','horario'])if(R[k])o.resto[k]=txt(R[k],120);
   if(R.whatsapp)o.resto.whatsapp=String(R.whatsapp).replace(/[^\d+]/g,'').slice(0,20);
   if(R.mapa){if(MAPA.test(String(R.mapa))&&String(R.mapa).length<1200)o.resto.mapa=String(R.mapa);else av.push('El link de Google Maps no es válido y se omitió.')}
+  if(R.logo){if(typeof R.logo==='string'&&R.logo.length<=90000&&LOGO.test(R.logo))o.resto.logo=R.logo;else av.push('El logo no es válido (PNG, JPG o WebP chico) y se omitió.')}
   if(R.resena&&o.resto.mapa)o.resto.resena={titulo:txt(R.resena.titulo,60),texto:txt(R.resena.texto,200),boton:txt(R.resena.boton,40)};
   const T=R.tema||{};const tm={escala:'fina',pesoTitulos:T.pesoTitulos===500?500:400};
   for(const k of['fondo','texto','acento','cabecera','cabeceraTexto','piedra'])if(COLOR.test(String(T[k]||'')))tm[k]=T[k];else if(k!=='piedra')er.push('Falta el color «'+k+'» del estilo.');
