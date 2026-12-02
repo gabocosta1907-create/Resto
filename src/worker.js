@@ -34,7 +34,9 @@ async function quien(env,req){
 
 
 // ───────── Despliegue desde el campo (etapa C) ─────────
-const FUENTES=['Newsreader','DM Sans','Playfair Display','Cormorant Garamond','Inter','Lora','Fraunces','Work Sans'];
+// Catálogo de tipografías (Google Fonts) y pesos que existen para títulos. El cuerpo pide 400, 500 y 600: no va 'DM Serif Display' (solo 400).
+const FUENTES={'Newsreader':[400,500],'DM Sans':[400,500],'Playfair Display':[400,500,600,700],'Cormorant Garamond':[400,500,600,700],'Inter':[400,500,600,700],'Lora':[400,500,600,700],'Fraunces':[400,500,600,700],'Work Sans':[400,500,600,700],'Fredoka':[400,500,600,700],'Baloo 2':[400,500,600,700,800],'Nunito':[400,500,600,700,800],'Poppins':[400,500,600,700],'Montserrat':[400,500,600,700,800],'DM Serif Display':[400]};
+const esFuente=n=>typeof n==='string'&&Object.prototype.hasOwnProperty.call(FUENTES,n);
 const COLOR=/^#[0-9a-fA-F]{6}$/;
 const LOGO=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;// logo chico dentro de la carta; sin SVG (puede llevar scripts)
 const MAPA=/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page|maps\.google\.com)/i;
@@ -54,9 +56,9 @@ function limpiar(p,slug){
   if(R.mapa){if(MAPA.test(String(R.mapa))&&String(R.mapa).length<1200)o.resto.mapa=String(R.mapa);else av.push('El link de Google Maps no es válido y se omitió.')}
   if(R.logo){if(typeof R.logo==='string'&&R.logo.length<=90000&&LOGO.test(R.logo)){o.resto.logo=R.logo;const la=Math.round(Number(R.logoAlto));if(la>=24&&la<=48)o.resto.logoAlto=la}else av.push('El logo no es válido (PNG, JPG o WebP chico) y se omitió.')}
   if(R.resena&&o.resto.mapa)o.resto.resena={titulo:txt(R.resena.titulo,60),texto:txt(R.resena.texto,200),boton:txt(R.resena.boton,40)};
-  const T=R.tema||{};const tm={escala:'fina',pesoTitulos:T.pesoTitulos===500?500:400};
+  const T=R.tema||{};const tm={escala:'fina',pesoTitulos:400};
   for(const k of['fondo','texto','acento','cabecera','cabeceraTexto','piedra'])if(COLOR.test(String(T[k]||'')))tm[k]=T[k];else if(k!=='piedra')er.push('Falta el color «'+k+'» del estilo.');
-  tm.titulos=FUENTES.includes(T.titulos)?T.titulos:'Newsreader';tm.cuerpo=FUENTES.includes(T.cuerpo)?T.cuerpo:'DM Sans';
+  tm.titulos=esFuente(T.titulos)?T.titulos:'Newsreader';tm.cuerpo=esFuente(T.cuerpo)&&T.cuerpo!=='DM Serif Display'?T.cuerpo:'DM Sans';{const pw=Number(T.pesoTitulos)||400;tm.pesoTitulos=FUENTES[tm.titulos].reduce((x,y)=>Math.abs(y-pw)<Math.abs(x-pw)?y:x)}
   if(!tm.piedra)tm.piedra=tm.acento;o.resto.tema=tm;
   const ids=new Set();let ni=0;o.secciones=[];
   if(p.secciones.length<1||p.secciones.length>40)er.push('La carta debe tener entre 1 y 40 secciones.');

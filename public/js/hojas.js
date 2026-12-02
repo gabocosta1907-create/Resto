@@ -27,7 +27,9 @@ const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
 root.setProperty('--ft',`'${T.titulos}',serif`);root.setProperty('--fb',`'${T.cuerpo}',sans-serif`);root.setProperty('--wt',T.pesoTitulos||500);document.documentElement.classList.toggle('fina',T.escala==='fina');if(T.nombreTam)root.setProperty('--nm',T.nombreTam+'px');if(T.precioTam)root.setProperty('--pr',T.precioTam+'px');
 const fam=(n,w)=>`family=${n.replace(/ /g,'+')}:wght@${w}`;
 // El bloque de Marian usa siempre la identidad de Marian.
-$('#gf').href=`https://fonts.googleapis.com/css2?${[fam(T.titulos,T.pesoTitulos||500),fam(T.cuerpo,'400;500;600'),fam('Instrumental Serif','400'),fam('Nunito','400;600'),fam('Nunito Sans','700')].join('&')}&display=swap`;
+$('#gf').href=`https://fonts.googleapis.com/css2?${[fam('Instrumental Serif','400'),fam('Nunito','400;600'),fam('Nunito Sans','700')].join('&')}&display=swap`;
+// Tipografías de la carta en una hoja aparte: si una no carga, no se pierden las de Marian.
+{const ws=[...new Set([+T.pesoTitulos||500,400,500,600])].sort((a,b)=>a-b).join(';'),fl=document.createElement('link');fl.rel='stylesheet';fl.href=`https://fonts.googleapis.com/css2?${(T.titulos===T.cuerpo?[fam(T.titulos,ws)]:[fam(T.titulos,String(+T.pesoTitulos||500)),fam(T.cuerpo,'400;500;600')]).join('&')}&display=swap`;document.head.appendChild(fl)}
 const ext=u=>/^https?:/.test(u);
 const imgSrc=(u,w)=>ext(u)?(/images\.unsplash\.com|plus\.unsplash\.com/.test(u)?u.replace(/([?&])w=\d+/,'$1w='+w).replace(/&h=\d+/,''):u):dir+u;
 const imgAttr=u=>ext(u)?' referrerpolicy="no-referrer"':'';
