@@ -577,7 +577,8 @@ const app={
       if(req.method==='GET'&&p==='/api/yo'){
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian});
+        const gr=q.rol==='comercio'?await env.ESTADO.get('gr:'+slug,'json'):null;
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on)});
       }
       if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/portal/solicitar'){
         if(!env.RESTO_SVC_KEY)return J({error:'el pedido a Marian todavía no está disponible'},503);

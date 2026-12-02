@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5D50">
+<title>Gratto</title>
+<style>
+:root{--ink:#1d2b26;--sub:#5b6a64;--bg:#F6F4EE;--ac:#2F5D50;--acs:#E3EEE8;--bad:#9B1C14}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.c{background:#fff;border:1px solid #e3dfd3;border-radius:18px;padding:26px 22px;max-width:440px;width:100%;text-align:center}
+h1{font-size:26px;margin:6px 0 8px}p{margin:8px 0;color:var(--sub)}
+.m{font-size:44px}.rol{display:inline-block;background:var(--acs);color:var(--ac);border-radius:20px;padding:4px 14px;font-weight:700;margin:6px 0}
+.mal h1{color:var(--bad)}
+</style></head><body>
+<div class="c" id="c"><div class="m">…</div><p>Un momento…</p></div>
+<script>
+'use strict';
+var LK='gratto_persona',R=document.getElementById('c');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var ROL={mozo:'Mozo',cocina:'Cocina',cafeteria:'Cafetería',supervisor:'Supervisor'};
+function mostrar(emoji,titulo,texto,mal,rol){R.className='c'+(mal?' mal':'');R.innerHTML='<div class="m">'+emoji+'</div><h1>'+esc(titulo)+'</h1>'+(rol?'<div class="rol">'+esc(ROL[rol]||rol)+'</div>':'')+'<p>'+texto+'</p>'}
+function guardado(){try{return JSON.parse(localStorage.getItem(LK)||'null')}catch(e){return null}}
+function guardar(g){try{localStorage.setItem(LK,JSON.stringify(g));return true}catch(e){return false}}
+async function post(c,ruta,cuerpo,tok){var r=await fetch('/api/'+encodeURIComponent(c)+ruta,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(cuerpo)}),j={};try{j=await r.json()}catch(e){}j.status=r.status;return j}
+async function inicio(){
+  var h=new URLSearchParams(location.hash.slice(1)),c=h.get('c'),t=h.get('t');
+  if(c&&t){ // el QR o el enlace que mandó el supervisor
+    if(!/^[a-z0-9-]{1,40}$/.test(c)){mostrar('⚠️','Este enlace no sirve','Pedile al supervisor que te mande uno nuevo.',true);return}
+    var j;try{j=await post(c,'/personal/activar',{token:t})}catch(e){mostrar('📶','Sin conexión','Revisá tu internet y volvé a abrir el enlace.',true);return}
+    if(!j.ok){mostrar('⚠️','Este QR ya no vale','Pedile al supervisor uno nuevo (puede haber sido reemplazado).',true);return}
+    var ok=guardar({c:c,t:t,nombre:j.nombre,rol:j.rol});history.replaceState(null,'',location.pathname);
+    mostrar('✅','¡Listo, '+j.nombre+'!','Este celular quedó guardado'+(ok?'':' (pero tu navegador no deja recordarlo: no uses modo privado)')+' como <b>'+esc(c)+'</b>. Ya no hace falta volver a leer el QR.',false,j.rol);return;
+  }
+  var g=guardado();
+  if(!g||!g.t){mostrar('📷','Leé tu QR','Abrí la cámara del celular y apuntá al QR que te dio el supervisor, o abrí el enlace que te mandó por WhatsApp.');return}
+  try{
+    var r=await fetch('/api/'+encodeURIComponent(g.c)+'/personal/yo',{headers:{'x-personal-token':g.t}}),y={};try{y=await r.json()}catch(e){}
+    if(r.status===401||r.status===404){try{localStorage.removeItem(LK)}catch(e){}mostrar('⚠️','Tu QR ya no vale','El supervisor lo reemplazó o te dio de baja. Pedile uno nuevo.',true);return}
+    if(!y.ok){mostrar('📶','No pudimos conectar','Probá de nuevo en un momento.',true);return}
+    mostrar('👋','Hola, '+y.nombre,'Tu acceso está guardado en <b>'+esc(g.c)+'</b>.',false,y.rol);
+  }catch(e){mostrar('📶','Sin conexión','Revisá tu internet y volvé a abrir esta página.',true)}
+}
+inicio();
+</script></body></html>

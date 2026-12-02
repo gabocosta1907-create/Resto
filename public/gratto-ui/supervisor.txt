@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5D50">
+<title>Gratto · Supervisor</title>
+<style>
+:root{--ink:#1d2b26;--sub:#5b6a64;--bg:#F6F4EE;--card:#fff;--ac:#2F5D50;--acs:#E3EEE8;--bad:#9B1C14;--line:#e3dfd3}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:80px}
+header{background:var(--ac);color:#fff;padding:14px 16px;display:flex;align-items:baseline;gap:10px;position:sticky;top:0;z-index:5}
+header b{font-size:20px}header span{opacity:.85;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+h2{font-size:18px;margin:0 0 4px}.sub{color:var(--sub);font-size:14px;margin:0 0 10px}
+button{font:inherit;border:0;border-radius:12px;padding:12px 16px;min-height:46px;background:var(--ac);color:#fff;font-weight:600;cursor:pointer}
+button.sec{background:var(--acs);color:var(--ac)}button.mal{background:#f7e4e2;color:var(--bad)}button.chico{min-height:38px;padding:8px 12px;font-size:14px}
+button:disabled{opacity:.5}
+input,select{font:inherit;width:100%;min-height:46px;border:1px solid #cfc9b8;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+label.t{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+.fila{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fila>.crece{flex:1;min-width:140px}
+.sw{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.tog{position:relative;width:64px;height:36px;border-radius:18px;background:#bdb8a8;flex:none;padding:0;min-height:0}
+.tog::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;transition:left .15s}
+.tog.on{background:var(--ac)}.tog.on::after{left:32px}
+.p{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.p:first-of-type{border-top:0}
+.p .n{flex:1;min-width:120px;font-weight:600}.rol{font-size:12px;background:var(--acs);color:var(--ac);border-radius:20px;padding:3px 10px;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips label{flex:1;min-width:84px}
+.chips input{position:absolute;opacity:0;width:1px;min-height:0}
+.chips span{display:block;text-align:center;border:1px solid #cfc9b8;border-radius:12px;padding:11px 6px;background:#fff;font-weight:600}
+.chips input:checked+span{background:var(--ac);border-color:var(--ac);color:#fff}
+.vacio{color:var(--sub);padding:6px 0}
+.msg{border-radius:12px;padding:12px;background:var(--acs);margin:10px 0}.msg.mal{background:#f7e4e2;color:var(--bad)}
+.mesa{border-top:1px solid var(--line);padding:12px 0}.mesa:first-of-type{border-top:0}
+.mesa h3{margin:0 0 6px;font-size:17px}.cod{display:inline-flex;gap:6px;align-items:center;background:#f1eee4;border-radius:10px;padding:4px 6px 4px 10px;margin:3px 6px 3px 0;font-size:14px}
+.cod button{min-height:28px;padding:2px 9px;font-size:13px;background:#fff;color:var(--bad)}
+.paso{display:flex;align-items:center;gap:8px}.paso button{width:46px;padding:0;font-size:22px}.paso output{min-width:84px;text-align:center;font-size:22px;font-weight:700}
+.vel{position:fixed;inset:0;background:rgba(20,30,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.hoja{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.hoja h2{margin-bottom:6px}.qrbox{display:flex;justify-content:center;margin:10px 0}.qrbox canvas{width:min(70vw,280px);height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px}
+.enl{word-break:break-all;font-size:12px;color:var(--sub);background:#f4f2ea;border-radius:8px;padding:8px}
+video{width:100%;border-radius:12px;background:#000;max-height:46vh;object-fit:cover}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;z-index:30;max-width:92vw}
+.ok{color:var(--ac);font-weight:600}
+</style></head><body>
+<header><b>Gratto</b><span id="com"></span></header>
+<main id="raiz"><div class="msg">Cargando…</div></main>
+<script src="/v/qr.js"></script><script src="/v/jsqr.js"></script>
+<script>
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+function el(t,a,h){var e=document.createElement(t);if(a)for(var k in a)e.setAttribute(k,a[k]);if(h!=null)e.innerHTML=h;return e}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var RAIZ=$('#raiz'),ST={slug:'',tok:'',cfg:null,personal:[],qrs:{},mozos:{}},LK='gratto_sup';
+
+// ---------- acceso: el enlace/QR que entregó el operador (el del backoffice) ----------
+function leerEnlace(){
+  var h=new URLSearchParams(location.hash.slice(1)),t=h.get('t'),c=h.get('c');
+  try{
+    if(t){localStorage.setItem(LK,JSON.stringify({t:t,c:c||''}));history.replaceState(null,'',location.pathname)}
+    var g=JSON.parse(localStorage.getItem(LK)||'null');if(g&&g.t){ST.tok=g.t;ST.slug=g.c||''}
+  }catch(e){if(t){ST.tok=t;ST.slug=c||''}}
+}
+function olvidar(){try{localStorage.removeItem(LK)}catch(e){}}
+function aviso(titulo,texto,mal){RAIZ.innerHTML='<section><h2>'+esc(titulo)+'</h2><div class="msg'+(mal?' mal':'')+'">'+texto+'</div></section>'}
+async function api(ruta,cuerpo){
+  var op={headers:{'x-personal-token':ST.tok}};
+  if(cuerpo!==undefined){op.method='POST';op.headers['content-type']='application/json';op.body=JSON.stringify(cuerpo)}
+  var r=await fetch('/api/'+ST.slug+ruta,op),j={};try{j=await r.json()}catch(e){}
+  j.status=r.status;return j;
+}
+async function entrar(){
+  leerEnlace();
+  if(!ST.tok){aviso('Falta tu acceso','Abrí esta página desde el <b>enlace o QR de tu herramienta</b> (el que te dio el operador al crear la carta).',true);return}
+  if(!ST.slug){
+    var r=await fetch('/api/quien',{headers:{'x-personal-token':ST.tok}}),j={};try{j=await r.json()}catch(e){}
+    if(r.status===401){olvidar();aviso('Este enlace ya no vale','Pedile al operador que te mande uno nuevo (por WhatsApp).',true);return}
+    if(j.motivo==='gratto_apagado'){aviso('Pedidos por mesa no activados','Todavía no está activado Gratto en tu comercio. Pedile al operador que lo active y volvé a abrir esta página.',true);return}
+    if(!j.ok){aviso('No pudimos entrar','Probá de nuevo en un momento.',true);return}
+    ST.slug=j.slug;
+  }
+  var y=await api('/personal/yo');
+  if(y.status===401||y.status===404||y.rol!=='supervisor'){olvidar();aviso('Este enlace ya no vale','Pedile al operador que te mande uno nuevo (por WhatsApp).',true);return}
+  $('#com').textContent=ST.slug;document.title='Gratto · '+ST.slug;
+  armar();await refrescar();setInterval(function(){if(!document.hidden&&!$('.vel'))refrescar()},20000);
+}
+
+// ---------- datos ----------
+async function refrescar(){
+  var r=await Promise.all([api('/config/completa'),api('/personal/lista'),api('/config/mesas')]);
+  if(r[0].ok)ST.cfg=r[0];if(r[1].ok)ST.personal=r[1].personal;if(r[2].ok){ST.qrs=r[2].qrs||{};ST.mozos=r[2].mozos||{}}
+  pintar();
+}
+function armar(){
+  RAIZ.innerHTML='<section id="s-ped"></section><section id="s-per"></section><section id="s-mes"></section>';
+}
+function pintar(){pintarPedido();pintarPersonal();pintarMesas()}
+function aviseError(j){
+  var m={nombre_en_uso:'Ya hay alguien con ese nombre.',dato_invalido:'Revisá los datos.',no_habilitado:'Los pedidos de clientes no están activados para este comercio.',sin_permiso:'No tenés permiso para eso.',sesion_invalida:'El enlace ya no vale. Pedile uno nuevo al operador.',no_existe:'Ya no existe.',mesa_ocupada:'La mesa está en uso.'};
+  toast(m[j&&j.motivo]||'No se pudo. Probá de nuevo.');
+}
+var tt;function toast(t){var x=$('.toast');if(x)x.remove();x=el('div',{class:'toast'},esc(t));document.body.appendChild(x);clearTimeout(tt);tt=setTimeout(function(){x.remove()},3200)}
+function hoja(html){var v=el('div',{class:'vel'});var h=el('div',{class:'hoja'},html);v.appendChild(h);document.body.appendChild(v);v.addEventListener('click',function(e){if(e.target===v)cerrar(v)});return {v:v,h:h}}
+function cerrar(v){if(v._fin)v._fin();v.remove()}
+function preguntar(texto,si,no){
+  return new Promise(function(res){
+    var o=hoja('<h2>'+esc(texto)+'</h2><div class="fila" style="margin-top:12px"><button class="sec crece" id="n">'+esc(no||'No')+'</button><button class="crece mal" id="s">'+esc(si)+'</button></div>');
+    $('#n',o.h).onclick=function(){res(false);cerrar(o.v)};$('#s',o.h).onclick=function(){res(true);cerrar(o.v)};
+    o.v._fin=function(){res(false)};
+  });
+}
+function pregunta(texto,si,fnSi,no){preguntar(texto,si,no).then(function(ok){if(ok)fnSi()})}
+
+// ---------- pedido del cliente ----------
+function pintarPedido(){
+  var c=ST.cfg,s=$('#s-ped');if(!c)return;
+  if(!c.habilitado){s.innerHTML='<h2>Pedidos de los clientes</h2><div class="msg">Todavía no están activados para este comercio. Si los querés, pedíselo al operador.</div>';return}
+  s.innerHTML='<div class="sw"><div><h2>Pedidos de los clientes</h2><p class="sub" style="margin:0">'+(c.activo?'Los clientes pueden pedir desde su celular.':'Pausado: la carta se ve, pero no se puede pedir.')+'</p></div><button class="tog'+(c.activo?' on':'')+'" id="tg" aria-label="Pedidos de los clientes" aria-pressed="'+!!c.activo+'"></button></div>';
+  $('#tg').onclick=async function(){this.disabled=true;var j=await api('/config/activo',{valor:!c.activo,por:'supervisor'});if(!j.ok)aviseError(j);await refrescar()};
+}
+
+// ---------- personal ----------
+var ROLES=[['mozo','Mozo'],['cocina','Cocina'],['cafeteria','Cafetería'],['supervisor','Supervisor']];
+var nombreRol=function(r){for(var i=0;i<ROLES.length;i++)if(ROLES[i][0]===r)return ROLES[i][1];return r};
+function pintarPersonal(){
+  var s=$('#s-per'),h='<h2>Personal</h2><p class="sub">Cada persona tiene su QR. Lo lee una vez con su celular y queda guardado.</p>';
+  if(!ST.personal.length)h+='<div class="vacio">Todavía no cargaste a nadie.</div>';
+  ST.personal.forEach(function(p){h+='<div class="p"><span class="n">'+esc(p.nombre)+'</span><span class="rol">'+esc(nombreRol(p.rol))+'</span><button class="sec chico" data-a="qr" data-i="'+esc(p.id)+'">QR nuevo</button><button class="mal chico" data-a="baja" data-i="'+esc(p.id)+'">Dar de baja</button></div>'});
+  h+='<div style="margin-top:12px"><button id="agp">＋ Agregar persona</button></div>';
+  s.innerHTML=h;
+  $('#agp').onclick=formAlta;
+  s.querySelectorAll('button[data-a]').forEach(function(b){b.onclick=function(){var p=ST.personal.filter(function(x){return x.id===b.dataset.i})[0];if(!p)return;
+    if(b.dataset.a==='qr')pregunta('¿Un QR nuevo para '+p.nombre+'?','Sí, generar',function(){qrNuevo(p)},'No');
+    else pregunta('¿Dar de baja a '+p.nombre+'?','Sí, dar de baja',function(){baja(p)},'No')}});
+}
+function formAlta(){
+  var o=hoja('<h2>Agregar persona</h2><label class="t" for="nm">Nombre con el que la conocen</label><input id="nm" maxlength="40" autocomplete="off" placeholder="Ej.: Lucía"><label class="t">¿Qué hace?</label><div class="chips">'+ROLES.map(function(r,i){return '<label><input type="radio" name="rl" value="'+r[0]+'"'+(i===0?' checked':'')+'><span>'+r[1]+'</span></label>'}).join('')+'</div><div class="fila" style="margin-top:16px"><button class="sec crece" id="x">Cancelar</button><button class="crece" id="ok">Crear QR</button></div>');
+  setTimeout(function(){$('#nm',o.h).focus()},50);
+  $('#x',o.h).onclick=function(){cerrar(o.v)};
+  $('#ok',o.h).onclick=async function(){
+    var n=$('#nm',o.h).value.trim();if(n.length<2){toast('Escribí el nombre (2 letras o más).');return}
+    this.disabled=true;var j=await api('/personal/alta',{nombre:n,rol:$('input[name=rl]:checked',o.h).value});
+    if(!j.ok){this.disabled=false;aviseError(j);return}
+    cerrar(o.v);await refrescar();mostrarQR(j.nombre,j.rol,j.token);
+  };
+}
+async function qrNuevo(p){var j=await api('/personal/qr-nuevo',{id:p.id});if(!j.ok){aviseError(j);return}mostrarQR(j.nombre,j.rol,j.token,true)}
+async function baja(p){var j=await api('/personal/baja',{id:p.id});if(!j.ok){aviseError(j);return}toast(p.nombre+' ya no tiene acceso.');await refrescar()}
+
+// ---------- QR de una persona ----------
+function enlacePersona(token){return location.origin+'/p/#c='+encodeURIComponent(ST.slug)+'&t='+encodeURIComponent(token)}
+function dibujarQR(cv,texto,celda){
+  var q=qrcode(0,'M');q.addData(texto);q.make();var n=q.getModuleCount(),m=2,px=celda||8;cv.width=cv.height=(n+m*2)*px;
+  var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle='#000';
+  for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))g.fillRect((c+m)*px,(r+m)*px,px,px);
+}
+function mostrarQR(nombre,rol,token,nuevo){
+  var url=enlacePersona(token),txt='Hola '+nombre+'. Este es tu acceso a Gratto en '+ST.slug+'. Abrilo en tu celular una vez y queda guardado: '+url;
+  var o=hoja('<h2>QR de '+esc(nombre)+' · '+esc(nombreRol(rol))+'</h2><p class="sub">'+(nuevo?'El QR anterior de '+esc(nombre)+' dejó de valer. ':'')+'Que lo lea con la cámara de su celular, o mandáselo por WhatsApp. <b>No se vuelve a mostrar</b>: si lo pierde, generás uno nuevo.</p><div class="qrbox"><canvas id="cv"></canvas></div><div class="enl" id="en"></div><div class="fila" style="margin-top:12px"><button class="crece" id="wa">Enviar por WhatsApp</button><button class="sec crece" id="cp">Copiar enlace</button><button class="sec crece" id="dl">Descargar QR</button></div><div style="margin-top:12px"><button class="sec" style="width:100%" id="ya">Listo</button></div>');
+  dibujarQR($('#cv',o.h),url,8);$('#en',o.h).textContent=url;
+  $('#wa',o.h).onclick=function(){window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener')};
+  $('#cp',o.h).onclick=async function(){try{await navigator.clipboard.writeText(url);toast('Enlace copiado')}catch(e){var r=document.createRange();r.selectNodeContents($('#en',o.h));var s=getSelection();s.removeAllRanges();s.addRange(r);toast('Seleccionado: copialo')}};
+  $('#dl',o.h).onclick=function(){descargar(nombre,rol,url)};
+  $('#ya',o.h).onclick=function(){cerrar(o.v)};
+}
+function descargar(nombre,rol,url){
+  var q=document.createElement('canvas');dibujarQR(q,url,10);var W=q.width,H=q.height+90,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+  var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.drawImage(q,0,0);g.fillStyle='#1d2b26';g.textAlign='center';
+  g.font='bold 30px system-ui,sans-serif';g.fillText(nombre+' · '+nombreRol(rol),W/2,q.height+36);g.font='22px system-ui,sans-serif';g.fillStyle='#5b6a64';g.fillText('Gratto · '+ST.slug,W/2,q.height+70);
+  cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='qr-'+nombre.toLowerCase().replace(/[^a-z0-9]+/g,'-')+'.png';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)},'image/png');
+}
+
+// ---------- mesas ----------
+function mesasConocidas(){
+  var s={};Object.keys(ST.qrs).forEach(function(k){s[ST.qrs[k]]=1});Object.keys(ST.mozos).forEach(function(k){s[k]=1});
+  return Object.keys(s).map(Number).sort(function(a,b){return a-b});
+}
+function pintarMesas(){
+  var s=$('#s-mes'),ms=mesasConocidas(),mozos=ST.personal.filter(function(p){return p.rol==='mozo'||p.rol==='supervisor'});
+  var h='<h2>Mesas</h2><p class="sub">Cada etiqueta (QR) de la mesa se lee con la cámara y se le asigna su número. Después elegís qué mozo atiende cada mesa.</p>';
+  if(!ms.length)h+='<div class="vacio">Todavía no asignaste ninguna etiqueta.</div>';
+  ms.forEach(function(n){
+    var cods=Object.keys(ST.qrs).filter(function(k){return ST.qrs[k]===n}).sort(),mz=ST.mozos[n]||'';
+    var op='<option value="">Sin asignar</option>'+mozos.map(function(p){return '<option'+(p.nombre===mz?' selected':'')+'>'+esc(p.nombre)+'</option>'}).join('');
+    if(mz&&!mozos.some(function(p){return p.nombre===mz}))op+='<option selected>'+esc(mz)+'</option>';
+    h+='<div class="mesa"><h3>Mesa '+n+'</h3><div class="fila"><label class="t" style="margin:0">Mozo</label><select class="crece" data-m="'+n+'">'+op+'</select></div><div style="margin-top:6px">'+
+      (cods.length?cods.map(function(c){return '<span class="cod">Etiqueta '+esc(c.replace('.','·'))+'<button data-q="'+esc(c)+'">Quitar</button></span>'}).join(''):'<span class="vacio">Sin etiquetas</span>')+'</div></div>';
+  });
+  h+='<div style="margin-top:12px"><button id="asg">＋ Asignar etiquetas a una mesa</button></div>';
+  s.innerHTML=h;$('#asg').onclick=asignar;
+  s.querySelectorAll('select[data-m]').forEach(function(x){x.onchange=async function(){var j=await api('/config/mozo',{mesa:+x.dataset.m,mozo:x.value||null,por:'supervisor'});if(!j.ok)aviseError(j);else toast(x.value?('Mesa '+x.dataset.m+': '+x.value):('Mesa '+x.dataset.m+': sin mozo'));await refrescar()}});
+  s.querySelectorAll('button[data-q]').forEach(function(b){b.onclick=function(){var c=b.dataset.q;pregunta('¿Quitar la etiqueta '+c.replace('.','·')+' de la mesa '+ST.qrs[c]+'?','Sí, quitar',async function(){var j=await api('/config/qr',{codigo:c,mesa:null,por:'supervisor'});if(j.motivo==='mesa_ocupada'){pregunta('La mesa '+j.mesa+' está en uso. ¿Quitar igual?','Sí, quitar',async function(){var k=await api('/config/qr',{codigo:c,mesa:null,confirmar:true,por:'supervisor'});if(!k.ok)aviseError(k);await refrescar()});return}if(!j.ok)aviseError(j);await refrescar()})}});
+}
+function codigoDe(txt){
+  txt=String(txt||'').trim();var m=txt.match(/\/q\/([a-z0-9]{3,12})\/(\d{1,2})(?:[\/?#]|$)/i);if(m)return m[1].toLowerCase()+'.'+m[2];
+  m=txt.match(/[?&]e=([a-z0-9]{3,12})\.(\d{1,2})/i);if(m)return m[1].toLowerCase()+'.'+m[2];
+  m=txt.toLowerCase().match(/^[a-z0-9]{3,20}(\.\d{1,2})?$/);return m?m[0]:null;
+}
+function asignar(){
+  var libre=mesasConocidas().length?Math.max.apply(null,mesasConocidas())+1:1,mesa=Math.min(libre,99),corriendo=null,ultimo='',tUlt=0,flujo=null;
+  var o=hoja('<h2>Asignar etiquetas a una mesa</h2><p class="sub">1) Elegí el número de mesa. 2) Apuntá la cámara a cada etiqueta de esa mesa.</p><div class="paso" style="justify-content:center;margin:8px 0"><button class="sec" id="mn">−</button><output id="mv"></output><button class="sec" id="mp">＋</button></div><video id="vd" playsinline muted style="display:none"></video><div id="est" class="msg" style="display:none"></div><div class="fila" style="margin-top:10px"><button class="crece" id="cam">Abrir la cámara</button></div><details style="margin-top:12px"><summary class="sub">¿No anda la cámara? Escribí o pegá el código</summary><div class="fila" style="margin-top:8px"><input class="crece" id="tx" placeholder="Enlace o código de la etiqueta" autocapitalize="none" autocomplete="off"><button class="sec" id="as">Asignar</button></div></details><div style="margin-top:14px"><button class="sec" style="width:100%" id="fin">Listo</button></div>');
+  var vv=$('#mv',o.h),est=$('#est',o.h),vd=$('#vd',o.h);
+  function pm(){vv.textContent='Mesa '+mesa}pm();
+  $('#mn',o.h).onclick=function(){mesa=Math.max(1,mesa-1);pm()};$('#mp',o.h).onclick=function(){mesa=Math.min(99,mesa+1);pm()};
+  function decir(t,mal){est.style.display='block';est.className='msg'+(mal?' mal':'');est.innerHTML=t}
+  async function poner(codigo,confirmar){
+    var antes=ST.qrs[codigo];
+    if(antes!==undefined&&antes!==mesa&&!confirmar){ // ya estaba en otra mesa: confirmar el traslado
+      pausa=true;var ok=await preguntar('Esa etiqueta estaba en la mesa '+antes+'. ¿Pasarla a la mesa '+mesa+'?','Sí, pasarla');
+      pausa=false;if(!ok)return;
+    }
+    var j=await api('/config/qr',{codigo:codigo,mesa:mesa,confirmar:!!confirmar,por:'supervisor'});
+    if(j.motivo==='mesa_ocupada'&&!confirmar){pausa=true;var si=await preguntar('La mesa '+j.mesa+' está en uso y esa etiqueta es suya. ¿Pasarla igual?','Sí, pasarla');pausa=false;if(si)return poner(codigo,true);return}
+    if(!j.ok){decir('No se pudo asignar. Probá de nuevo.',true);return}
+    if(navigator.vibrate)navigator.vibrate(80);
+    decir(j.sinCambio?'Esa etiqueta ya estaba en la mesa '+mesa+'.':'✔ Etiqueta asignada a la <b>mesa '+mesa+'</b>. Leé la siguiente de esta mesa, o tocá «Listo».');
+    await refrescar();
+  }
+  var pausa=false;
+  async function ciclo(){
+    var cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
+    while(corriendo){
+      if(!pausa&&vd.videoWidth){
+        var k=Math.min(1,640/vd.videoWidth);cv.width=Math.round(vd.videoWidth*k);cv.height=Math.round(vd.videoHeight*k);g.drawImage(vd,0,0,cv.width,cv.height);
+        var r=jsQR(g.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height,{inversionAttempts:'dontInvert'});
+        if(r&&r.data){var c=codigoDe(r.data);if(!c)decir('Ese QR no es una etiqueta de Gratto.',true);else if(c!==ultimo||Date.now()-tUlt>4000){ultimo=c;tUlt=Date.now();await poner(c)}}
+      }
+      await new Promise(function(f){setTimeout(f,150)});
+    }
+  }
+  function parar(){corriendo=false;if(flujo){flujo.getTracks().forEach(function(t){t.stop()});flujo=null}vd.style.display='none'}
+  o.v._fin=parar;
+  $('#cam',o.h).onclick=async function(){
+    if(corriendo)return;
+    try{flujo=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});vd.srcObject=flujo;vd.style.display='block';await vd.play();corriendo=true;this.style.display='none';decir('Apuntá a la etiqueta…');ciclo()}
+    catch(e){decir('No se pudo abrir la cámara. Dale permiso al navegador, o usá el código de abajo.',true)}
+  };
+  $('#as',o.h).onclick=async function(){var c=codigoDe($('#tx',o.h).value);if(!c){decir('No reconozco ese código.',true);return}$('#tx',o.h).value='';await poner(c)};
+  $('#fin',o.h).onclick=function(){cerrar(o.v)};
+}
+entrar();
+</script></body></html>
