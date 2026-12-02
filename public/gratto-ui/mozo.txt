@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5D50">
+<meta name="robots" content="noindex"><link rel="manifest" href="/m/manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Gratto"><meta name="theme-color" content="#2F5D50">
 <title>Gratto</title>
 <style>
 :root{--ink:#1d2b26;--sub:#5b6a64;--bg:#F6F4EE;--card:#fff;--ac:#2F5D50;--acs:#E3EEE8;--bad:#9B1C14;--bads:#f7e4e2;--warn:#b26a00;--warns:#fdf0d5;--line:#e3dfd3}
@@ -35,10 +35,10 @@ button.sec{background:var(--acs);color:var(--ac)}button.mal{background:var(--bad
 .menu .it{align-items:center;padding:8px 0}
 .barra{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);margin:10px -14px -90px;padding:10px 14px;display:flex;gap:10px;align-items:center}.barra b{flex:1}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;z-index:40;max-width:92vw}
-.vacio{color:var(--sub);text-align:center;padding:30px 10px}
+.av{max-width:680px;margin:6px auto 0;padding:0 10px}.av .msg{margin:6px 0;font-size:15px}.av .ok{background:var(--acs);color:var(--ac);border-radius:12px;padding:8px 12px;font-size:14px;display:flex;gap:8px;align-items:center}.av .ok span{flex:1}.vacio{color:var(--sub);text-align:center;padding:30px 10px}
 </style></head><body>
 <header><b id="ti">Gratto</b><small id="qn"></small><button id="snd" hidden>🔔 Sonido</button></header>
-<main id="raiz"><div class="msg">Cargando…</div></main>
+<div id="av" class="av"></div><main id="raiz"><div class="msg">Cargando…</div></main>
 <script>
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -60,6 +60,7 @@ function aviso(t,x,mal){RAIZ.innerHTML='<div class="msg'+(mal?' mal':'')+'"><b>'
 // ---------- entrada ----------
 async function entrar(){
   try{P=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){}
+  if(!P||!P.t){try{var g=JSON.parse(localStorage.getItem('gratto_sup')||'null');if(g&&g.t&&g.c)P={t:g.t,c:g.c}}catch(e){}} // el supervisor entra con el acceso de su herramienta
   if(!P||!P.t){aviso('Falta tu QR','Leé el QR que te dio el supervisor con la cámara del celular. <a href="/p/">Ir a mi acceso</a>',true);return}
   var y=await api('/personal/yo');
   if(y.status===401||y.status===404){try{localStorage.removeItem(LK)}catch(e){}aviso('Tu QR ya no vale','El supervisor lo reemplazó o te dio de baja. Pedile uno nuevo.',true);return}
@@ -68,8 +69,43 @@ async function entrar(){
   SOLO_MIAS=P.rol==='mozo';
   var b=$('#snd');b.hidden=false;b.onclick=function(){activarSonido();b.textContent='🔔 Activo'};
   document.addEventListener('click',activarSonido,{once:true});
+  avisosInit();
   await traer();setInterval(function(){if(!document.hidden)traer()},4000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)traer()});
+}
+
+// ---------- avisos con el celular bloqueado (notificaciones) ----------
+var SW_OK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function esIOS(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function instalada(){return (window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function clavePush(s){var p=s.replace(/-/g,'+').replace(/_/g,'/');while(p.length%4)p+='=';var r=atob(p),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+async function suscribirAvisos(){
+  var reg=await navigator.serviceWorker.register('/m/sw.js',{scope:'/m/'});await navigator.serviceWorker.ready;
+  var k=await (await fetch('/api/'+P.c+'/push/clave')).json();if(!k.ok)throw new Error('sin_clave');
+  var sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:clavePush(k.clave)});
+  var j=await api('/personal/push',{sub:sub.toJSON()});if(!j.ok)throw new Error('no_guardada');
+  return sub;
+}
+async function avisosInit(){
+  var A=$('#av');if(!A)return;
+  if(!SW_OK){
+    if(esIOS()&&!instalada())A.innerHTML='<div class="msg"><b>Para recibir avisos con el celular bloqueado</b><br>En iPhone tocá <b>Compartir</b> y después <b>Agregar a pantalla de inicio</b>. Abrí Gratto desde ese ícono y activá los avisos.</div>';
+    else A.innerHTML='<div class="msg"><b>Este navegador no puede avisar con el celular bloqueado.</b><br>Usá Chrome en Android, o Safari en iPhone con Gratto agregado a la pantalla de inicio.</div>';
+    return;
+  }
+  var perm=Notification.permission;
+  if(perm==='denied'){A.innerHTML='<div class="msg mal"><b>Los avisos están bloqueados</b><br>Activá las notificaciones de este sitio en los ajustes del navegador y volvé a abrir Gratto.</div>';return}
+  if(perm==='default'){
+    A.innerHTML='<div class="msg"><b>Activá los avisos</b><br>Así te avisamos de llamados y pedidos aunque el celular esté bloqueado.<div class="fila"><button id="avon">Activar avisos</button></div></div>';
+    $('#avon').onclick=async function(){try{var r=await Notification.requestPermission();if(r!=='granted'){avisosInit();return}await suscribirAvisos();avisosInit()}catch(e){toast('No se pudieron activar los avisos');avisosInit()}};
+    return;
+  }
+  try{
+    var sub=await suscribirAvisos();
+    A.innerHTML='<div class="ok"><span>🔔 Avisos con el celular bloqueado: activos</span><button class="chico sec" id="avpr">Probar</button></div>';
+    $('#avpr').onclick=async function(){var j=await api('/personal/push-prueba',{endpoint:sub.endpoint});toast(j.ok?'Te mandamos un aviso. Bloqueá el celular y esperá unos segundos.':'No se pudo mandar la prueba')};
+  }catch(e){A.innerHTML='<div class="msg mal"><b>No pudimos activar los avisos</b><br>Probá de nuevo más tarde.</div>'}
 }
 function activarSonido(){try{AUDIO=AUDIO||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function pitar(){

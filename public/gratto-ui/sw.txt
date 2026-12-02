@@ -1,0 +1,24 @@
+// Gratto: avisos con el celular bloqueado. Recibe el mensaje cifrado que manda el servidor y lo muestra como notificación.
+self.addEventListener('install', function () { self.skipWaiting(); });
+self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  var titulo = d.titulo || 'Gratto';
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: d.cuerpo || 'Hay novedades',
+    tag: d.tag || 'gratto',
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [300, 120, 300, 120, 300],
+    icon: '/m/icono.svg',
+    data: { url: '/m/' }
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (l) {
+    for (var i = 0; i < l.length; i++) { if (l[i].url.indexOf('/m/') >= 0 && 'focus' in l[i]) return l[i].focus(); }
+    return self.clients.openWindow('/m/');
+  }));
+});

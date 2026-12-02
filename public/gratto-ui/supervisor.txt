@@ -43,7 +43,7 @@ video{width:100%;border-radius:12px;background:#000;max-height:46vh;object-fit:c
 .ok{color:var(--ac);font-weight:600}
 </style></head><body>
 <header><b>Gratto</b><span id="com"></span></header>
-<main id="raiz"><div class="msg">Cargando…</div></main>
+<p id="lm" hidden style="max-width:680px;margin:8px auto 0;padding:0 10px"><a href="/m/" style="display:block;background:#E3EEE8;color:#2F5D50;border-radius:12px;padding:12px 14px;font-weight:600;text-decoration:none">Abrir la pantalla de trabajo y activar avisos →</a></p><main id="raiz"><div class="msg">Cargando…</div></main>
 <script src="/v/qr.js"></script><script src="/v/jsqr.js"></script>
 <script>
 'use strict';
@@ -81,6 +81,8 @@ async function entrar(){
   var y=await api('/personal/yo');
   if(y.status===401||y.status===404||y.rol!=='supervisor'){olvidar();aviso('Este enlace ya no vale','Pedile al operador que te mande uno nuevo (por WhatsApp).',true);return}
   $('#com').textContent=ST.slug;document.title='Gratto · '+ST.slug;
+  try{localStorage.setItem(LK,JSON.stringify({t:ST.tok,c:ST.slug}))}catch(e){}
+  $('#lm').hidden=false;
   armar();await refrescar();setInterval(function(){if(!document.hidden&&!$('.vel'))refrescar()},20000);
 }
 
