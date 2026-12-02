@@ -58,14 +58,37 @@ try:
         A.tap('.ped [data-cx]');A.tap('.ped [data-cx-si]')
         ok('S6 cancelar un pedido en preparación: queda solicitada y avisa distinto',espera(A,"/en preparaci/i.test(document.querySelector('.ped .av.cx')?.textContent||'')") and estado(M)['rondas'][0]['estado']=='cancelacion_solicitada')
         cA.close();cB.close()
-        # Sin conexión: se arma el carro, no dice «enviado», y al volver la conexión se suma a la mesa
+        # Sin servidor al cargar: no se puede saber si el pedido está disponible → no hay carro (el llamado sigue visible)
         M2=str(int(M)%90+5)
         c=nuevo(b);P=abrir(c,M2,srv='http://127.0.0.1:8799')
-        ok('S7 sin servidor la carta sigue andando (carro local)',not P.evaluate("window.__ped.store.conectado()"))
-        P.tap('#h-brunch .it:nth-of-type(2) .add');P.wait_for_timeout(300);P.tap('#pbar');P.wait_for_timeout(300);P.tap('.ped .env');P.wait_for_timeout(600)
-        ok('S7 «Enviar» sin conexión no confirma y el pedido queda guardado',len(estado(M2)['rondas'])==0 and P.evaluate("window.__ped.store.estado().lineas.length")==1 and P.evaluate("document.querySelectorAll('.ped .ronda').length")==0)
-        P.goto(f'{BASE}/centeno/?m={M2}&srv={SRV}&debug#/brunch');P.wait_for_selector('.hoja',state='attached')
-        ok('S8 al volver la conexión, lo armado se suma al carro de la mesa',espera(P,"window.__ped.store.conectado()") and espera(P,"window.__ped.store.estado().lineas.length===1") and len(estado(M2)['lineas'])==1)
+        ok('S7 sin servidor no se ofrece carro, cantidades ni enviar',P.evaluate("document.querySelectorAll('.add,.addf,.menos').length")==0 and P.evaluate("!document.getElementById('pbar')") and P.evaluate("!window.__ped"))
+        ok('S7 el botón de llamar al mozo sigue',P.evaluate("!!document.getElementById('bmozo')"))
+        c.close()
+        # Pedido en pausa (lo decide el supervisor): sin carro, pero se puede llamar y el llamado llega de verdad
+        import urllib.request as U
+        def cfg(v):
+            r=U.Request(SRV+'/api/centeno/config/activo',data=json.dumps({'valor':v}).encode(),headers={'content-type':'application/json','x-personal-token':TOKEN});return json.loads(U.urlopen(r).read())
+        ok('S9 el supervisor pausa el pedido',cfg(False).get('ok'))
+        M3=str(int(M)%90+7)
+        c=nuevo(b);P=abrir(c,M3)
+        ok('S9 en pausa: no hay botones de cantidad, ni «Mi pedido», ni enviar',P.evaluate("document.querySelectorAll('.add,.addf,.menos').length")==0 and P.evaluate("!document.getElementById('pbar')"))
+        ok('S9 en pausa: el botón de llamar al mozo está',P.evaluate("!!document.getElementById('bmozo')"))
+        P.tap('#bmozo');P.wait_for_timeout(300);P.tap('#mozoc');P.wait_for_timeout(700)
+        ok('S9 llamar al mozo llega a Gratto',(estado(M3).get('llamado') or {}).get('para')=='mozo',estado(M3).get('llamado'))
+        c.close()
+        ok('S9 el supervisor reactiva el pedido',cfg(True).get('ok'))
+        c=nuevo(b);P=abrir(c,M3)
+        ok('S9 reactivado: vuelve el carro',P.evaluate("document.querySelectorAll('.add').length")>0)
+        c.close()
+        # Etiqueta de hoja: la carta averigua la mesa por Gratto y no la muestra
+        M4=str(int(M)%90+9)
+        r=U.Request(SRV+'/api/centeno/config/qr',data=json.dumps({'codigo':'abc123.2','mesa':int(M4)}).encode(),headers={'content-type':'application/json','x-personal-token':TOKEN});U.urlopen(r).read()
+        c=nuevo(b);P=c.new_page();P.goto(f'{BASE}/centeno/?e=abc123.2&srv={SRV}&debug#/brunch');P.wait_for_selector('.hoja',state='attached');P.wait_for_timeout(900)
+        ok('S10 con ?e= la carta sabe la mesa (carro de esa mesa) sin mostrarla',P.evaluate("window.__ped&&window.__ped.ctx.mesa")==M4 and 'Mesa '+M4 not in P.evaluate("document.body.innerText"),P.evaluate("window.__ped&&window.__ped.ctx.mesa"))
+        c.close()
+        P=None
+        c=nuevo(b);P=c.new_page();P.goto(f'{BASE}/centeno/?e=zzz999.1&srv={SRV}&debug#/brunch');P.wait_for_selector('.hoja',state='attached');P.wait_for_timeout(900)
+        ok('S10 etiqueta sin asignar: sin mesa, sin carro ni llamar',P.evaluate("!window.__ped")and P.evaluate("!document.getElementById('bmozo')"))
         c.close();b.close()
 finally:
     w.terminate()

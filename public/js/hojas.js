@@ -38,10 +38,17 @@ const num=i=>String(i+1).padStart(2,'0');
 
 const CON=R.listado==='conciso';
 // Pedido de mesa: solo si la carta lo habilita y la mesa viene identificada (?m=N desde el QR; ?demo para probar).
-let PED=null,PEDCTX=null;
-{const m=qs.get('m')||(qs.has('demo')?'3':null);if(m)try{sessionStorage.setItem('gratto_m',m)}catch(_){}
- const mesa=m||(()=>{try{return sessionStorage.getItem('gratto_m')}catch(_){return null}})();
- if(R.pedido&&mesa)PEDCTX={mesa:String(mesa).replace(/[^\w-]/g,'').slice(0,6),comercio:dir.replace(/[^\w-]/g,'')||'carta',demo:qs.has('demo'),servidor:qs.has('local')?'':(()=>{const q=qs.get('srv');return q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)?q:(R.servidor||'')})()}}
+let PED=null,PEDCTX=null,PEDON=false;
+{const qE=qs.get('e'),m=qs.get('m')||(qs.has('demo')?'3':null);if(m)try{sessionStorage.setItem('gratto_m',m)}catch(_){}
+ const slug=dir.replace(/[^\w-]/g,'')||'carta';
+ const servidor=qs.has('local')?'':(()=>{const q=qs.get('srv');return q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)?q:(R.servidor||'')})();
+ let mesa=m||null;
+ // Etiqueta de la hoja (?e=<hoja>.<n>): Gratto sabe a qué mesa corresponde. El cliente no ve ese número.
+ if(!mesa&&qE&&R.pedido&&/^[a-z0-9]{3,20}(\.\d{1,2})?$/.test(qE)){try{const r=await fetch(servidor+'/api/'+slug+'/qr/'+qE,{cache:'no-store'});if(r.ok){const j=await r.json();if(j&&j.mesa){mesa=String(j.mesa);try{sessionStorage.setItem('gratto_m',mesa)}catch(_){}}}}catch(_){}}
+ if(!mesa&&!qE)try{mesa=sessionStorage.getItem('gratto_m')}catch(_){}
+ if(R.pedido&&mesa){PEDCTX={mesa:String(mesa).replace(/[^\w-]/g,'').slice(0,6),comercio:slug,demo:qs.has('demo'),servidor};
+  // El carro (cantidades, "Mi pedido", enviar) solo aparece si el comercio lo tiene habilitado y activo. Si no se puede saber, no se ofrece.
+  if(PEDCTX.demo||qs.has('local')||!servidor&&!R.servidor)PEDON=true;else try{const c=await fetch(servidor+'/api/'+slug+'/config',{cache:'no-store'});PEDON=c.ok&&(await c.json()).pedido===true}catch(_){PEDON=false}}}
 
 // Capa de estado del comercio (opt-in: resto.estado = slug). Suspensiones, precios, altas y bajas hechas con la herramienta de apoyo.
 if(R.estado)try{const r=await fetch('/api/estado/'+encodeURIComponent(R.estado),{cache:'no-cache'});if(r.ok){const e=await r.json();
@@ -55,7 +62,7 @@ const ITEMS=new Map(),ED=new Map();
 SECS.forEach(s=>s.items.forEach(it=>ITEMS.set(it.id,{it,sec:s})));
 (cfg.editorial||[]).forEach(e=>{if(ITEMS.has(e.plato))ED.set(e.plato,e)});
 const DET=id=>{const x=ITEMS.get(id);return ED.has(id)||!!(x&&(x.it.foto||(CON&&x.it.desc&&x.sec.ficha!==false)))};
-if(PEDCTX)try{PED=(await import('/js/pedido-ui.js')).crear({...PEDCTX,esc,fmt,track,ITEMS,mozo:(R.mozo&&R.mozo.nombre)||''})}catch(_){PED=null}
+if(PEDCTX&&PEDON)try{PED=(await import('/js/pedido-ui.js')).crear({...PEDCTX,esc,fmt,track,ITEMS,mozo:(R.mozo&&R.mozo.nombre)||''})}catch(_){PED=null}
 
 // ── marcado ──
 const LEAF='<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 29V16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M16 18C9 18 5.5 12.5 6 5c6.500.5 10 4.500 10 13Z" fill="currentColor"/><path d="M16 16c0-7 3.500-11 9.500-11.500C26 10.500 23 16 16 16Z" fill="currentColor" opacity=".8"/></svg>';
@@ -161,8 +168,9 @@ let on=false,t1,t2;const ic=b.firstElementChild,tx=document.getElementById('mozo
 const draw=()=>{ic.innerHTML=on?OK:I;tx.textContent=on?'Avisamos a '+nom:'Llamá a '+nom;b.classList.toggle('on',on)};
 const card=()=>{pp.querySelector('h3').textContent=on?'Ya avisamos a '+nom:'¿Llamamos a '+nom+'?';pp.querySelector('p').textContent=on?'Se acerca a tu mesa.':'Se acerca a tu mesa en cuanto pueda.';const c=document.getElementById('mozoc');c.textContent=on?'Cancelar llamada':'Llamá a '+nom;pp.hidden=false;clearTimeout(t1);if(on)t1=setTimeout(()=>{pp.hidden=true},5000)};
 b.addEventListener('click',e=>{e.stopPropagation();if(!pp.hidden){pp.hidden=true;return}card()});
-document.getElementById('mozos').addEventListener('click',e=>{e.stopPropagation();track('supervisor_pedido');pp.hidden=true;toast('Avisamos al supervisor. Se acerca a tu mesa.')});
-document.getElementById('mozoc').addEventListener('click',e=>{e.stopPropagation();clearTimeout(t2);if(on){on=false;track('mozo_cancelado');pp.hidden=true}else{on=true;track('mozo_llamado');t2=setTimeout(()=>{on=false;draw();toast(nom+' ya está en camino')},20000);card()}draw()});
+const llamar=async para=>{if(!PEDCTX||PEDCTX.demo)return true;try{const r=await fetch(PEDCTX.servidor+'/api/'+PEDCTX.comercio+'/mesa/'+PEDCTX.mesa+'/op',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'llamar',para})});const j=await r.json().catch(()=>({}));return !!j.ok}catch(_){return false}};
+document.getElementById('mozos').addEventListener('click',e=>{e.stopPropagation();track('supervisor_pedido');pp.hidden=true;llamar('supervisor').then(ok=>toast(ok?'Avisamos al supervisor. Se acerca a tu mesa.':'No pudimos avisar. Probá de nuevo.'))});
+document.getElementById('mozoc').addEventListener('click',e=>{e.stopPropagation();clearTimeout(t2);if(on){on=false;track('mozo_cancelado');pp.hidden=true}else{on=true;track('mozo_llamado');t2=setTimeout(()=>{on=false;draw();toast(nom+' ya está en camino')},20000);card();llamar('mozo').then(ok=>{if(!ok&&on){on=false;clearTimeout(t2);pp.hidden=true;draw();toast('No pudimos avisar. Probá de nuevo.')}})}draw()});
 document.addEventListener('click',e=>{if(!pp.hidden&&!pp.contains(e.target)&&!b.contains(e.target))pp.hidden=true});
 window.addEventListener('hashchange',()=>{pp.hidden=true});draw();})();
 
