@@ -559,7 +559,9 @@ const app={
         return J(e?pub(e):pub(vacio()),200,{'cache-control':'no-cache'});
       }
       // Gratto consulta acá (por conexión interna entre Workers): si está activado para una carta, y de qué carta es el token del backoffice que le llegó.
-      if(req.method==='GET'&&p==='/api/gratto/estado'){const s=u.searchParams.get('slug')||'';const g=SLUG.test(s)&&await env.ESTADO.get('gr:'+s,'json');return J({on:!!(g&&g.on)},200,{'cache-control':'no-store'})}
+      if(req.method==='GET'&&p==='/api/gratto/estado'){const s=u.searchParams.get('slug')||'';const g=SLUG.test(s)&&await env.ESTADO.get('gr:'+s,'json');const ct=SLUG.test(s)&&await env.ESTADO.get('ct:'+s);
+        // «gen» identifica el QR vigente del supervisor: si se regenera, cambia y Gratto anula lo que había creado bajo el anterior.
+        return J({on:!!(g&&g.on),gen:ct?(await sha('gen:'+ct)).slice(0,16):null},200,{'cache-control':'no-store'})}
       if(req.method==='GET'&&p==='/api/gratto/quien'){
         const t=(req.headers.get('authorization')||'').replace(/^Bearer /,'').trim();if(t.length<20)return J({error:'no'},404);
         const r=await env.ESTADO.get('tok:'+await sha(t),'json');if(!r||!SLUG.test(r.slug)||r.rol!=='comercio')return J({error:'no'},404);

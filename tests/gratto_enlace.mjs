@@ -18,4 +18,8 @@ const tk2=(await eq('/api/equipo/token',{slug:'tienda'})).herramienta.split('#t=
 t('regenerar el QR del backoffice invalida el acceso anterior a Gratto',(await get('/api/gratto/quien',tk)).s===404&&(await get('/api/gratto/quien',tk2)).on===true);
 t('cortar Gratto lo apaga',(await eq('/api/equipo/gratto',{slug:'tienda',on:false})).ok&&(await get('/api/gratto/estado?slug=tienda')).on===false);
 t('otro operador no puede activar una carta ajena',(await w.fetch(new Request('https://resto.test/api/equipo/gratto',{method:'POST',headers:{'x-acceso':'admin-clave-larga','x-actor':'inexistente','content-type':'application/json'},body:JSON.stringify({slug:'tienda',on:true})}),env)).status===403);
+const g1=(await get('/api/gratto/estado?slug=tienda')).gen;
+await eq('/api/equipo/token',{slug:'tienda'});
+const g2=(await get('/api/gratto/estado?slug=tienda')).gen;
+t('el QR vigente tiene una marca que cambia al regenerarlo (Gratto anula lo creado bajo el anterior)',!!g1&&!!g2&&g1!==g2&&!JSON.stringify(await get('/api/gratto/estado?slug=tienda')).includes(kv.get('ct:tienda')));
 console.log(fallos?'FALLOS '+fallos:'todo ok');process.exit(fallos?1:0);
