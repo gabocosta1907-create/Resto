@@ -96,9 +96,9 @@ function pintar(){
  if(who.gratto)h+=pn('gratto','Pedidos por mesa','activo',false,'<p style="margin:12px 0">Acá configurás a tu personal (mozos, cocina, cafetería), las etiquetas de cada mesa y si los clientes pueden pedir desde su celular.</p><div class="row"><button class="go" data-a="gratto">Abrir Gratto</button></div>');
  if(who.marian){const M=who.marian;
   const mc=M.estado==='vinculado'?`<p style="margin:12px 0">Está activo. Podés pedirle al asistente «abrime Marian» o tocar el botón.</p><div class="row"><button class="go" data-a="marir">Ir a Marian</button></div>`
-   :M.estado==='pendiente'?`<p style="margin:12px 0">Pedimos activarlo con <b>${esc(M.mail||'')}</b>. Nuestro equipo lo confirma y te avisamos por acá: cuando esté listo vas a ver el botón «Ir a Marian».</p><button class="lim" data-a="marcan">Cancelar el pedido</button>`
-   :`<p style="margin:12px 0">Con tu mail, el asistente puede mostrarte el catálogo de Marian, armar tu pedido de reposición y abrirte el portal. Es opcional.</p><input id="mm" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="El mail con el que te registraste en Marian" style="width:100%;font:16px system-ui;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin:0 0 10px"><div class="row"><button class="go" data-a="marsol">Pedir activación</button></div>`;
-  h+=pn('marian','Pedidos a Marian',M.estado==='vinculado'?'activo':M.estado==='pendiente'?'pendiente':'',M.estado==='pendiente',mc)}
+   :M.estado==='pendiente'?`<p style="margin:12px 0">Estamos habilitando tu acceso al portal con <b>${esc(M.mail||'')}</b>. Nuestro equipo lo confirma y te avisamos por acá: cuando esté listo vas a ver el botón «Ir a Marian».</p><button class="lim" data-a="marcan">Cancelar</button>`
+   :`<p style="margin:12px 0">Entrá al portal mayorista de Marian con el mail de tu comercio: ves los precios y hacés tus pedidos cuando quieras. Es opcional y no te compromete a nada.</p><input id="mm" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="El mail de tu comercio" style="width:100%;font:16px system-ui;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin:0 0 10px"><div class="row"><button class="go" data-a="marsol">Activar acceso</button></div>`;
+  h+=pn('marian','Portal mayorista Marian',M.estado==='vinculado'?'activo':M.estado==='pendiente'?'pendiente':'',M.estado==='pendiente',mc)}
  app.innerHTML=h+'</main>';
  $('#und').disabled=!(est.v>0);
 }
@@ -118,7 +118,7 @@ app.addEventListener('click',async e=>{
  if(a==='plegar'){const s=b.dataset.s;catAb=catAb===s?null:s;return pintar()}
  if(a==='gratto'){window.open('https://gratto.marianacaci.com/s/#t='+encodeURIComponent(tok),'_blank','noopener');return}
  if(a==='marir'){const w=window.open('','_blank');return abrirMarian(w)}
- if(a==='marsol'){const m=($('#mm')||{}).value||'';return api('/api/portal/solicitar',{method:'POST',body:JSON.stringify({email:m})}).then(r=>{who.marian={estado:'pendiente',mail:r.mail};pintar();toast('Listo. Lo confirma nuestro equipo.')}).catch(e=>toast(e.message))}
+ if(a==='marsol'){const m=($('#mm')||{}).value||'';return api('/api/portal/solicitar',{method:'POST',body:JSON.stringify({email:m})}).then(r=>{who.marian={estado:r.estado==='vinculado'?'vinculado':'pendiente',mail:r.mail};pintar();toast(r.estado==='vinculado'?'Listo, ya tenés acceso al portal.':'Listo. Lo confirma nuestro equipo.')}).catch(e=>toast(e.message))}
  if(a==='marcan'){return api('/api/portal/cancelar',{method:'POST',body:'{}'}).then(()=>{who.marian={estado:'ninguno',mail:null};pintar()}).catch(e=>toast(e.message))}
  if(a==='panel'){const p=b.dataset.p;if(panel===p)return;panel=p;if(p!=='carta')catAb=null;return pintar()}
  if(a==='limpiar'){hist=[];try{localStorage.removeItem(HK())}catch(x){}return pintar()}

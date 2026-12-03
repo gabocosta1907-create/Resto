@@ -587,6 +587,18 @@ const app={
         const m=txt(b.email,120).toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return J({error:'ese mail no parece válido'},400);
         const ck='pmn:'+slug+':'+hoyAR(),n=Number(await env.ESTADO.get(ck))||0;if(n>=5)return J({error:'ya pediste varias veces hoy; probá mañana'},429);
         await env.ESTADO.put(ck,String(n+1),{expirationTtl:172800});
+        // Alta inmediata si el mail es nuevo para el portal (el comercio entra en el momento, sin que nadie lo apruebe a distancia).
+        // Si el mail ya existe en el portal (un comercio de Marian), queda pendiente: lo decide el administrador, para que nadie pueda entrar con el mail de otro.
+        // El administrador conserva Desvincular. Si el portal no responde, también queda pendiente.
+        try{
+          let nombre='';try{const pb=await env.ESTADO.get('pub:'+slug,'json');const c=pb?await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json'):await carta(env,req,slug);nombre=(c&&c.resto&&c.resto.nombre)||''}catch(x){}
+          const r=await portal(env,'/api/svc/comercio',{email:m,nombre:nombre||slug,slug,soloNuevo:true});
+          if(r.ok&&r.j&&r.j.creado&&r.j.habilitado){
+            await env.ESTADO.put('pm:'+slug,m);await env.ESTADO.delete('pmq:'+slug);
+            await bit(env,{id:'comercio:'+slug,nombre:'comercio'},'marian.autovincular',slug);
+            return J({ok:true,estado:'vinculado',mail:m});
+          }
+        }catch(x){}
         await env.ESTADO.put('pmq:'+slug,JSON.stringify({mail:m,t:Date.now()}));
         return J({ok:true,estado:'pendiente',mail:m});
       }
