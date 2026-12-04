@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agente de cartas — mesa de trabajo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;background:#F6F3EC;color:#26231F;font-size:15px}
+button{font-family:inherit;cursor:pointer}
+input,textarea{font-family:inherit;color:#26231F}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #2F5D50;outline-offset:1px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 20px;background:#fff;border-bottom:1px solid #D9D3C6}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;color:#2F5D50}
+h1{margin:0;font-size:19px}
+.sp{flex:1}
+.btn{height:44px;padding:0 16px;border-radius:12px;border:1.5px solid #B8B2A4;background:#fff;font-size:14px;font-weight:600;color:#26231F}
+.btn.pri{border:0;background:#2F5D50;color:#fff;font-weight:700}
+.btn.warn{border-color:#9B1C14;color:#9B1C14}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.wrap{display:flex;flex-wrap:wrap;gap:0;align-items:flex-start}
+.left{flex:0 0 360px;max-width:100%;border-right:1px solid #D9D3C6;background:#E6E1D4;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 70px)}
+.right{flex:1 1 640px;min-width:0;padding:14px 18px;display:flex;flex-direction:column;gap:12px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.1em;color:#5F594F}
+.field{height:48px;width:100%;border:1.5px solid #B8B2A4;border-radius:10px;padding:0 10px;font-size:15px;background:#fff}
+.drop{border:2px dashed #8A857B;border-radius:14px;padding:16px;text-align:center;background:#EFEBE2;font-size:14px;color:#3D3933}
+.viewer{background:#FBF9F3;border:1px solid #CFC8B8;border-radius:8px;min-height:220px;display:flex;align-items:center;justify-content:center;overflow:auto;max-height:60vh}
+.viewer img{max-width:100%;display:block}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumb{width:56px;height:56px;border-radius:8px;border:2px solid transparent;padding:0;overflow:hidden;background:#fff}
+.thumb.on{border-color:#26231F}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.msg{font-size:14px;line-height:1.4;border-radius:10px;padding:10px 12px;background:#fff;border:1px solid #D9D3C6}
+.msg.err{background:#FDECEA;border-color:#E3A29B;color:#7A1E17}
+.msg.ok{background:#DDF0E3;border-color:#A8D5B5;color:#1B5E34}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid #B8B2A4;background:#fff;font-size:14px;font-weight:600}
+.chip.on{background:#26231F;color:#fff;border:0}
+.chip .b{margin-left:6px;font-size:12px;font-weight:700;background:#FFEFCC;color:#7A4B00;border-radius:99px;padding:1px 7px}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,190px) 120px;gap:8px;align-items:start;padding:8px 10px;border-radius:14px;border:1px solid #E2DDD2;background:#fff}
+.row.d{background:#FFF8E8;border:1.5px solid #D9A400}
+.row.sel{outline:2px solid #2F5D50}
+.row input{height:44px;width:100%;border:1.5px solid #B8B2A4;border-radius:10px;padding:0 10px;font-size:15px;background:#fff;min-width:0}
+.row input.p{text-align:right;font-weight:600}
+.mot{font-size:12px;font-weight:700;color:#7A4B00;margin-top:3px}
+.vl{font-size:11px;font-weight:700;color:#5F594F}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,190px) 120px;gap:8px;padding:0 10px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#5F594F}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.kpi{background:#fff;border:1px solid #D9D3C6;border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:22px}
+.kpi span{font-size:12px;color:#5F594F}
+.empty{padding:40px 16px;text-align:center;color:#5F594F;line-height:1.5}
+@media (max-width:900px){
+ .left{flex-basis:100%;border-right:0;min-height:0}
+ .cols{display:none}
+ .row{grid-template-columns:1fr 1fr}
+ .row>:nth-child(1),.row>:nth-child(2){grid-column:1/-1}
+}
+.dlg{position:fixed;inset:0;background:rgba(38,35,31,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.dlg[hidden]{display:none}
+.dlg .card{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+.dlg h2{margin:0 0 8px;font-size:19px}
+.dlg p{margin:0 0 18px;font-size:15px;line-height:1.45;color:#3D3933}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#btnNew,#btnUndo,#btnCopy,#btnDown,#addSec,#delSec,#addItem{transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease,border-color .12s ease,filter .12s ease}
+#btnNew:hover:not(:disabled),#btnUndo:hover:not(:disabled),#btnCopy:hover:not(:disabled),#addSec:hover:not(:disabled),#addItem:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 14px rgba(38,35,31,.18);border-color:#26231F;background:#FBF9F3}
+#addItem:hover:not(:disabled){background:#EAF2EE}
+#btnDown:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 14px rgba(47,93,80,.35);filter:brightness(1.12)}
+#delSec:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 6px 14px rgba(155,28,20,.25);background:#FDECEA}
+#btnNew:active:not(:disabled),#btnUndo:active:not(:disabled),#btnCopy:active:not(:disabled),#btnDown:active:not(:disabled),#addSec:active:not(:disabled),#delSec:active:not(:disabled),#addItem:active:not(:disabled){transform:translateY(0);box-shadow:none}
+.resp{position:relative}.resp>summary{list-style:none;cursor:pointer;font-size:13px;color:#5F594F;padding:8px 6px;text-decoration:underline;text-underline-offset:3px}.resp>summary::-webkit-details-marker{display:none}.resp .menu{position:fixed;left:50%;top:120px;transform:translateX(-50%);background:#fff;border:1px solid #D8D2C4;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;z-index:20;min-width:250px;box-shadow:0 8px 24px rgba(38,35,31,.18)}.resp .nota{font-size:12px;color:#5F594F}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="eyebrow">AGENTE DE CARTAS · MESA DE TRABAJO</div>
+    <h1>Del papel al borrador de carta <span style="font-weight:500;color:#5F594F;font-size:14px">· uso interno · primera vuelta</span></h1>
+  </div>
+  <div class="sp"></div>
+  <button class="btn" id="btnNew">Nueva carta</button>
+  <button class="btn" id="btnUndo" disabled>Deshacer</button>
+  
+  
+  <button class="btn pri" id="btnPub" disabled>Publicar la carta</button>
+  <button class="btn" id="btnClaves" hidden style="display:none">Claves por QR</button>
+  <details class="resp"><summary>Respaldo</summary><div class="menu"><div class="nota">Solo si hace falta guardar o pasar el borrador por fuera.</div><button class="btn" id="btnCopy" disabled>Copiar JSON</button><button class="btn" id="btnDown" disabled>Descargar archivo (JSON)</button></div></details>
+</div>
+
+<div class="wrap">
+  <section class="left" aria-label="Fotos de la carta">
+    <div>
+      <label class="lbl" for="local">NOMBRE DEL LOCAL</label>
+      <input class="field" id="local" placeholder="Por ejemplo: Café del Centro">
+    </div>
+    <div>
+      <label class="lbl" for="mapa">LINK DE GOOGLE MAPS (OPCIONAL)</label>
+      <input class="field" id="mapa" inputmode="url" placeholder="https://www.google.com/maps/place/…">
+      <div id="mapaMsg" style="font-size:12px;margin-top:4px;opacity:.75">Lo pegás vos: el Agente no lo busca ni lo inventa. Activa el botón «Dejar mi reseña» en la carta.</div>
+      <label class="lbl" for="tono">TONO DE LA CARTA</label>
+      <select class="field" id="tono"><option value="claro">Claro (fondo claro)</option><option value="oscuro">Oscuro (fondo oscuro)</option></select>
+      <div style="font-size:12px;margin-top:4px;opacity:.75">Define qué fotos de hero elige el Agente del banco. Son fotos de referencia para el ensayo.</div>
+    </div>
+    <div id="accBox" hidden>
+      <label class="lbl" for="acc">CLAVE DE ACCESO</label>
+      <input class="field" id="acc" type="password" autocomplete="off" placeholder="La que te pasó Gabo">
+    </div>
+    <div class="lbl">FOTOS DE LA CARTA ESCRITA</div>
+    <button type="button" class="btn" id="cam" style="width:100%;margin-bottom:8px">Fotografiar la carta</button>
+    <input id="camin" type="file" accept="image/*" capture="environment" style="position:absolute;left:-9999px">
+    <label class="drop" for="files" id="drop">O elegí fotos de la galería, o soltalas acá.<br><span style="font-size:12px">Una por página, derechas y con buena luz. Solo se toma el texto.</span></label>
+    <input id="files" type="file" accept="image/*" multiple style="position:absolute;left:-9999px">
+    <div class="thumbs" id="thumbs"></div>
+    <div class="viewer" id="viewer"><span style="color:#5F594F;font-size:14px;padding:20px;text-align:center">Acá se ve la foto de la carta, para contrastar con lo que leyó el agente.</span></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="prev" style="flex:1 1 0;padding:0 6px;white-space:nowrap;font-size:13px">‹ Anterior</button>
+      <button class="btn" id="next" style="flex:1 1 0;padding:0 6px;white-space:nowrap;font-size:13px">Siguiente ›</button>
+      <button class="btn warn" id="delFoto" style="flex:1 1 0;padding:0 6px;white-space:nowrap;font-size:13px" disabled>Quitar foto</button>
+    </div>
+    <button class="btn pri" id="btnRead" disabled style="height:52px;font-size:16px">Leer la carta con el agente</button>
+    <button class="btn" id="btnRelee" style="height:46px">Volver a leer una página con foto nueva</button>
+    <div id="status" class="msg" hidden></div>
+  </section>
+
+  <main class="right">
+    <div id="emptyBox" class="empty">Todavía no hay una carta leída.<br>Cargá las fotos a la izquierda y tocá <b>Leer la carta con el agente</b>. Después revisás y corregís acá, contra la foto.</div>
+    <div id="editor" hidden style="display:none;flex-direction:column;gap:12px">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+        <div style="flex:1;font-size:14px"><b id="nItems">0</b> ítems · <b id="nRev" style="color:#7A4B00">0</b> por revisar</div>
+        <button class="btn" id="btnFiltro" aria-pressed="false">Solo por revisar</button>
+        <button class="btn" id="btnLimpiar">Limpiar repetidos</button><span id="limpMsg" style="flex-basis:100%;font-size:13px;color:#2F5D50"></span>
+<style>@media (max-width:900px){#secPanel{background:#FAF8F3;border:1.5px solid #26231F;border-radius:14px;padding:10px}}</style>
+      </div>
+      <div class="chips" id="rail"></div>
+      <div id="secPanel" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+        <div style="flex:1;min-width:220px">
+          <label class="lbl" for="secT">NOMBRE DE LA CATEGORÍA</label>
+          <input class="field" id="secT" style="font-size:18px;font-weight:700">
+        </div>
+        <button class="btn warn" id="delSec">Eliminar categoría</button>
+        <button class="btn" id="addSec">Agregar categoría</button>
+      </div>
+      <div>
+        <label class="lbl" for="secN">NOTA DE LA CATEGORÍA (OPCIONAL)</label>
+        <input class="field" id="secN" placeholder="Ej.: Todos los platos vienen con…">
+      </div>
+      <div class="cols"><div>NOMBRE</div><div>REFERENCIA</div><div>PRECIO</div><div></div></div>
+      <div id="rows" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button class="btn" id="addItem" style="height:48px;border:1.5px dashed #2F5D50;color:#2F5D50;font-weight:700">+ Agregar ítem a esta categoría</button>
+      </div>
+      <div class="chips" id="rail2" style="display:none"></div>
+
+      <div style="margin-top:8px">
+        <div class="lbl" style="margin-bottom:6px">MEDICIÓN DE LA PRUEBA (CONTRA LO QUE LEYÓ EL AGENTE)</div>
+        <div class="kpis" id="kpis"></div>
+        <div style="font-size:12px;color:#5F594F;margin-top:6px;line-height:1.4">«Errores no marcados» son correcciones sobre ítems que el agente no había marcado como dudosos: es lo más caro de la prueba. Anotá además cuántos ítems tiene la carta en papel para calcular el porcentaje de encontrados.</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <label for="real" style="font-size:14px">Ítems que tiene la carta en papel:</label>
+          <input class="field" id="real" inputmode="numeric" style="width:100px;text-align:right">
+          <span id="recall" style="font-weight:700"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="dlg" id="relDlg" hidden><div class="card" style="max-width:460px;max-height:92vh;overflow:auto">
+  <h2>Volver a leer una página</h2>
+  <p style="margin:0 0 10px">Sacá la foto de nuevo (o elegila de la galería) y el Agente lee solo esa página. Los platos de esa página se reemplazan; el resto queda como está.</p>
+  <label class="lbl" for="relPag">PÁGINA A REEMPLAZAR</label>
+  <select class="field" id="relPag"></select>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn pri" id="relCam">Sacar la foto</button><button class="btn" id="relGal">Elegir de la galería</button></div>
+  <input id="relCamIn" type="file" accept="image/*" capture="environment" style="position:absolute;left:-9999px">
+  <input id="relGalIn" type="file" accept="image/*" style="position:absolute;left:-9999px">
+  <div id="relMsg" style="font-size:13px;margin-top:10px;line-height:1.4"></div>
+  <div style="text-align:right;margin-top:12px"><button class="btn" id="relCerrar">Cerrar</button></div>
+</div></div>
+<div class="dlg" id="pubDlg" hidden><div class="card" style="max-width:520px;max-height:92vh;overflow:auto">
+  <h2>Publicar la carta</h2>
+  <div id="pubInfo" style="font-size:14px;margin-bottom:10px"></div>
+  <label class="lbl" for="pubSlug">DIRECCIÓN (resto.marianacaci.com/…)</label>
+  <input class="field" id="pubSlug" maxlength="40" autocapitalize="none" autocomplete="off">
+  <label class="lbl" for="pubEst">ESTILO</label>
+  <select class="field" id="pubEst"></select>
+<details id="idBox" style="margin-top:12px"><summary class="lbl" style="cursor:pointer">IDENTIDAD VISUAL: LOGO Y COLORES (OPCIONAL)</summary>
+<div style="margin-top:6px">
+<div style="font-size:12px;opacity:.75">Subí el logo (mejor el archivo que una foto) y, si querés, una foto del local. El Agente propone colores y vos confirmás. El logo reemplaza al nombre en la cabecera de la carta.</div>
+<label class="lbl" for="lgFile">LOGO</label>
+<input class="field" id="lgFile" type="file" accept="image/*">
+<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" id="lgBlanco"> Quitar el fondo blanco del logo</label>
+<label class="lbl" for="mgFile">MATERIAL GRÁFICO PROPIO (OPCIONAL)</label>
+<input class="field" id="mgFile" type="file" accept="image/*">
+<div style="font-size:12px;opacity:.75">Portada de la carta, cartelería o algo ya diseñado por el comercio. De ahí el Agente toma el fondo, el color del texto y la tipografía. Puede ser una captura: ignora barras y menús de pantalla.</div>
+<label class="lbl" for="lcFile">FOTO DEL LOCAL (OPCIONAL)</label>
+<input class="field" id="lcFile" type="file" accept="image/*">
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn" id="idProp">Proponer colores</button><button type="button" class="btn" id="idQuitar" hidden>Quitar logo y colores</button></div>
+<div id="idMsg" style="font-size:13px;margin-top:6px" role="status"></div>
+<div id="idOpc" style="display:flex;flex-direction:column;gap:8px;margin-top:8px"></div>
+<div id="idAjuste"></div>
+</div></details>
+
+  <label class="lbl" for="pubKey">CLAVE DE PUBLICACIÓN (la del equipo en Resto)</label>
+  <input class="field" id="pubKey" type="password" autocomplete="off" placeholder="Se guarda en este navegador">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><button class="btn" id="pubQr" type="button">Leer clave con QR</button><span id="pubQrMsg" style="font-size:13px"></span></div>
+  <video id="pubQrVid" playsinline muted hidden style="width:100%;border-radius:10px;margin-top:8px"></video>
+  <div id="pubOut" style="margin-top:12px;font-size:14px"></div>
+  <div class="acts" style="margin-top:14px"><button class="btn" id="pubCerrar">Cerrar</button><button class="btn" id="pubPrev">Crear vista previa</button></div>
+</div></div>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div class="card"><h2 id="dlgT"></h2><p id="dlgX"></p><div class="acts"><button class="btn" id="dlgNo">Cancelar</button><button class="btn pri" id="dlgOk"></button></div></div></div>
+<script>(function(){try{var m=/[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash);if(!m)return;var t=m[1].replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';var o=JSON.parse(decodeURIComponent(escape(atob(t))));if(o.a)localStorage.setItem('agente-acc',String(o.a));if(o.p)localStorage.setItem('agente-pub',String(o.p));history.replaceState(null,'',location.pathname+location.search)}catch(e){}})();</script><script>
+(function(){
+var S={fotos:[],cur:0,secs:[],orig:{},sec:null,filtro:false,sel:null,rev:{},hist:[],n:1,local:'',mapa:'',tono:'claro',leyendo:false};
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function slug(s){return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x'}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function dudoso(it){return !!it.dudoso&&!S.rev[it.id]}
+function curSec(){for(var i=0;i<S.secs.length;i++)if(S.secs[i].id===S.sec)return S.secs[i];return S.secs[0]}
+function allItems(){var a=[];S.secs.forEach(function(s){s.items.forEach(function(i){a.push(i)})});return a}
+
+function saveDraft(){try{localStorage.setItem('agente-cartas-draft',JSON.stringify({secs:S.secs,orig:S.orig,rev:S.rev,local:S.local,mapa:S.mapa,tono:S.tono,n:S.n,real:$('real').value}))}catch(e){}}
+function loadDraft(){try{var d=JSON.parse(localStorage.getItem('agente-cartas-draft')||'null');if(d&&d.secs&&d.secs.length){S.secs=d.secs;S.orig=d.orig||{};S.rev=d.rev||{};S.local=d.local||'';S.mapa=d.mapa||'';S.tono=d.tono||'claro';if($('tono'))$('tono').value=S.tono;if($('mapa'))$('mapa').value=S.mapa;S.n=d.n||1;S.sec=S.secs[0].id;$('local').value=S.local;$('real').value=d.real||'';status('Se recuperó el último borrador de este navegador (sin las fotos).','ok');return true}}catch(e){}return false}
+function status(t,k){var b=$('status');if(!t){b.hidden=true;return}b.hidden=false;b.className='msg'+(k?' '+k:'');b.textContent=t}
+function pushHist(){S.hist.push(clone({secs:S.secs,rev:S.rev}));if(S.hist.length>20)S.hist.shift();$('btnUndo').disabled=false}
+
+/* ---------- fotos ---------- */
+function reduce(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file);var im=new Image();im.onload=function(){var m=1800,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?res(b):rej(new Error('No se pudo procesar '+file.name))},'image/jpeg',0.86)};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('No se pudo abrir '+file.name))};im.src=u})}
+function addFiles(list){var arr=Array.prototype.slice.call(list).filter(function(f){return /^image\//.test(f.type)});if(!arr.length)return;status('Preparando '+arr.length+' foto(s)…');
+  Promise.all(arr.map(function(f){return reduce(f).then(function(b){return {blob:b,url:URL.createObjectURL(b),name:f.name}})})).then(function(r){S.fotos=S.fotos.concat(r);if(S.fotos.length>12){S.fotos=S.fotos.slice(0,12);status('Máximo 12 fotos por carta en esta prueba.','err')}else status('');S.cur=Math.max(0,S.fotos.length-r.length);renderFotos()}).catch(function(e){status(e.message,'err')})}
+function renderFotos(){var t=$('thumbs');t.innerHTML=S.fotos.map(function(f,i){return '<button class="thumb'+(i===S.cur?' on':'')+'" data-i="'+i+'" aria-label="Foto '+(i+1)+'"><img src="'+f.url+'" alt=""></button>'}).join('');
+  var v=$('viewer');if(S.fotos.length){v.innerHTML='<img src="'+S.fotos[S.cur].url+'" alt="Foto '+(S.cur+1)+' de la carta">'}else{v.innerHTML='<span style="color:#5F594F;font-size:14px;padding:20px;text-align:center">Acá se ve la foto de la carta, para contrastar con lo que leyó el agente.</span>'}
+  $('btnRead').disabled=!S.fotos.length||S.leyendo;$('prev').disabled=$('next').disabled=S.fotos.length<2;$('delFoto').disabled=!S.fotos.length}
+function goFoto(i){if(i==null||i<0||i>=S.fotos.length)return;S.cur=i;renderFotos()}
+
+/* ---------- lectura con el agente ---------- */
+var PROMPT='Sos un asistente que transcribe cartas de restaurantes a datos. La imagen es la foto de UNA PÁGINA de una carta escrita (página {N} de {M}).\nDevolvé SOLO un JSON, sin texto antes ni después, con esta forma:\n{"secciones":[{"titulo":"Entradas","nota":"","items":[{"nombre":"Provoleta","referencia":"con orégano","precio":9500,"variantes":null,"dudoso":false,"motivo":""}]}]}\nReglas:\n- Tomá solo el texto de la carta. No describas nada visual ni el diseño.\n- Transcribí nombres y referencias tal cual figuran. No inventes ni completes descripciones: si no hay referencia, "".\n- "referencia" es la descripción breve que figura junto al nombre (ingredientes, aclaraciones).\n- "precio": número entero en pesos argentinos, sin símbolo ni puntos ($ 8.500 → 8500). Si el ítem tiene varios precios rotulados (copa/botella, chico/grande, simple/doble), usá "variantes":[{"n":"Copa","p":8500},{"n":"Botella","p":28000}] y "precio":null.\n- Si no podés leer el precio, "precio":null y dudoso:true.\n- "dudoso":true con "motivo" corto (máximo 8 palabras) cuando el texto esté borroso, cortado, tachado, el precio sea ambiguo o no estés seguro de la categoría.\n- Si la página sigue una categoría de la página anterior sin encabezado, usá "titulo":"".\n- Mantené el orden. Ignorá horarios, redes, teléfonos y publicidad.\n- Un nombre con "con", "y" o "a la" sigue siendo UN solo ítem: no lo partas en dos ni en nombre + ingrediente.\n- Si un nombre está cortado, tapado por un reflejo o no se lee entero, escribí solo lo legible, dudoso:true y motivo "tapado por reflejo" o "cortado". Nunca lo completes ni lo inventes.\n- Si el mismo producto aparece con precio de copa y de botella (o chico/grande) en renglones o columnas separadas, es UN ítem con "variantes". Si solo figura un precio rotulado, igual usá "variantes" con ese rótulo.\n- Las aclaraciones que valen para toda la categoría (por ejemplo "Todos los platos vienen con…", "Salsas a elección") NO son ítems: van en "nota" de la sección, tal cual figuran.\n- Ante la duda, marcá dudoso:true. Es peor un error sin marcar que una duda de más.\n- Si el nombre de un plato ocupa más de una línea, unilas en un solo nombre completo. Nunca cortes un nombre ni dejes una línea suelta como si fuera otro plato.\n- El nombre debe ser completo y empezar con mayúscula. Si un título de grupo (Ensaladas, Wraps, Sándwiches) aplica a varios platos, incluilo en cada nombre: "Ensalada de papa y huevo", no "papa y huevo".\n- Si dos platos tendrían el mismo nombre, diferencialos con su ingrediente principal ("Wrap de pollo", "Wrap de carne braseada").\n- Poné en "nombre" solo el nombre del plato y en "referencia" los ingredientes o aclaraciones que lo acompañan.\n- No agregues ítems que no estén en la foto.';
+function parseJSON(t){t=String(t||'').replace(/\x60\x60\x60json|\x60\x60\x60/g,'');var a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('respuesta no interpretable: '+t.trim().slice(0,90));return JSON.parse(t.slice(a,b+1))}
+function num(v){if(v==null||v==='')return null;var n=parseInt(String(v).replace(/\D/g,''),10);return isNaN(n)?null:n}
+function nrm(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+function mismoPrecio(a,b){return JSON.stringify([a.precio,a.variantes])===JSON.stringify([b.precio,b.variantes])}
+function refCompat(a,b){var x=nrm(a.referencia),y=nrm(b.referencia);if(!x||!y)return true;var k=Math.min(18,x.length,y.length);return x.slice(0,k)===y.slice(0,k)||x.indexOf(y)>=0||y.indexOf(x)>=0}
+function dReal(i){return i.dudoso&&!/^Nombre repetido/.test(i.motivo||'')}
+function fusionar(x,o){var b=o.referencia.length>x.referencia.length?o:x;x.referencia=b.referencia;x.dudoso=dReal(b);x.motivo=x.dudoso?(b.motivo||''):''}
+function reconciliar(secs){var fr=0,gr=0,todos=[];secs.forEach(function(s){s.items.forEach(function(i){todos.push(i)})});
+  secs.forEach(function(s){var antes=s.items.length;s.items=s.items.filter(function(i){if(!(i.dudoso&&i.precio==null&&!i.variantes&&/cort/i.test(i.motivo||'')))return true;var n=nrm(i.nombre);if(n.length<6)return true;
+    var hay=todos.some(function(o){if(o===i)return false;var m=nrm(o.nombre);return (o.precio!=null||o.variantes)&&(m===n||(m.length>n.length&&m.indexOf(n)>=0))});if(hay){fr++;return false}return true});s._vac=antes>0&&!s.items.length});
+  for(var q=secs.length-1;q>=0;q--)if(secs[q]._vac)secs.splice(q,1);
+  secs.forEach(function(s){var g=s.items.filter(function(i){return i.dudoso&&i.precio==null&&!i.variantes&&/sin precio/i.test(i.motivo||'')});if(g.length>=3){g.forEach(function(i,k){if(k){i.dudoso=false;i.motivo=''}else i.motivo='Todo este grupo viene sin precio (¿opciones incluidas?)'});gr+=g.length-1}});
+  return {fr:fr,gr:gr}}
+function limpiarBorrador(){pushHist();var fu=0;
+  S.secs.forEach(function(s){var out=[];s.items.forEach(function(o){var x=null;out.forEach(function(y){if(!x&&nrm(y.nombre)===nrm(o.nombre)&&mismoPrecio(y,o)&&refCompat(y,o))x=y});if(x){fusionar(x,o);fu++}else out.push(o)});s.items=out;
+    out.forEach(function(i){if(i.dudoso&&/^Nombre repetido/.test(i.motivo||'')){var c=out.filter(function(z){return nrm(z.nombre)===nrm(i.nombre)}).length;if(c<2){i.dudoso=false;i.motivo=''}}})});
+  var r=reconciliar(S.secs);render();saveDraft();
+  var m=fu+' repetidos fusionados, '+r.fr+' fragmentos cortados quitados, '+r.gr+' dudas agrupadas. Podés Deshacer.';var e=document.getElementById('limpMsg');if(e)e.textContent=m;status('Listo: '+m,'ok')}
+function railPut(CH,sec){var mob=window.matchMedia('(max-width:900px)').matches;var idx=0;for(var i=0;i<S.secs.length;i++)if(S.secs[i].id===sec.id)idx=i;
+  var col=mob&&S.colapsa;var corte=(mob&&!col)?idx+1:CH.length;
+  $('rail').innerHTML=CH.slice(0,corte).join('');$('rail2').innerHTML=CH.slice(corte).join('');$('rail2').style.display=corte<CH.length?'flex':'none';$('secPanel').style.display=col?'none':'flex'}
+try{window.matchMedia('(max-width:900px)').addEventListener('change',function(){if(S.secs&&S.secs.length)renderRail()})}catch(e){}
+function contPrev(secs,n){var r=null;secs.forEach(function(s){if(s.items.some(function(i){return i.foto===n-1}))r=s});return r}
+function paginasRel(){var m={};S.secs.forEach(function(s){s.items.forEach(function(i){if(i.foto==null)return;var o=m[i.foto]||(m[i.foto]={n:0,d:0});o.n++;if(dudoso(i))o.d++})});return m}
+function abrirRel(n){var m=paginasRel(),ks=Object.keys(m).map(Number).sort(function(a,b){return a-b});
+  if(!ks.length){status('Todavía no hay una carta leída para releer.','err');return}
+  if(n==null||!m[n]){n=ks.slice().sort(function(a,b){return m[b].d-m[a].d})[0]}
+  $('relPag').innerHTML=ks.map(function(k){return '<option value="'+k+'">Página '+(k+1)+' · '+m[k].n+' platos · '+m[k].d+' por revisar</option>'}).join('');$('relPag').value=String(n);$('relMsg').textContent='';$('relDlg').hidden=false}
+async function relFile(f){if(!f)return;var n=parseInt($('relPag').value,10);var ed=0;
+  S.secs.forEach(function(s){s.items.forEach(function(i){var o=S.orig[i.id];if(i.foto===n&&o&&(o.n!==i.nombre||o.r!==i.referencia||o.p!==i.precio))ed++})});
+  if(ed&&!(await dialogo('Volver a leer la página '+(n+1),ed+' plato(s) de esa página ya los corregiste; se reemplazan por la lectura nueva.','Sí, releer')))return;
+  $('relMsg').textContent='Leyendo la página '+(n+1)+'…';var b;try{b=await reduce(f)}catch(e){$('relMsg').textContent=e.message;return}
+  await leer(n,b);$('relMsg').textContent=($('status').textContent||'')}
+$('btnRelee').addEventListener('click',function(){abrirRel(S.fotos.length?S.cur:null)});
+$('relCerrar').addEventListener('click',function(){$('relDlg').hidden=true});
+$('relCam').addEventListener('click',function(){$('relCamIn').click()});
+$('relGal').addEventListener('click',function(){$('relGalIn').click()});
+$('relCamIn').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';relFile(f)});
+$('relGalIn').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';relFile(f)});
+$('rows').addEventListener('click',function(e){var a=e.target.closest('[data-rel]');if(a){e.preventDefault();abrirRel(parseInt(a.getAttribute('data-rel'),10))}});
+async function leer(solo,blobSolo){
+  var sample=await getSample();
+  if(!sample){status('El agente no está disponible en esta vista. Abrí la página desde claude.ai con tu sesión iniciada.','err');return}
+  var lim;try{lim=await sample.limits()}catch(e){lim={}}
+  if(lim&&lim.images===false){status('Esta vista no permite enviar imágenes al agente.','err');return}
+  S.leyendo=true;renderFotos();pushHist();
+  var secs=[],fallas=0,sinTitulo=0,counter={},ultimoErr='',errs=[];
+  if(solo!=null){secs=S.secs;S.__rm=0}
+  for(var i=(solo!=null?solo:0);i<(solo!=null?solo+1:S.fotos.length);i++){
+    status('Leyendo la foto '+(i+1)+(solo!=null?'…':' de '+S.fotos.length+'…'));
+    try{
+      var d=null;for(var q=0;q<2&&!d;q++){try{var r=await sample(PROMPT.replace('{N}',i+1).replace('{M}',Math.max(S.fotos.length,i+1)),{images:[(solo!=null&&blobSolo)?blobSolo:S.fotos[i].blob],modelTier:'default',cache:false});d=parseJSON(r.text)}catch(e2){if(q||(e2&&(e2.code==='no_auth'||e2.code==='not_granted')))throw e2}}
+      if(solo!=null&&!S.__rm){S.__rm=1;secs.forEach(function(s){var n0=s.items.length;s.items=s.items.filter(function(i){if(i.foto===solo){delete S.orig[i.id];delete S.rev[i.id];return false}return true});if(n0&&!s.items.length)s.__t=1});secs.forEach(function(s){s.items.forEach(function(i){var b0=slug(i.nombre);counter[b0]=(counter[b0]||0)+1})})}
+      (d.secciones||[]).forEach(function(s){
+        var tit=String(s.titulo||'').trim();var tgt=null;var nt=String(s.nota||'').trim();
+        if(tit){for(var k=0;k<secs.length;k++)if(slug(secs[k].titulo)===slug(tit))tgt=secs[k];if(!tgt){tgt={id:slug(tit),titulo:tit,items:[]};var dup=0;secs.forEach(function(x){if(x.id===tgt.id||(x.id.indexOf(tgt.id+'-')===0&&/^\d+$/.test(x.id.slice(tgt.id.length+1))))dup++});if(dup)tgt.id+='-'+(dup+1);secs.push(tgt)}}
+        else{tgt=(solo!=null?contPrev(secs,solo):null)||secs[secs.length-1];if(!tgt){tgt={id:'sin-titulo',titulo:'Sin categoría',items:[]};secs.push(tgt);sinTitulo++}}
+        if(nt&&tgt)tgt.nota=tgt.nota&&tgt.nota.indexOf(nt)<0?tgt.nota+' '+nt:(tgt.nota||nt);
+        (s.items||[]).forEach(function(it){var nom=String(it.nombre||'').trim();if(!nom)return;var base=slug(nom);counter[base]=(counter[base]||0)+1;
+          var o={id:base+(counter[base]>1?'-'+counter[base]:''),nombre:nom,referencia:String(it.referencia||'').trim(),precio:null,variantes:null,dudoso:!!it.dudoso,motivo:String(it.motivo||'').trim(),foto:i};
+          if(it.variantes&&it.variantes.length){o.variantes=it.variantes.map(function(v){return {n:String(v.n||''),p:num(v.p)}});if(o.variantes.some(function(v){return v.p==null})){o.dudoso=true;o.motivo=o.motivo||'Precio de una variante ilegible'}}
+          else{o.precio=num(it.precio);if(o.precio==null){o.dudoso=true;o.motivo=o.motivo||'Sin precio legible'}}
+          if(!o.dudoso&&(/^[a-záéíóúñ]/.test(o.nombre)||/(\s(de|con|y|o|en|a|la|el|del|al|los|las|e|u)|[,\/+:-])$/i.test(o.nombre))){o.dudoso=true;o.motivo='Nombre posiblemente cortado'}
+          var mrg=false;tgt.items.forEach(function(x){if(mrg||x.nombre.toLowerCase()!==o.nombre.toLowerCase())return;if(mismoPrecio(x,o)&&refCompat(x,o)){mrg=true;fusionar(x,o)}else{x.dudoso=true;x.motivo=x.motivo||'Nombre repetido en la categoría';o.dudoso=true;o.motivo=o.motivo||'Nombre repetido en la categoría'}});
+          if(mrg){counter[base]--;return}
+          if(o.dudoso&&!o.motivo)o.motivo='Revisar contra la foto';
+          tgt.items.push(o)});
+      });
+    }catch(e){fallas++;ultimoErr=(e&&e.message)||'';errs.push('Foto '+(i+1)+': '+ultimoErr);if(e&&e.code==='no_auth'){status('La clave de acceso es incorrecta.','err');S.leyendo=false;renderFotos();return}if(e&&e.code==='not_granted'){status('Hace falta aceptar el permiso para usar el agente.','err');S.leyendo=false;renderFotos();return}
+      if(e&&e.code==='rate_limited'){status('Demasiados pedidos seguidos. Esperá un momento y volvé a intentar.','err');break}}
+  }
+  S.leyendo=false;renderFotos();
+  if(!secs.length){status('El agente no devolvió ninguna categoría'+(ultimoErr?' ('+ultimoErr+')':'')+'. Probá con fotos más nítidas o de a una página.','err');return}
+  reconciliar(secs);var GEN=/^(ensalada|wrap|sandwich|sándwich|tostón|tostada|pizza|empanada|tarta|hamburguesa|bruschetta|pasta|ravioles|milanesa|tortilla|pancho|sorrentinos|ñoquis)$/i,avisos=[];
+  secs.forEach(function(sc){sc.items.forEach(function(o){if(!o.dudoso&&GEN.test(o.nombre.trim())&&o.referencia){o.dudoso=true;o.motivo='Nombre genérico: ¿falta el ingrediente en el nombre?'}if(o.dudoso&&/^(Nombre|Posiblemente)/.test(o.motivo))avisos.push(o.nombre)})});
+  for(var q=secs.length-1;q>=0;q--){var sq=secs[q];if(sq.__t&&!sq.items.length)secs.splice(q,1);else delete sq.__t}
+  if(!secs.length){S.leyendo=false;render();status('La lectura no devolvió platos. Podés Deshacer.','err');return}
+  S.secs=secs;if(solo==null){S.sec=secs[0].id;S.rev={};S.orig={}}S.sel=null;if(!secs.some(function(x){return x.id===S.sec}))S.sec=secs[0].id;
+  if(solo!=null){var vistos={};allItems().forEach(function(it){if(it.foto!==solo)vistos[it.id]=1});allItems().forEach(function(it){if(it.foto===solo){var b1=it.id,k1=1;while(vistos[it.id]){it.id=b1+'-r'+(k1++)}vistos[it.id]=1}})}
+  allItems().forEach(function(it){if(solo!=null&&S.orig[it.id])return;S.orig[it.id]={n:it.nombre,r:it.referencia,p:it.precio,v:it.variantes?it.variantes.map(function(v){return v.p}):null,d:!!it.dudoso}});
+  var tot=allItems().length;
+  status('Listo: '+tot+' ítems en '+secs.length+' categorías, '+allItems().filter(function(i){return i.dudoso}).length+' marcados para revisar.'+(fallas?' '+fallas+' foto(s) no se pudieron leer ('+errs.join(' | ')+').':'')+(sinTitulo?' Hay ítems sin categoría clara.':'')+(avisos.length?' Revisá estos nombres, que pueden estar incompletos: '+avisos.slice(0,6).join(', ')+(avisos.length>6?' y '+(avisos.length-6)+' más':'')+'. Si la foto no alcanza, volvé a fotografiar la carta.':''),fallas?'err':'ok');
+  render();saveDraft()}
+
+/* ---------- editor ---------- */
+function render(){var has=S.secs.length>0;$('emptyBox').style.display=has?'none':'block';var e=$('editor');e.hidden=!has;e.style.display=has?'flex':'none';
+  ['btnCopy','btnDown','btnPub'].forEach(function(id){$(id).disabled=!has});$('btnUndo').disabled=!S.hist.length;
+  if(!has)return;renderRail();renderRows();renderCounts();renderKpis()}
+function renderRail(){var sec=curSec();var CH=S.secs.map(function(s){var rc=s.items.filter(dudoso).length;return '<button class="chip'+(s.id===sec.id?' on':'')+'" data-s="'+esc(s.id)+'">'+esc(s.titulo)+' <span style="opacity:.7;font-weight:500">'+s.items.length+'</span>'+(rc?'<span class="b">'+rc+'</span>':'')+'</button>'});railPut(CH,sec);$('secT').value=sec.titulo;$('secN').value=sec.nota||''}
+function renderRows(){var sec=curSec();var list=sec.items.filter(function(i){return !S.filtro||dudoso(i)});
+  if(!list.length){$('rows').innerHTML='<div class="empty">'+(S.filtro?'No queda nada por revisar en esta categoría.':'Esta categoría no tiene ítems todavía.')+'</div>';return}
+  $('rows').innerHTML=list.map(function(i){var d=dudoso(i);var pr;
+    if(i.variantes)pr=i.variantes.map(function(v,k){return '<div style="flex:1;min-width:0"><div class="vl">'+esc(v.n)+'</div><input class="p" inputmode="numeric" aria-label="Precio '+esc(v.n)+' de '+esc(i.nombre)+'" data-id="'+esc(i.id)+'" data-f="v'+k+'" value="'+(v.p==null?'':v.p)+'"></div>'}).join('');
+    else pr='<input class="p" inputmode="numeric" aria-label="Precio de '+esc(i.nombre)+'" data-id="'+esc(i.id)+'" data-f="p" value="'+(i.precio==null?'':i.precio)+'">';
+    return '<div class="row'+(d?' d':'')+(S.sel===i.id?' sel':'')+'" data-row="'+esc(i.id)+'"><div><input aria-label="Nombre del ítem" data-id="'+esc(i.id)+'" data-f="n" value="'+esc(i.nombre)+'" style="font-weight:600">'+(d?'<div class="mot">Revisar: '+esc(i.motivo)+(i.foto!=null?' · <a href="#" data-rel="'+i.foto+'">Releer página '+(i.foto+1)+'</a>':'')+'</div>':'')+'</div><input aria-label="Referencia del ítem" data-id="'+esc(i.id)+'" data-f="r" value="'+esc(i.referencia)+'"><div style="display:flex;gap:6px">'+pr+'</div><div style="display:flex;flex-direction:column;gap:4px">'+(d?'<button class="btn" data-act="ok" data-id="'+esc(i.id)+'" style="height:44px;border:0;background:#7A4B00;color:#fff;font-weight:700">Está bien</button>':'<button class="btn warn" data-act="del" data-id="'+esc(i.id)+'" style="height:44px">Quitar</button>')+'</div></div>'}).join('')}
+function renderCounts(){$('nItems').textContent=allItems().length;$('nRev').textContent=allItems().filter(dudoso).length;$('btnFiltro').setAttribute('aria-pressed',S.filtro?'true':'false');$('btnFiltro').style.cssText=S.filtro?'background:#7A4B00;color:#fff;border:0':''}
+function metrics(){var m={leidos:Object.keys(S.orig).length,nombre:0,ref:0,precio:0,noMarc:0,marcOk:0,marcFalsa:0,agreg:0,quit:0,pend:allItems().filter(dudoso).length};var vistos={};
+  allItems().forEach(function(it){var o=S.orig[it.id];if(!o){m.agreg++;return}vistos[it.id]=1;var cn=o.n!==it.nombre,cr=o.r!==it.referencia;var cp=false;
+    if(it.variantes&&o.v){cp=it.variantes.some(function(v,k){return v.p!==o.v[k]})}else cp=o.p!==it.precio;
+    if(cn)m.nombre++;if(cr)m.ref++;if(cp)m.precio++;
+    if(cn||cr||cp){if(o.d)m.marcOk++;else m.noMarc++}else if(o.d&&S.rev[it.id])m.marcFalsa++});
+  Object.keys(S.orig).forEach(function(k){if(!vistos[k])m.quit++});return m}
+function renderKpis(){var m=metrics();var k=[[m.leidos,'ítems leídos por el agente'],[m.pend,'dudas sin resolver'],[m.marcOk,'dudas que eran error'],[m.marcFalsa,'dudas que estaban bien'],[m.noMarc,'errores no marcados'],[m.precio,'precios corregidos'],[m.nombre,'nombres corregidos'],[m.ref,'referencias corregidas'],[m.agreg,'ítems agregados a mano'],[m.quit,'ítems quitados']];
+  $('kpis').innerHTML=k.map(function(x){return '<div class="kpi"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'}).join('');
+  var real=parseInt($('real').value,10);var rc=$('recall');if(real>0){var enc=Math.max(0,m.leidos-m.quit);rc.textContent='Encontrados: '+Math.min(100,Math.round(100*enc/real))+'% (agregados a mano: '+m.agreg+')'}else rc.textContent=''}
+
+function onEdit(e){var t=e.target;var id=t.getAttribute('data-id');if(!id)return;var it=allItems().filter(function(x){return x.id===id})[0];if(!it)return;var f=t.getAttribute('data-f');
+  if(f==='n')it.nombre=t.value;else if(f==='r')it.referencia=t.value;else{var n=t.value.replace(/\D/g,'');var p=n===''?null:parseInt(n,10);if(f==='p')it.precio=p;else it.variantes[parseInt(f.slice(1),10)].p=p}
+  renderCounts();renderKpis();saveDraft()}
+function onClick(e){var b=e.target.closest('[data-act],[data-row],[data-s],.thumb');if(!b)return;
+  if(b.classList.contains('thumb')){goFoto(parseInt(b.getAttribute('data-i'),10));return}
+  var act=b.getAttribute('data-act');var id=b.getAttribute('data-id');
+  if(act==='ok'){pushHist();S.rev[id]=true;render();saveDraft();return}
+  if(act==='del'){pushHist();var s=curSec();s.items=s.items.filter(function(x){return x.id!==id});render();saveDraft();return}
+  if(b.getAttribute('data-s')){var ns=b.getAttribute('data-s'),mob=window.matchMedia('(max-width:900px)').matches;S.colapsa=mob&&ns===S.sec&&!S.colapsa;S.sec=ns;S.sel=null;render();if(mob){var cc=document.querySelector('.chip.on');if(cc)cc.scrollIntoView({block:'start',behavior:'smooth'})}return}
+  var rid=b.getAttribute('data-row');if(rid&&S.sel!==rid){S.sel=rid;var it=allItems().filter(function(x){return x.id===rid})[0];document.querySelectorAll('.row').forEach(function(r){r.classList.toggle('sel',r.getAttribute('data-row')===rid)});if(it&&it.foto!=null)goFoto(it.foto)}}
+function focusRow(e){var r=e.target.closest('[data-row]');if(r)onClick({target:r})}
+
+/* ---------- salida ---------- */
+var HEROS={"tipos":{"desayuno_merienda":{"claro":[141,134,178],"oscuro":[169,184,157]},"brunch":{"claro":[137,145,183],"oscuro":[147,181,136]},"cafeteria":{"claro":[171,182,115],"oscuro":[157,162,176]},"pasteleria":{"claro":[4,14,29,49,59,129],"oscuro":[163,172,81]},"postres":{"claro":[26,9,174,12],"oscuro":[163,172,173]},"tartas_ensaladas":{"claro":[],"oscuro":[]},"entradas":{"claro":[154,146],"oscuro":[147,181]},"sandwiches":{"claro":[159,98,183],"oscuro":[192,195]},"pastas":{"claro":[194],"oscuro":[199]},"carnes_pollo_pescado":{"claro":[203,202,197],"oscuro":[204,203,200]},"especialidades_casa":{"claro":[198,196,201],"oscuro":[207,205,206]},"menu":{"claro":[203,123],"oscuro":[204,123]},"picada":{"claro":[146,121],"oscuro":[154,146]},"bebidas_sin_alcohol":{"claro":[104,106,103],"oscuro":[107,109,105]},"cerveza":{"claro":[112],"oscuro":[112]},"vino":{"claro":[122],"oscuro":[122,123]},"espumantes":{"claro":[121,111],"oscuro":[111,121]},"aperitivos":{"claro":[114,110],"oscuro":[110,114,122]}},"alt":{"4":"Tres panettones individuales con glaseado y chocolate","12":"Tarta de crema pastelera y frutillas","26":"Tarta de chocolate con dulce de leche","104":"Limonadas de colores con hielo, frutas y pajitas","107":"Dos vasos de jugo de naranja sobre fondo oscuro","110":"Bartender terminando un aperitivo con piel de naranja","111":"Brindis con copas de espumante","112":"Brindis con cerveza tirada y una tabla de pollo","114":"Dos copas de gin tonic brindando","121":"Copas de espumante junto a bocaditos","122":"Hilera de copas de vino tinto, blanco y rosado","137":"Desayuno con omelette, pan, mermelada y yogur con arándanos","141":"Desayuno con medialunas, frutas, café y jugo de naranja","147":"Tostada con palta, huevo poché y remolacha","154":"Bruschettas con jamón crudo","157":"Dos tazas de café humeante sobre una mesa de madera","159":"Sándwich de huevo, panceta y queso sobre pan inglés","163":"Porción de tiramisú con cacao","169":"Mesa de desayuno con café, medialunas, huevos y jugo","171":"Taza de café sobre mármol","192":"Hamburguesa con papas fritas y cerveza","194":"Plato de espaguetis con salsa y queso rallado","198":"Cocinero terminando un plato con una hoja de hierba","199":"Pappardelle con ragú en un bowl negro","203":"Bife con vegetales asados y una copa de vino tinto","204":"Plato de carne con puré y salsas sobre mármol negro","207":"Cocinero terminando un plato de carne con hierbas"}};
+var HERO_REGLAS=[['infantil',null],['pizza',null],['empanada',null],['wrap',null],['wok',null],['desayun|merienda','desayuno_merienda'],['brunch','brunch'],['cafeter|cafe ','cafeteria'],['pasteler|panader|medialun|facturas','pasteleria'],['postre|helado|dulce','postres'],['tarta|ensalada','tartas_ensaladas'],['entrada|tapas|bocados|para empezar','entradas'],['sandwich|burger|hamburgues|lomito','sandwiches'],['pasta|noqui|ravioles|fideos','pastas'],['carne|pollo|pescado|parrilla|grill|bife','carnes_pollo_pescado'],['especialidad|de la casa|chef|principales','especialidades_casa'],['menu|ejecutivo','menu'],['picada|tabla|compartir','picada'],['cerveza|birra|con alcohol','cerveza'],['sin alcohol|bebida|jugo|licuado|limonada|gaseosa','bebidas_sin_alcohol'],['espumante|champ','espumantes'],['aperitivo|trago|coctel|vermut','aperitivos'],['vino|bodega','vino']];
+function heroTipo(t){var s=(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()+' ';for(var i=0;i<HERO_REGLAS.length;i++){if(new RegExp(HERO_REGLAS[i][0]).test(s))return HERO_REGLAS[i][1]}return null}
+function asignarHeros(secs,tono){var usadas={},otro=tono==='oscuro'?'claro':'oscuro',res={};secs.forEach(function(s){var tp=heroTipo(s.titulo);if(!tp||!HEROS.tipos[tp])return;var ls=[HEROS.tipos[tp][tono]||[],HEROS.tipos[tp][otro]||[]];for(var k=0;k<2;k++){var c=ls[k].filter(function(i){return HEROS.alt[i]&&!usadas[i]});if(c.length){usadas[c[0]]=1;res[s.id]=c[0];break}}});return res}
+function mapaOk(u){u=(u||'').trim();return /^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page|maps\.google\.com)/i.test(u)}
+function exportJSON(){var id={};var HR=asignarHeros(S.secs,S.tono||'claro');return {_nota:'Borrador generado por el Agente de cartas. Al acoplar: tema.escala fina (ya es el valor por defecto). Faltan identidad visual y fotos propias (los heros son fotos de referencia del banco); revisar antes de acoplar a Resto.',resto:mapaOk(S.mapa)?{nombre:S.local||'',mapa:S.mapa.trim(),resena:{titulo:'Dejanos tu opinión',texto:'Si te gustó, contanos en Google Maps. Tu reseña nos ayuda a seguir mejorando.',boton:'Dejar mi reseña'}}:{nombre:S.local||''},secciones:S.secs.map(function(s){return Object.assign({id:s.id,titulo:s.titulo},s.nota?{sub:s.nota}:{},HR[s.id]?{foto:{src:'https://resto.marianacaci.com/img/heros/h'+HR[s.id]+'.jpg',alt:HEROS.alt[HR[s.id]],ratio:'5/2',ref:true}}:{},{items:s.items.map(function(i){var o={id:i.id,nombre:i.nombre,desc:i.referencia};if(i.variantes)o.variantes=i.variantes.map(function(v){return {n:v.n,p:v.p}});else o.precio=i.precio;return o})})})}}
+async function descargar(){var txt=JSON.stringify(exportJSON(),null,2);var d=await getDownloads();if(!d){status('Descarga no disponible en esta vista: usá «Copiar JSON».','err');return}
+  try{await d.save({filename:(slug(S.local)||'carta')+'-resto.json',data:txt});status('Borrador descargado.','ok')}catch(e){status('No se descargó el archivo. Podés usar «Copiar JSON».','err')}}
+function copiar(){var txt=JSON.stringify(exportJSON(),null,2);var ok=function(){status('JSON copiado al portapapeles.','ok')},ko=function(){status('No se pudo copiar desde esta vista.','err')};try{navigator.clipboard.writeText(txt).then(ok,ko)}catch(e){ko()}}
+
+/* ---------- eventos ---------- */
+$('files').addEventListener('change',function(e){addFiles(e.target.files);e.target.value=''});
+$('cam').addEventListener('click',function(){$('camin').click()});
+$('camin').addEventListener('change',function(e){if(e.target.files&&e.target.files.length){addFiles(e.target.files);$('cam').textContent='Sacar otra página'}e.target.value=''});
+['dragover','drop'].forEach(function(n){$('drop').addEventListener(n,function(e){e.preventDefault();if(n==='drop'&&e.dataTransfer)addFiles(e.dataTransfer.files)})});
+$('thumbs').addEventListener('click',onClick);
+$('prev').addEventListener('click',function(){goFoto((S.cur-1+S.fotos.length)%S.fotos.length)});
+$('next').addEventListener('click',function(){goFoto((S.cur+1)%S.fotos.length)});
+$('btnRead').addEventListener('click',function(){leer()});
+$('delFoto').addEventListener('click',function(){if(!S.fotos.length||S.leyendo)return;var n=S.cur+1;dialogo('Quitar la foto '+n,'Se saca de la lista de fotos a leer. Si ya la habías leído, los ítems cargados no se borran.','Quitar foto').then(function(v){if(!v)return;try{URL.revokeObjectURL(S.fotos[S.cur].url)}catch(e){}S.fotos.splice(S.cur,1);S.cur=Math.max(0,Math.min(S.cur,S.fotos.length-1));renderFotos()})});
+$('local').addEventListener('input',function(e){S.local=e.target.value;saveDraft()});
+$('tono').addEventListener('change',function(e){S.tono=e.target.value;saveDraft()});
+$('mapa').addEventListener('input',function(e){S.mapa=e.target.value.trim();var m=$('mapaMsg');if(!S.mapa){m.textContent='Lo pegás vos: el Agente no lo busca ni lo inventa. Activa el botón «Dejar mi reseña» en la carta.'}else if(mapaOk(S.mapa)){m.textContent='Link válido: se agrega a la carta.'}else{m.textContent='No parece un link de Google Maps; no se agregará.'}saveDraft()});
+$('real').addEventListener('input',function(){renderKpis();saveDraft()});
+$('rows').addEventListener('input',onEdit);$('rows').addEventListener('click',onClick);$('rows').addEventListener('focusin',focusRow);
+$('rail').addEventListener('click',onClick);$('rail2').addEventListener('click',onClick);$('btnLimpiar').addEventListener('click',limpiarBorrador);
+$('btnFiltro').addEventListener('click',function(){S.filtro=!S.filtro;renderCounts();renderRows()});
+$('secN').addEventListener('input',function(e){curSec().nota=e.target.value;saveDraft()});
+$('secT').addEventListener('input',function(e){curSec().titulo=e.target.value;var c=document.querySelector('.chip.on');if(c)renderRail();saveDraft()});
+$('addItem').addEventListener('click',function(){pushHist();var s=curSec();var id='nuevo-'+(S.n++);s.items.push({id:id,nombre:'Nuevo ítem',referencia:'',precio:null,variantes:null,dudoso:false,motivo:''});S.sel=id;render();saveDraft()});
+$('addSec').addEventListener('click',function(){pushHist();var id='nueva-'+(S.n++);S.secs.push({id:id,titulo:'Nueva categoría',items:[]});S.sec=id;render();saveDraft()});
+$('delSec').addEventListener('click',function(){var s=curSec();if(S.secs.length<2){dialogo('No se puede eliminar','La carta necesita al menos una categoría. Agregá otra antes de eliminar esta.','Entendido');return}var n=s.items.length;dialogo('Eliminar la categoría «'+s.titulo+'»',n?'Se elimina la categoría junto con sus '+n+' plato'+(n===1?'':'s')+'. Si te equivocás, podés recuperarla con el botón Deshacer.':'La categoría no tiene platos, así que se elimina solo la categoría. Si te equivocás, podés recuperarla con Deshacer.','Sí, eliminar categoría').then(function(v){if(!v)return;pushHist();S.secs=S.secs.filter(function(x){return x.id!==S.sec});S.sec=S.secs[0].id;S.sel=null;render();saveDraft()})});
+$('btnUndo').addEventListener('click',function(){var h=S.hist.pop();if(!h)return;S.secs=h.secs;S.rev=h.rev;if(!S.secs.some(function(s){return s.id===S.sec}))S.sec=S.secs.length?S.secs[0].id:null;render();$('btnUndo').disabled=!S.hist.length;saveDraft()});
+function dialogo(tit,txt,ok){return new Promise(function(res){var m=$('dlg');$('dlgT').textContent=tit;$('dlgX').textContent=txt;$('dlgOk').textContent=ok;m.hidden=false;$('dlgNo').focus();function fin(v){m.hidden=true;$('dlgOk').onclick=$('dlgNo').onclick=m.onclick=null;document.removeEventListener('keydown',kd);res(v)}function kd(e){if(e.key==='Escape')fin(false)}document.addEventListener('keydown',kd);$('dlgOk').onclick=function(){fin(true)};$('dlgNo').onclick=function(){fin(false)};m.onclick=function(e){if(e.target===m)fin(false)}})}
+$('btnNew').addEventListener('click',function(){dialogo('Empezar una carta nueva','Se borra la lectura y las correcciones guardadas en este navegador. Un JSON que ya hayas descargado no se toca.','Sí, empezar de nuevo').then(function(v){if(v){try{localStorage.removeItem('agente-cartas-draft');localStorage.removeItem('agente-id')}catch(e){}location.reload()}})});$('btnDown').addEventListener('click',descargar);$('btnCopy').addEventListener('click',copiar);
+
+
+/* ---------- acceso fuera de claude.ai (Worker propio) ---------- */
+var enClaude=!!(window.claude&&window.claude.use);
+function tok(){try{return localStorage.getItem('agente-acc')||''}catch(e){return ''}}
+function toB64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=function(){rej(new Error('No se pudo leer la foto'))};r.readAsDataURL(blob)})}
+async function webSample(prompt,opts){var b64=await toB64(opts.images[0]);var r=await fetch('/api/leer',{method:'POST',headers:{'content-type':'application/json','x-acceso':tok()},body:JSON.stringify({prompt:prompt,image:b64})});
+  if(r.status===401){var e=new Error('clave incorrecta');e.code='no_auth';throw e}
+  var j={};try{j=await r.json()}catch(x){}
+  if(!r.ok)throw new Error(j.error||('error '+r.status));return {text:j.text}}
+webSample.limits=async function(){return {images:true}};
+async function getSample(){return enClaude?await window.claude.use('sample'):webSample}
+async function getDownloads(){if(enClaude)return await window.claude.use('downloads');
+  return {save:async function(o){var u=URL.createObjectURL(new Blob([o.data],{type:'application/json'}));var a=document.createElement('a');a.href=u;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000)}}}
+if(!enClaude){$('accBox').hidden=false;$('acc').value=tok();$('acc').addEventListener('input',function(e){try{localStorage.setItem('agente-acc',e.target.value.trim())}catch(x){}})}
+
+try{var mk=/[#&]k=([0-9a-f]+)/.exec(location.hash);if(mk){localStorage.setItem('agente-acc',mk[1]);history.replaceState(null,'',location.pathname);if(!enClaude)$('acc').value=mk[1]}}catch(x){}
+
+/* ---------- publicar desde acá (sin pasar por Equipo) ---------- */
+var RESTO=window.RESTO_URL||'https://resto.marianacaci.com';
+var PRE={'Claro cálido':{fondo:'#FAF8F3',texto:'#2B2B2B',acento:'#8A5A3C',cabecera:'#8A5A3C',cabeceraTexto:'#FAF8F3',piedra:'#B7B1A1'},
+ 'Claro neutro':{fondo:'#FFFFFF',texto:'#1F1F1F',acento:'#1F6F5C',cabecera:'#1F6F5C',cabeceraTexto:'#FFFFFF',piedra:'#A9B8B2'},
+ 'Oscuro petróleo':{fondo:'#14282B',texto:'#EDE6D3',acento:'#D4A055',cabecera:'#D4A055',cabeceraTexto:'#14282B',piedra:'#7F9794'},
+ 'Oscuro grafito':{fondo:'#1C1C1E',texto:'#F2F2F2',acento:'#E0A458',cabecera:'#E0A458',cabeceraTexto:'#1C1C1E',piedra:'#8A8A8E'}};
+var pubBorr=null;
+function esc2(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+(function(){try{var m=/[#&]p=([^&]+)/.exec(location.hash);if(m){localStorage.setItem('agente-pub',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
+function pkey(){try{return localStorage.getItem('agente-pub')||''}catch(e){return ''}}
+/* ---------- identidad visual: logo y colores propuestos desde fotos ---------- */
+S.pal=null;S.logo=null;S.logoAlto=null;S.logoBg=null;S.tipo=null;
+function hexOk(h){return /^#[0-9a-fA-F]{6}$/.test(String(h||''))}
+function rgbDe(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function lumDe(h){var c=rgbDe(h).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]}
+function contr(a,b){var x=lumDe(a),y=lumDe(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
+function mezcla(a,b,t){var x=rgbDe(a),y=rgbDe(b);return '#'+x.map(function(v,i){return ('0'+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2)}).join('').toUpperCase()}
+function mejorTexto(fondo,pref){if(hexOk(pref)&&contr(pref,fondo)>=4.5)return pref.toUpperCase();return contr('#111111',fondo)>=contr('#FFFFFF',fondo)?'#111111':'#FFFFFF'}
+function normPal(p){if(!p||!hexOk(p.fondo)||!hexOk(p.texto)||!hexOk(p.acento)||!hexOk(p.cabecera)||!hexOk(p.cabeceraTexto))return null;
+  var o={nombre:String(p.nombre||'Paleta').slice(0,30),fondo:p.fondo.toUpperCase(),acento:p.acento.toUpperCase(),cabecera:p.cabecera.toUpperCase()};
+  o.texto=contr(p.texto,o.fondo)>=7?p.texto.toUpperCase():mejorTexto(o.fondo,null);
+  o.cabeceraTexto=mejorTexto(o.cabecera,p.cabeceraTexto);o.piedra=mezcla(o.fondo,o.texto,0.35);
+  o.tono=lumDe(o.fondo)>0.4?'claro':'oscuro';return o}
+function idGuardar(){try{if(S.pal||S.logo||S.tipo)localStorage.setItem('agente-id',JSON.stringify({pal:S.pal,logo:S.logo,alto:S.logoAlto,bg:S.logoBg,tipo:S.tipo}));else localStorage.removeItem('agente-id')}catch(e){}}
+function idMsg(t,mal){var m=$('idMsg');m.textContent=t||'';m.style.color=mal?'#9B1C14':''}
+function cargarImg(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){URL.revokeObjectURL(u);res(im)};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('No se pudo abrir la imagen'))};im.src=u})}
+function logoPlano(im,quitarBlanco){
+  var w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1200/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,c.width,c.height);
+  var d=x.getImageData(0,0,c.width,c.height),a=d.data,tr=false,i;
+  for(i=0;i<a.length;i+=4){if(a[i+3]<250){tr=true;break}}
+  if(quitarBlanco){for(i=0;i<a.length;i+=4){var m=Math.min(a[i],a[i+1],a[i+2]);if(m>=240)a[i+3]=0;else if(m>=210)a[i+3]=Math.min(a[i+3],Math.round(255*(240-m)/30))}tr=true;x.putImageData(d,0,0)}
+  var x0=c.width,y0=c.height,x1=-1,y1=-1,px,py;
+  for(py=0;py<c.height;py++)for(px=0;px<c.width;px++){var o=(py*c.width+px)*4,vacio=a[o+3]<12||(!tr&&a[o]>=245&&a[o+1]>=245&&a[o+2]>=245);if(!vacio){if(px<x0)x0=px;if(px>x1)x1=px;if(py<y0)y0=py;if(py>y1)y1=py}}
+  if(x1<0)throw new Error('No encontré un logo en la imagen');
+  var p=4;x0=Math.max(0,x0-p);y0=Math.max(0,y0-p);x1=Math.min(c.width-1,x1+p);y1=Math.min(c.height-1,y1+p);
+  var cw=x1-x0+1,ch=y1-y0+1,esc=Math.min(1,480/cw,120/ch),f=1,out=null;
+  for(var t=0;t<7;t++){var o2=document.createElement('canvas');o2.width=Math.max(1,Math.round(cw*esc*f));o2.height=Math.max(1,Math.round(ch*esc*f));
+    var g=o2.getContext('2d');g.imageSmoothingQuality='high';if(!tr){g.fillStyle='#fff';g.fillRect(0,0,o2.width,o2.height)}g.drawImage(c,x0,y0,cw,ch,0,0,o2.width,o2.height);
+    out=tr?o2.toDataURL('image/png'):o2.toDataURL('image/jpeg',0.9);if(out.length<=80000)return {url:out,w:o2.width,h:o2.height};f*=0.8}
+  throw new Error('El logo es demasiado complejo para guardarlo chico; probá con otro archivo')}
+
+function altoLogo(w,h){var ar=w/h;return ar<=1.3?46:ar<=2.2?40:34}
+function fondoLiso(im){var W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,200/Math.max(W,H)),w=Math.max(2,Math.round(W*k)),h=Math.max(2,Math.round(H*k)),c=document.createElement('canvas');c.width=w;c.height=h;var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);var a=x.getImageData(0,0,w,h).data,P=[],i;
+  for(i=0;i<w;i++){P.push(i,(h-1)*w+i)}for(i=0;i<h;i++){P.push(i*w,i*w+w-1)}
+  var r=0,g=0,b=0;P.forEach(function(p){if(a[p*4+3]<250)return;r+=a[p*4];g+=a[p*4+1];b+=a[p*4+2]});var n=P.length;r/=n;g/=n;b/=n;
+  for(i=0;i<a.length;i+=4){if(a[i+3]<250)return true}
+  var ok=0;P.forEach(function(p){if(Math.abs(a[p*4]-r)+Math.abs(a[p*4+1]-g)+Math.abs(a[p*4+2]-b)<40)ok++});return ok/n>=0.9}
+/* Busca en una foto o captura una insignia (disco o recuadro de color liso) y devuelve su caja; null si no hay */
+function insignia(im){
+  if(fondoLiso(im))return null;
+  var W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,360/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+  var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,w,h);
+  var a=x.getImageData(0,0,w,h).data,N=w*h,lab=new Uint8Array(N),q=new Int32Array(N),best=null,gx,gy,t;
+  for(gy=1;gy<=7;gy++)for(gx=1;gx<=7;gx++){
+    var s0=Math.round(h*gy/8)*w+Math.round(w*gx/8);if(lab[s0])continue;
+    var r0=a[s0*4],g0=a[s0*4+1],b0=a[s0*4+2],qa=0,qb=0,x0=w,x1=-1,y0=h,y1=-1;q[qb++]=s0;lab[s0]=1;
+    while(qa<qb){var i=q[qa++],ix=i%w,iy=(i-ix)/w;if(ix<x0)x0=ix;if(ix>x1)x1=ix;if(iy<y0)y0=iy;if(iy>y1)y1=iy;
+      var nb=[ix>0?i-1:-1,ix<w-1?i+1:-1,iy>0?i-w:-1,iy<h-1?i+w:-1];
+      for(t=0;t<4;t++){var j=nb[t];if(j<0||lab[j])continue;var o=j*4;if(Math.abs(a[o]-r0)+Math.abs(a[o+1]-g0)+Math.abs(a[o+2]-b0)<30){lab[j]=1;q[qb++]=j}}}
+    var n=qb;if(n<0.06*N||n>0.9*N)continue;
+    var bw=x1-x0+1,bh=y1-y0+1,cx=(x0+x1)/2,cy=(y0+y1)/2,rx=bw/2,ry=bh/2,dentro=0,u;
+    for(u=0;u<n;u++){var p=q[u],px=p%w,py=(p-px)/w,ex=(px-cx)/rx,ey=(py-cy)/ry;if(ex*ex+ey*ey<=1.04)dentro++}
+    var sq=bw/bh,circ=sq>=0.85&&sq<=1.18&&dentro/n>=0.96&&dentro/(Math.PI*rx*ry)>=0.70,rect=!circ&&n/(bw*bh)>=0.85;
+    if(!circ&&!rect)continue;
+    if(!best||n>best.n)best={n:n,circ:circ,x0:x0/k,y0:y0/k,x1:(x1+1)/k,y1:(y1+1)/k,bg:'#'+[r0,g0,b0].map(function(v){return ('0'+v.toString(16)).slice(-2)}).join('').toUpperCase()}}
+  return best}
+function logoInsignia(im,B){
+  var bw=B.x1-B.x0,bh=B.y1-B.y0,cx=(B.x0+B.x1)/2,cy=(B.y0+B.y1)/2,f=1,out=null,t;
+  if(B.circ){var r=(bw+bh)/4,S0=Math.min(320,Math.round(2*r)),R=Math.max(16,Math.round(2*r)),m0=document.createElement('canvas');m0.width=m0.height=R;var g0=m0.getContext('2d');g0.imageSmoothingQuality='high';
+    g0.drawImage(im,cx-r,cy-r,2*r,2*r,0,0,R,R);
+    for(t=0;t<7;t++){var S=Math.max(16,Math.round(S0*f)),cur=m0,c;
+      while(cur.width/2>=S){var h2=document.createElement('canvas');h2.width=h2.height=Math.round(cur.width/2);var gh=h2.getContext('2d');gh.imageSmoothingQuality='high';gh.drawImage(cur,0,0,h2.width,h2.height);cur=h2}
+      c=document.createElement('canvas');c.width=c.height=S;var g=c.getContext('2d');g.imageSmoothingQuality='high';
+      g.beginPath();g.arc(S/2,S/2,S/2*0.99,0,Math.PI*2);g.clip();g.drawImage(cur,0,0,S,S);out=c.toDataURL('image/png');if(out.length<=80000)return {url:out,alto:altoLogo(1,1),bg:B.bg,forma:'circulo'};f*=0.8}}
+  else{var esc=Math.min(1,480/bw,240/bh);
+    for(t=0;t<7;t++){var c2=document.createElement('canvas');c2.width=Math.max(1,Math.round(bw*esc*f));c2.height=Math.max(1,Math.round(bh*esc*f));var g2=c2.getContext('2d');g2.imageSmoothingQuality='high';g2.drawImage(im,B.x0,B.y0,bw,bh,0,0,c2.width,c2.height);out=c2.toDataURL('image/jpeg',0.9);if(out.length<=80000)return {url:out,alto:altoLogo(bw,bh),bg:B.bg,forma:'recuadro'};f*=0.8}}
+  throw new Error('El logo es demasiado complejo para guardarlo chico; probá con otro archivo')}
+function logoDe(im,quitarBlanco){
+  var B=quitarBlanco?null:insignia(im);if(B){try{return logoInsignia(im,B)}catch(e){}}
+  var L=logoPlano(im,quitarBlanco);return {url:L.url,alto:altoLogo(L.w,L.h),bg:null,forma:'plano'}}
+
+/* Catálogo de tipografías: tiene que coincidir con el de Resto. [nombre, carácter, pesos de título, apta para texto] */
+var CAT=[['Newsreader','serif editorial de contraste suave, formal y cálida',[400,500],true],['Playfair Display','serif de alto contraste, elegante y clásica',[400,500,600,700],false],['Cormorant Garamond','serif clásica muy fina y elegante',[400,500,600,700],false],['Lora','serif cálida pensada para leer',[400,500,600,700],true],['Fraunces','serif blanda, con carácter, algo retro',[400,500,600,700],false],['DM Serif Display','serif de título muy negra y de alto contraste',[400],false],['DM Sans','sans geométrica neutra y limpia',[400,500],true],['Inter','sans neutra y muy legible',[400,500,600,700],true],['Work Sans','sans grotesca amable',[400,500,600,700],true],['Poppins','sans geométrica redondeada, moderna y amigable',[400,500,600,700],true],['Montserrat','sans geométrica ancha, urbana',[400,500,600,700,800],true],['Nunito','sans redondeada suave',[400,500,600,700,800],true],['Fredoka','sans redondeada, gordita y amable',[400,500,600,700],false],['Baloo 2','sans redondeada de trazo grueso, muy amigable',[400,500,600,700,800],false]];
+function catDe(n){for(var i=0;i<CAT.length;i++)if(CAT[i][0]===n)return CAT[i];return null}
+function pesoPerm(n,p){var c=catDe(n);if(!c)return 400;var a=c[2],m=a[0],i;p=+p||400;for(i=0;i<a.length;i++)if(Math.abs(a[i]-p)<Math.abs(m-p))m=a[i];return m}
+function catTexto(){return CAT.map(function(c){return '- '+c[0]+': '+c[1]+' (pesos '+c[2].join(', ')+')'+(c[3]?'':' [solo para títulos]')}).join('\n')}
+function satDe(h){var c=rgbDe(h),mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]);return mx?(mx-mn)/mx:0}
+function aContraste(c,fondo,txt,min){var i,x=c;for(i=0;i<10&&contr(x,fondo)<min;i++)x=mezcla(x,txt,0.12);return x}
+/* Saca las barras negras de arriba y de abajo (capturas de historias o de pantalla) dentro de un rectángulo */
+function recorteSinBandas(im,R){
+  var k=Math.min(1,700/Math.max(R.w,R.h)),w=Math.max(2,Math.round(R.w*k)),h=Math.max(2,Math.round(R.h*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+  var x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,R.x,R.y,R.w,R.h,0,0,w,h);var a=x.getImageData(0,0,w,h).data;
+  function fila(y){var n=0,i,o;for(i=0;i<w;i++){o=(y*w+i)*4;if(a[o]+a[o+1]+a[o+2]<60)n++}return n/w}
+  function col(xx){var n=0,j,o;for(j=0;j<h;j++){o=(j*w+xx)*4;if(a[o]+a[o+1]+a[o+2]<60)n++}return n/h}
+  var t=0,b=h-1,l=0,r=w-1;
+  function barrer(ini,fin,paso,f,ok,gap){var y,miss=0,res=null,lim=ini+(fin-ini)/4*1;for(y=ini;paso>0?y<fin:y>fin;y+=paso){var v=f(y);if(v>=ok){miss=0;res=y}else if(v>=0.3&&miss<=gap){miss++}else{miss++;if(miss>gap)break}}return res}
+  var gp=Math.max(2,Math.round(h*0.015)),rt=barrer(0,Math.floor(h/4),1,fila,0.85,gp),rb=barrer(h-1,Math.ceil(h*3/4),-1,fila,0.85,gp),rl=barrer(0,Math.floor(w/4),1,col,0.9,gp),rr=barrer(w-1,Math.ceil(w*3/4),-1,col,0.9,gp);
+  if(rt!==null)t=rt+1;if(rb!==null)b=rb-1;if(rl!==null)l=rl+1;if(rr!==null)r=rr-1;
+  if(b-t<h*0.3||r-l<w*0.3)return R;
+  return {x:R.x+l/k,y:R.y+t/k,w:(r-l+1)/k,h:(b-t+1)/k}}
+/* Prepara una foto para la IA: material (aísla la hoja si es una captura) o local (solo saca barras) */
+async function prepararFoto(file,modo){
+  var im=await cargarImg(file),W=im.naturalWidth,H=im.naturalHeight,R={x:0,y:0,w:W,h:H};
+  if(modo==='material'){var B=insignia(im);if(B&&!B.circ&&(B.x1-B.x0)*(B.y1-B.y0)>=0.25*W*H)R={x:B.x0,y:B.y0,w:B.x1-B.x0,h:B.y1-B.y0}}
+  R=recorteSinBandas(im,R);
+  var k=Math.min(1,1400/Math.max(R.w,R.h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(R.w*k));c.height=Math.max(1,Math.round(R.h*k));
+  var g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,R.x,R.y,R.w,R.h,0,0,c.width,c.height);
+  return new Promise(function(res){c.toBlob(res,'image/jpeg',0.88)})}
+async function pedirJSON(prompt,blob){var smp=await getSample(),r=await smp(prompt,{images:[blob]});return parseJSON(r.text)}
+function promptMaterial(){return 'Sos diseñador gráfico. La imagen es material gráfico propio de un comercio gastronómico (portada de carta, cartelería o logo). Si es una captura de pantalla, ignorá todo lo que no sea el material: barras, menús, ventanas, mensajes y marcas de terceros. Medí los colores del material tal como se ven. Respondé SOLO con JSON, sin texto antes ni después: {"fondo":"#RRGGBB color de fondo del material","texto":"#RRGGBB color principal de las letras","marca":"#RRGGBB color más característico de la marca","titulos":"nombre exacto de una fuente del catálogo","cuerpo":"nombre exacto de una fuente del catálogo apta para texto","peso":600,"porque":"una frase corta"}. Para "titulos" elegí la fuente del catálogo cuyo carácter más se parezca a las letras del nombre o de los títulos del material. Para "cuerpo" elegí una fuente apta para texto, sobria y legible, que combine con la de títulos (puede parecerse a la del material, pero priorizá la legibilidad). "peso" es el grosor de los títulos y debe ser uno de los pesos que tiene la fuente elegida. Catálogo:\n'+catTexto()}
+function promptLocal(){return 'La imagen es una foto del interior de un comercio gastronómico. Ignorá la interfaz de pantalla (barras, botones, textos superpuestos), las personas, los productos exhibidos (tortas, platos), la vajilla, los carteles de otras marcas y los reflejos. Mirá solo las superficies permanentes del local: paredes, barra o mostrador, mobiliario, pisos y textiles. Respondé SOLO con JSON, sin texto antes ni después: {"luz":"claro o oscuro (cómo se ve el ambiente)","calidez":"cálido, neutro o frío","superficies":[{"que":"pared, barra, mostrador, mobiliario, piso, textil u otro","color":"#RRGGBB","parte":30}]}. Poné de 2 a 4 superficies, con el color como se ve con la luz real, y en "parte" un número de 1 a 100 con el peso aproximado de cada una dentro de las superficies permanentes.'}
+/* La IA observa; el código decide: arma las paletas con reglas y deja anotado de dónde sale cada color */
+function propPorRoles(M,Lc){
+  var ok=hexOk,marca=(M&&ok(M.marca))?M.marca.toUpperCase():(S.logoBg&&ok(S.logoBg)?S.logoBg:null),notas=[],fondo,texto,i;
+  var sup=(Lc&&Array.isArray(Lc.superficies)?Lc.superficies:[]).filter(function(s){return s&&ok(s.color)}).map(function(s){return {c:s.color.toUpperCase(),q:String(s.que||'superficie').slice(0,20),p:+s.parte||1}}).slice(0,4);
+  var oscuro=Lc&&String(Lc.luz).indexOf('oscuro')===0;
+  if(M&&ok(M.fondo)){fondo=M.fondo.toUpperCase();notas.push('fondo: del material propio')}
+  else if(sup.length){var s0=sup.slice().sort(function(a,b){return oscuro?lumDe(a.c)-lumDe(b.c):lumDe(b.c)-lumDe(a.c)})[0];fondo=oscuro?mezcla(s0.c,'#000000',0.25):mezcla(s0.c,'#FFFFFF',0.6);notas.push('fondo: '+s0.q+' del local, suavizado')}
+  else{fondo=marca&&lumDe(marca)>=0.4?'#2A2420':'#FAF8F3';notas.push('fondo: neutro')}
+  var tx0=M&&ok(M.texto)?M.texto.toUpperCase():null;
+  if(tx0&&contr(tx0,fondo)>=7){texto=tx0;notas.push('texto: del material propio')}
+  else if(marca&&contr(marca,fondo)>=7){texto=marca;notas.push('texto: color de la marca')}
+  else{texto=mejorTexto(fondo,null);notas.push('texto: el que mejor se lee')}
+  var cands=sup.filter(function(s){return satDe(s.c)>=0.15&&Math.abs(lumDe(s.c)-lumDe(fondo))>0.05}).sort(function(a,b){return satDe(b.c)*b.p-satDe(a.c)*a.p});
+  var P=[],base=notas.join(' · ');
+  function pal(nombre,ac,orig){var o=normPal({nombre:nombre,fondo:fondo,texto:texto,acento:ac,cabecera:ac,cabeceraTexto:'#FFFFFF'});if(o){o.nota=base+' · acento: '+orig;P.push(o)}}
+  if(cands[0])pal('Con el color del local',aContraste(cands[0].c,fondo,texto,3),cands[0].q+' del local');
+  var sob=marca&&contr(marca,fondo)>=3?marca:texto;pal('Sobrio',sob,marca&&contr(marca,fondo)>=3?'color de la marca':'color del texto');
+  if(cands[1])pal('Con el segundo color',aContraste(cands[1].c,fondo,texto,3),cands[1].q+' del local');
+  return P}
+function tipoDe(M){if(!M)return null;var t=catDe(M.titulos);if(!t)return null;var c=catDe(M.cuerpo),cu=c&&c[3]?c[0]:'DM Sans';return {titulos:t[0],cuerpo:cu,peso:pesoPerm(t[0],M.peso),porque:String(M.porque||'').slice(0,160)}}
+function idFuentes(){try{var T=S.tipo;if(!T)return;var l=$('idFnt');if(!l){l=document.createElement('link');l.id='idFnt';l.rel='stylesheet';document.head.appendChild(l)}
+  var f=function(n,w){return 'family='+n.replace(/ /g,'+')+':wght@'+w};l.href='https://fonts.googleapis.com/css2?'+(T.titulos===T.cuerpo?f(T.titulos,[T.peso,400,500,600].filter(function(v,i,a){return a.indexOf(v)===i}).sort().join(';')):f(T.titulos,String(T.peso))+'&'+f(T.cuerpo,'400;500;600'))+'&display=swap'}catch(e){}}
+function idPreview(){
+  var p=S.pal||{fondo:'#FFFFFF',texto:'#222222',acento:'#8A5A3C',cabecera:'#8A5A3C',cabeceraTexto:'#FFFFFF'},h='';
+  h+='<div style="border:1px solid rgba(0,0,0,.2);border-radius:10px;overflow:hidden;max-width:340px;background:'+p.fondo+';color:'+p.texto+(S.tipo?';font-family:\''+S.tipo.cuerpo+'\',sans-serif':'')+'">';
+  h+='<div style="padding:10px 14px;display:flex;align-items:center;border-bottom:1px solid '+p.texto+'33;min-height:54px'+(S.tipo?';font-family:\''+S.tipo.titulos+'\',serif;font-weight:'+S.tipo.peso:'')+'">'+(S.logo?'<img src="'+S.logo+'" alt="Logo" style="height:'+(S.logoAlto||34)+'px;max-width:60%;object-fit:contain">':'<b style="letter-spacing:.2em">'+esc((S.local||'NOMBRE').toUpperCase())+'</b>')+'</div>';
+  h+='<div style="padding:12px 14px"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:'+p.acento+'">Entradas</div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>Provoleta</span><span style="color:'+p.acento+'">$ 9.500</span></div><div style="margin-top:10px;display:inline-block;padding:6px 12px;border-radius:8px;background:'+p.cabecera+';color:'+p.cabeceraTexto+';font-size:13px">Botón</div></div></div>';
+  return h}
+function idEst(){try{var e=$('pubEst');if(!e)return;var cur=e.value,ks=Object.keys(PRE).concat(S.pal?['Colores del local']:[]);e.innerHTML=ks.map(function(k){return '<option>'+k+'</option>'}).join('');e.value=S.pal?'Colores del local':(ks.indexOf(cur)>=0?cur:(S.tono==='oscuro'?'Oscuro petróleo':'Claro cálido'))}catch(x){}}
+function idRender(){
+  var q=$('idQuitar');q.hidden=!(S.pal||S.logo||S.tipo);
+  var aj='';
+  if(S.pal){aj+='<div class="lbl" style="margin-top:6px">COLORES ELEGIDOS (podés ajustarlos)</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0">';
+    [['fondo','Fondo'],['texto','Texto'],['acento','Acento'],['cabecera','Botones'],['cabeceraTexto','Texto botón']].forEach(function(k){aj+='<label style="font-size:12px;display:flex;flex-direction:column;gap:3px">'+k[1]+'<input type="color" data-pc="'+k[0]+'" value="'+S.pal[k[0]].toLowerCase()+'" style="width:56px;height:34px;padding:0;border:1px solid rgba(0,0,0,.3);border-radius:6px"></label>'});
+    aj+='</div>';var c1=contr(S.pal.texto,S.pal.fondo),c2=contr(S.pal.cabeceraTexto,S.pal.cabecera),c3=contr(S.pal.acento,S.pal.fondo);
+    if(c1<4.5||c2<4.5||c3<3)aj+='<div style="font-size:13px;color:#9B1C14;margin-bottom:6px">Ojo: con esos colores algo se lee mal ('+(c1<4.5?'texto sobre fondo':c2<4.5?'texto del botón':'acento sobre fondo')+'). Probá otro tono.</div>'}
+  if(S.tipo){var op=function(sel,solo){return CAT.filter(function(c){return !solo||c[3]}).map(function(c){return '<option'+(c[0]===sel?' selected':'')+'>'+c[0]+'</option>'}).join('')};
+    aj+='<div class="lbl" style="margin-top:6px">TIPOGRAFÍA</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin:6px 0"><label style="font-size:12px;display:flex;flex-direction:column;gap:3px">Títulos<select class="field" data-tp="titulos">'+op(S.tipo.titulos,false)+'</select></label><label style="font-size:12px;display:flex;flex-direction:column;gap:3px">Texto<select class="field" data-tp="cuerpo">'+op(S.tipo.cuerpo,true)+'</select></label></div>'+(S.tipo.porque?'<div style="font-size:12px;opacity:.75;margin-bottom:6px">'+esc(S.tipo.porque)+'</div>':'');idFuentes()}
+  aj+=idPreview();
+  $('idAjuste').innerHTML=aj;idEst()}
+async function proponerPorLogo(){
+  var im0=await new Promise(function(res,rej){var ii=new Image();ii.onload=function(){res(ii)};ii.onerror=function(){rej(new Error('No se pudo abrir el logo'))};ii.src=S.logo}),cv=document.createElement('canvas'),k=Math.min(3,640/Math.max(im0.naturalWidth,im0.naturalHeight));cv.width=Math.round(im0.naturalWidth*k);cv.height=Math.round(im0.naturalHeight*k);var g=cv.getContext('2d');g.fillStyle=S.logoBg||'#fff';g.fillRect(0,0,cv.width,cv.height);g.imageSmoothingQuality='high';g.drawImage(im0,0,0,cv.width,cv.height);
+  var blob=await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.9)});
+    var prompt='Sos diseñador gráfico de cartas digitales para restaurantes y cafés. La imagen es '+'el logo del comercio'+'. Proponé 3 paletas para la carta digital, fieles a la identidad que ves: la primera, la más fiel a los colores dominantes; las otras dos, alternativas de tono distinto (una clara y una oscura, salvo que ya lo sean). Respondé SOLO con JSON, sin texto antes ni después: {"paletas":[{"nombre":"2 o 3 palabras","fondo":"#RRGGBB","texto":"#RRGGBB","acento":"#RRGGBB","cabecera":"#RRGGBB","cabeceraTexto":"#RRGGBB"}]}. Reglas: "fondo" es el color de la página; "texto" debe leerse muy bien sobre el fondo (contraste de al menos 7 a 1); "acento" es el color de marca para precios y detalles y debe verse bien sobre el fondo; "cabecera" es el color de los botones y "cabeceraTexto" debe leerse sobre él. Usá solo colores que estén en la imagen o variaciones de luminosidad de ellos; no inventes tonos nuevos.';
+    var smp=await getSample(),r=await smp(prompt,{images:[blob]}),j=parseJSON(r.text),L=(j.paletas||[]).map(normPal).filter(Boolean).slice(0,3);
+  if(!L.length)throw new Error('El Agente no pudo proponer colores con esa imagen. Probá con otra.');
+  return L}
+async function idProponer(){
+  var mf=$('mgFile').files[0],cf=$('lcFile').files[0];
+  if(!S.logo&&!cf&&!mf){idMsg('Subí el logo, el material gráfico del comercio o una foto del local.',true);return}
+  var b=$('idProp');b.disabled=true;idMsg('Mirando las imágenes…');$('idOpc').innerHTML='';
+  try{
+    var M=null,Lc=null,errs=[],T=[];
+    if(mf)T.push(prepararFoto(mf,'material').then(function(bl){return pedirJSON(promptMaterial(),bl)}).then(function(j){M=j}).catch(function(e){errs.push('material: '+(e.message||'no se pudo leer'))}));
+    if(cf)T.push(prepararFoto(cf,'local').then(function(bl){return pedirJSON(promptLocal(),bl)}).then(function(j){Lc=j}).catch(function(e){errs.push('foto del local: '+(e.message||'no se pudo leer'))}));
+    await Promise.all(T);
+    var L;
+    if(M||Lc){L=propPorRoles(M,Lc);S.tipoProp=tipoDe(M)}
+    else if(!mf&&!cf){L=await proponerPorLogo();S.tipoProp=null}
+    else throw new Error('No pude leer las imágenes ('+errs.join('; ')+'). Probá con otra.');
+    if(!L.length)throw new Error('El Agente no pudo proponer colores con esas imágenes. Probá con otras.');
+    window.__idL=L;
+    $('idOpc').innerHTML=L.map(function(p,i){return '<button type="button" class="btn" data-ip="'+i+'" style="display:flex;align-items:center;gap:10px;text-align:left"><span style="display:flex;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.25);flex:none">'+[p.fondo,p.texto,p.acento,p.cabecera].map(function(c){return '<i style="display:block;width:22px;height:30px;background:'+c+'"></i>'}).join('')+'</span><span>'+esc(p.nombre)+' · '+p.tono+(p.nota?'<br><small style="opacity:.75">'+esc(p.nota)+'</small>':'')+'</span></button>'}).join('');
+    idMsg('Elegí una; después podés ajustar cada color.'+(S.tipoProp?' La tipografía sugerida se aplica al elegir.':'')+(errs.length?' (No se pudo leer: '+errs.join('; ')+')':''))
+  }catch(e){idMsg(e.message||'No se pudo proponer colores',true)}
+  b.disabled=false}
+function idAplicarTono(){if(S.pal&&S.pal.tono){S.tono=S.pal.tono;if($('tono'))$('tono').value=S.tono;saveDraft()}}
+$('lgFile').addEventListener('change',async function(){var f=this.files[0];if(!f)return;try{idMsg('Preparando el logo…');var im=await cargarImg(f);var L=logoDe(im,$('lgBlanco').checked);S.logo=L.url;S.logoAlto=L.alto;S.logoBg=L.bg;idGuardar();idRender();idMsg((L.forma==='circulo'?'Detecté el logo (circular) y lo recorté. ':L.forma==='recuadro'?'Detecté el logo y lo recorté. ':'Logo listo. ')+'('+Math.round(S.logo.length/1024)+' KB) Podés proponer colores con él.')}catch(e){idMsg(e.message,true)}});
+$('lgBlanco').addEventListener('change',function(){if($('lgFile').files[0])$('lgFile').dispatchEvent(new Event('change'))});
+$('idProp').addEventListener('click',idProponer);
+$('idOpc').addEventListener('click',function(e){var b=e.target.closest('[data-ip]');if(!b)return;S.pal=window.__idL[+b.getAttribute('data-ip')];if(S.tipoProp)S.tipo=S.tipoProp;idAplicarTono();idGuardar();idRender();idMsg('Colores elegidos: quedan en ESTILO como «Colores del local».')});
+$('idAjuste').addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-pc');if(!k||!S.pal)return;S.pal[k]=e.target.value.toUpperCase();S.pal.piedra=mezcla(S.pal.fondo,S.pal.texto,0.35);S.pal.tono=lumDe(S.pal.fondo)>0.4?'claro':'oscuro';idGuardar();var f=$('idAjuste');var pv=f.lastElementChild;if(pv)pv.outerHTML=idPreview()});
+$('idAjuste').addEventListener('change',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-pc')){idAplicarTono();idRender()}});
+$('idAjuste').addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-tp');if(!k||!S.tipo)return;S.tipo[k]=e.target.value;if(k==='titulos')S.tipo.peso=pesoPerm(e.target.value,S.tipo.peso);S.tipo.porque='';idGuardar();idRender()});
+$('idQuitar').addEventListener('click',function(){S.pal=null;S.logo=null;S.logoAlto=null;S.logoBg=null;S.tipo=null;S.tipoProp=null;$('lgFile').value='';$('lcFile').value='';$('mgFile').value='';$('idOpc').innerHTML='';idGuardar();idRender();idMsg('Se quitaron el logo y los colores.')});
+try{var _id=JSON.parse(localStorage.getItem('agente-id')||'null');if(_id){if(_id.pal&&hexOk(_id.pal.fondo)&&hexOk(_id.pal.texto)&&hexOk(_id.pal.acento)&&hexOk(_id.pal.cabecera)&&hexOk(_id.pal.cabeceraTexto)){S.pal=_id.pal;if(!hexOk(S.pal.piedra))S.pal.piedra=mezcla(S.pal.fondo,S.pal.texto,0.35)}if(typeof _id.logo==='string'&&/^data:image\/(png|jpeg);base64,/.test(_id.logo)){S.logo=_id.logo;S.logoAlto=(_id.alto>=24&&_id.alto<=48)?_id.alto:null;S.logoBg=hexOk(_id.bg)?_id.bg:null}if(_id.tipo&&catDe(_id.tipo.titulos)&&catDe(_id.tipo.cuerpo))S.tipo={titulos:_id.tipo.titulos,cuerpo:_id.tipo.cuerpo,peso:pesoPerm(_id.tipo.titulos,_id.tipo.peso),porque:String(_id.tipo.porque||'').slice(0,160)}}}catch(e){}
+idRender();
+
+function pubPaquete(){var p=JSON.parse(JSON.stringify(exportJSON())),c=PRE[$('pubEst').value]||S.pal;
+  p.resto=p.resto||{};p.resto.tema={escala:'fina',pesoTitulos:400,titulos:'Newsreader',cuerpo:'DM Sans',piedra:c.piedra,fondo:c.fondo.toUpperCase(),texto:c.texto.toUpperCase(),acento:c.acento.toUpperCase(),cabecera:c.cabecera.toUpperCase(),cabeceraTexto:c.cabeceraTexto.toUpperCase()};if(S.logo){p.resto.logo=S.logo;if(S.logoAlto)p.resto.logoAlto=S.logoAlto}if(S.tipo&&$('pubEst').value==='Colores del local'){p.resto.tema=p.resto.tema||{};p.resto.tema.titulos=S.tipo.titulos;p.resto.tema.cuerpo=S.tipo.cuerpo;p.resto.tema.pesoTitulos=S.tipo.peso}return p}
+async function restoApi(path,body){var r=window.__PROXY?await fetch('/api/resto'+path,{method:'POST',headers:{'x-acceso':tok(),'content-type':'application/json'},body:JSON.stringify(body)}):await fetch(RESTO+path,{method:'POST',headers:{authorization:'Bearer '+pkey(),'content-type':'application/json'},body:JSON.stringify(body)});
+  var j={};try{j=await r.json()}catch(x){}
+  if(r.status===401||r.status===403){throw new Error(window.__PROXY?'La clave de acceso del Agente no es válida.':'La clave de publicación no es válida. Pedísela a Gabo.')}
+  if(!r.ok){var e=new Error(j.error||('error '+r.status));e.det=j.errores;throw e}return j}
+function pubErr(e){return '<div style="color:#9B1C14"><b>'+esc2(e.message)+'</b>'+(e.det?'<ul>'+e.det.slice(0,12).map(function(x){return '<li>'+esc2(x)+'</li>'}).join('')+'</ul>':'')+'</div>'}
+function cargarQR(){return new Promise(function(res){if(window.qrcode)return res(true);var s=document.createElement('script');s.src=RESTO+'/equipo/qr.js';s.onload=function(){res(!!window.qrcode)};s.onerror=function(){res(false)};document.head.appendChild(s)})}
+function grattoPub(sl){var o=$('pubOut');var d=document.createElement('div');d.style.cssText='background:#F3F1EA;border-radius:10px;padding:10px 12px;margin-top:8px';d.innerHTML='<b>¿Pedidos por mesa (Gratto)?</b> Activalo si el comercio lo pide: el supervisor lo configura desde el mismo QR de la herramienta.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="pubGrattoGo" type="button">Activar pedidos por mesa</button></div><div id="pubGrattoMsg" style="margin-top:6px;font-size:14px"></div>';o.appendChild(d);$('pubGrattoGo').onclick=async function(){var b=$('pubGrattoGo');b.disabled=true;try{await restoApi('/api/equipo/gratto',{slug:sl,on:true});$('pubGrattoMsg').innerHTML='<span style="color:#2F5D50">Activado. El supervisor entra a Gratto con el mismo QR.</span>'}catch(x){b.disabled=false;$('pubGrattoMsg').innerHTML='<span style="color:#9B1C14">'+esc2(x.message)+'</span>'}}}
+function hojaPub(sl){var o=$('pubOut');var d=document.createElement('div');d.style.cssText='background:#F3F1EA;border-radius:10px;padding:10px 12px;margin-top:8px';d.innerHTML='<b>¿Usás etiquetas preimpresas?</b> Escribí el código de la hoja (está impreso abajo de cada QR) o pegá el link del QR, y esta carta queda asociada a esa hoja.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="field" id="pubHoja" placeholder="código de la hoja" maxlength="80" style="flex:1;min-width:160px"><button class="btn" id="pubHojaGo" type="button">Asociar hoja</button></div><div id="pubHojaMsg" style="margin-top:6px;font-size:14px"></div>';o.appendChild(d);
+api('/api/equipo/hojas?resumen=1').then(function(r){var dl=document.createElement('datalist');dl.id='pubHojaDl';r.hojas.filter(function(x){return !x.slug}).forEach(function(x){var op=document.createElement('option');op.value=x.codigo;op.label='Hoja de 12 etiquetas';dl.appendChild(op)});d.appendChild(dl);var ih=$('pubHoja');if(ih)ih.setAttribute('list','pubHojaDl')}).catch(function(){});$('pubHojaGo').onclick=async function(){var c=($('pubHoja').value||'').trim(),m=$('pubHojaMsg');if(!c){m.innerHTML='<span style="color:#9B1C14">Escribí el código de la hoja.</span>';return}this.disabled=true;try{var r=await restoApi('/api/equipo/hojas/asociar',{slug:sl,codigo:c});m.innerHTML='<span style="color:#2F5D50">Listo: la hoja '+esc2(r.codigo)+' ('+(r.tipo==='mesas'?'mesas '+r.desde+' a '+(r.desde+23):'carta')+') apunta a /'+esc2(sl)+'/.</span>'}catch(e){m.innerHTML='<span style="color:#9B1C14">'+esc2(e.message)+'</span>'}this.disabled=false}}
+function qrHtml(url,tit){try{var q=window.qrcode(0,'M');q.addData(url);q.make();return '<div style="text-align:center;margin:10px 0">'+q.createImgTag(5,8)+'<div style="font-size:12px;opacity:.75">'+esc2(tit)+'</div></div>'}catch(e){return ''}}
+$('pubEst').innerHTML=Object.keys(PRE).map(function(k){return '<option>'+k+'</option>'}).join('');
+$('btnPub').addEventListener('click',function(){
+  pubBorr=null;$('pubOut').innerHTML='';$('pubKey').value=pkey();
+  var nm=(S.local||'').trim()||'(sin nombre)',n=S.secs.reduce(function(a,s){return a+s.items.length},0),rv=parseInt($('nRev').textContent,10)||0;
+  $('pubInfo').innerHTML='<b>'+esc2(nm)+'</b> · '+S.secs.length+' categorías · '+n+' platos'+(rv?'<div style="color:#7A4B00;margin-top:4px">⚠ Quedan '+rv+' ítem(s) por revisar. Conviene revisarlos antes de publicar.</div>':'');
+  $('pubSlug').value=(typeof slug==='function'?slug(S.local):'').slice(0,40);
+  $('pubEst').innerHTML=Object.keys(PRE).concat(S.pal?['Colores del local']:[]).map(function(k){return '<option>'+k+'</option>'}).join('');$('pubEst').value=S.pal?'Colores del local':(S.tono==='oscuro'?'Oscuro petróleo':'Claro cálido');
+  $('pubPrev').hidden=false;$('pubDlg').hidden=false});
+$('pubCerrar').addEventListener('click',function(){$('pubDlg').hidden=true});
+$('pubKey').addEventListener('input',function(e){try{localStorage.setItem('agente-pub',e.target.value.trim())}catch(x){}});
+$('pubPrev').addEventListener('click',async function(){
+  var b=$('pubPrev'),sl=$('pubSlug').value.trim();if(!sl){$('pubOut').innerHTML=pubErr(new Error('Falta la dirección.'));return}
+  if(!pkey()&&!window.__PROXY){$('pubOut').innerHTML=pubErr(new Error('Falta la clave de publicación.'));return}
+  b.disabled=true;$('pubOut').textContent='Creando la vista previa…';
+  try{pubBorr=await restoApi('/api/equipo/borrador',{slug:sl,paquete:pubPaquete()});
+    $('pubOut').innerHTML='<p style="color:#2F5D50;margin:0 0 6px"><b>Vista previa lista</b> · '+pubBorr.secciones+' categorías, '+pubBorr.platos+' platos.</p>'+((pubBorr.avisos||[]).length?'<div style="color:#7A4B00"><ul>'+pubBorr.avisos.map(function(a){return '<li>'+esc2(a)+'</li>'}).join('')+'</ul></div>':'')+'<p style="margin:6px 0"><a href="'+RESTO+esc2(pubBorr.vista)+'" target="_blank" rel="noopener">Abrir la vista previa ↗</a> <span style="opacity:.7">(link privado, dura 7 días; mostrala en el celular del comercio)</span></p><button class="btn pri" id="pubGo" style="margin-top:6px">Publicar</button>';
+    $('pubGo').addEventListener('click',async function(){
+      var ok=await dialogo('Publicar la carta','Va a quedar visible en resto.marianacaci.com/'+sl+'/ para cualquiera.','Sí, publicar');if(!ok)return;
+      $('pubGo').disabled=true;
+      try{var r=await restoApi('/api/equipo/publicar',{slug:sl,n:pubBorr.n});var url=RESTO+r.url,her=r.herramienta?RESTO+r.herramienta:null;
+        await cargarQR();$('pubPrev').hidden=true;
+        $('pubOut').innerHTML='<p style="color:#2F5D50;margin:0 0 6px"><b>Publicada.</b></p><p style="margin:0 0 4px">Carta: <a href="'+esc2(url)+'" target="_blank" rel="noopener">'+esc2(url)+'</a></p>'+qrHtml(url,'Carta (para las mesas)')+(her?'<div style="background:#FFF7E0;border:1px solid #E7CF86;border-radius:10px;padding:10px 12px;margin-top:8px"><b>Herramienta del comercio</b> — este link se muestra una sola vez. Entregáselo al responsable del local y no lo publiques.<input class="field" readonly value="'+esc2(her)+'" onclick="this.select()" style="margin-top:8px"></div>'+qrHtml(her,'Herramienta (privado)'):'<p style="opacity:.75">Esta carta ya tenía link de herramienta. Si hace falta uno nuevo, usá Equipo.</p>');hojaPub(sl);grattoPub(sl);
+      }catch(e){$('pubOut').insertAdjacentHTML('beforeend',pubErr(e));$('pubGo').disabled=false}});
+  }catch(e){$('pubOut').innerHTML=pubErr(e)}b.disabled=false});
+
+renderFotos();if(loadDraft())render();
+})();
+</script>
+<script>(function(){var d=document.querySelector('details.resp');if(!d)return;var mn=d.querySelector('.menu');function pos(){var r=d.querySelector('summary').getBoundingClientRect();mn.style.top=(r.bottom+10)+'px'}d.addEventListener('toggle',function(){if(d.open)pos()});window.addEventListener('resize',function(){if(d.open)pos()})})();</script><style>.clv h3{font-size:14px;margin:16px 0 6px}.clv .nota{font-size:13px;opacity:.8;margin:0 0 6px}.clv .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}</style>
+<div class="dlg" id="clvDlg" hidden><div class="card clv" style="max-width:520px;max-height:92vh;overflow:auto">
+  <h2>Claves por QR</h2>
+  <p class="nota">Para no tipear claves largas. El QR contiene tus claves: mostralo solo entre vos y tu dispositivo; no lo subas ni lo mandes por chat.</p>
+  <h3>Pasar las claves a otro dispositivo</h3>
+  <div class="row"><button class="btn" id="clvMostrar">Mostrar QR de este dispositivo</button></div>
+  <div id="clvOut"></div>
+  <h3>Leer un QR de claves</h3>
+  <div class="row"><button class="btn" id="clvEscanear">Escanear con la cámara</button></div>
+  <video id="clvVideo" playsinline muted hidden style="width:100%;border-radius:10px;margin-top:8px"></video>
+  <div id="clvMsg" class="nota"></div>
+  <h3>Crear un QR de una clave (para imprimir o guardar)</h3>
+  <div class="row"><select class="field" id="clvTipo" style="width:auto"><option value="a">Acceso del Agente</option><option value="p">Publicación</option></select><input class="field" id="clvClave" type="password" autocomplete="off" placeholder="Pegá la clave acá" style="flex:1;min-width:160px"></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="clvCrear">Crear QR</button></div>
+  <div id="clvOut2"></div>
+  <div style="text-align:right;margin-top:14px"><button class="btn" id="clvCerrar">Cerrar</button></div>
+</div></div>
+<script>(function(){
+var $=function(i){return document.getElementById(i)};
+function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return JSON.parse(decodeURIComponent(escape(atob(t))))}
+function lib(){return new Promise(function(res){if(window.qrcode)return res(true);var s=document.createElement('script');s.src=(window.RESTO_URL||'https://resto.marianacaci.com')+'/equipo/qr.js';s.onload=function(){res(!!window.qrcode)};s.onerror=function(){res(false)};document.head.appendChild(s)})}
+function img(txt){try{var q=window.qrcode(0,'M');q.addData(txt);q.make();return '<div style="text-align:center;margin:10px 0">'+q.createImgTag(4,8)+'</div>'}catch(e){return ''}}
+function refrescar(){var a=$('acc'),p=$('pubKey');if(a)a.value=g('agente-acc');if(p)p.value=g('agente-pub')}
+var timer=null,stream=null,loop=null;
+function limpiar(){if(timer){clearTimeout(timer);timer=null}$('clvOut').innerHTML='';$('clvOut2').innerHTML=''}
+function parar(){if(loop){clearInterval(loop);loop=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('clvVideo').hidden=true}
+function aplicar(txt){var m=/[#&]c=([A-Za-z0-9_-]+)/.exec(txt);if(!m)return null;try{var o=b64d(m[1]),r=[];if(o.a){sv('agente-acc',String(o.a));r.push('acceso')}if(o.p){sv('agente-pub',String(o.p));r.push('publicación')}refrescar();return r.length?'Guardada en este dispositivo: '+r.join(' y ')+'.':null}catch(e){return null}}
+$('btnClaves').addEventListener('click',function(){$('clvMsg').textContent='';$('clvDlg').hidden=false});
+$('clvCerrar').addEventListener('click',function(){parar();limpiar();$('clvClave').value='';$('clvDlg').hidden=true});
+$('clvMostrar').addEventListener('click',async function(){limpiar();var o={},a=g('agente-acc'),p=g('agente-pub');if(a)o.a=a;if(p)o.p=p;if(!a&&!p){$('clvOut').innerHTML='<p class="nota">Este dispositivo todavía no tiene claves guardadas.</p>';return}
+  if(!(await lib())){$('clvOut').innerHTML='<p class="nota">No se pudo cargar el generador de QR.</p>';return}
+  $('clvOut').innerHTML=img(location.origin+'/#c='+b64e(o))+'<p class="nota" style="text-align:center">Escanealo con el otro dispositivo (la cámara del celular alcanza). Se oculta solo en 60 segundos.</p>';
+  timer=setTimeout(limpiar,60000)});
+$('clvCrear').addEventListener('click',async function(){var v=$('clvClave').value.trim();$('clvOut2').innerHTML='';if(!v)return;var o={};o[$('clvTipo').value]=v;
+  if(!(await lib())){$('clvOut2').innerHTML='<p class="nota">No se pudo cargar el generador de QR.</p>';return}
+  $('clvOut2').innerHTML=img(location.origin+'/#c='+b64e(o))+'<p class="nota" style="text-align:center">Quien tenga este QR puede usar la clave: guardalo o imprimilo en un lugar privado.</p>';$('clvClave').value=''});
+$('clvEscanear').addEventListener('click',async function(){parar();var msg=$('clvMsg');
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){msg.textContent='Este navegador no lee QR desde acá. Abrí la cámara del celular y apuntá al QR: te lleva al Agente y guarda las claves solas.';return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){msg.textContent='No pude usar la cámara. Revisá el permiso del navegador.';return}
+  var v=$('clvVideo');v.srcObject=stream;v.hidden=false;await v.play();msg.textContent='Apuntá al QR…';var det=new BarcodeDetector({formats:['qr_code']});
+  loop=setInterval(async function(){try{var r=await det.detect(v);if(r.length){var t=aplicar(r[0].rawValue);if(t){parar();msg.textContent=t}else{msg.textContent='Ese QR no es de claves del Agente.'}}}catch(e){}},400)});
+})();</script>
+<script>(function(){
+var $=function(i){return document.getElementById(i)},stream=null,loop=null;
+function b64d(t){t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';return JSON.parse(decodeURIComponent(escape(atob(t))))}
+function parar(){if(loop){clearInterval(loop);loop=null}if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('pubQrVid').hidden=true}
+function leido(txt){var m=/[#&]c=([A-Za-z0-9_-]+)/.exec(txt);if(!m)return 'Ese QR no es de claves del Agente.';var o;try{o=b64d(m[1])}catch(e){return 'No pude leer ese QR.'}
+  if(!o.p)return 'Ese QR no trae la clave de publicación (parece ser la de acceso).';
+  try{localStorage.setItem('agente-pub',String(o.p))}catch(e){}$('pubKey').value=String(o.p);return 'ok'}
+$('pubQr').addEventListener('click',async function(){parar();var msg=$('pubQrMsg');msg.textContent='';
+  if(!('BarcodeDetector' in window)||!navigator.mediaDevices){msg.textContent='Este navegador no lee QR desde acá. Abrí la cámara del celular y apuntá al QR: guarda la clave sola; después volvé a tocar «Publicar la carta».';return}
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}})}catch(e){msg.textContent='No pude usar la cámara. Revisá el permiso del navegador.';return}
+  var v=$('pubQrVid');v.srcObject=stream;v.hidden=false;await v.play();msg.textContent='Apuntá al QR de la clave de publicación…';var det=new BarcodeDetector({formats:['qr_code']});
+  loop=setInterval(async function(){try{var r=await det.detect(v);if(r.length){var t=leido(r[0].rawValue);if(t==='ok'){parar();msg.textContent='Clave guardada en este dispositivo.'}else msg.textContent=t}}catch(e){}},400)});
+$('pubCerrar').addEventListener('click',parar);
+})();</script>
+<script>(function(){var $=function(i){return document.getElementById(i)};
+function ui(on){window.__PROXY=on;var l=document.querySelector('label[for=pubKey]'),k=$('pubKey'),q=$('pubQr'),v=$('pubQrVid'),row=q?q.parentNode:null;
+ if(l)l.style.display=on?'none':'';if(k)k.style.display=on?'none':'';if(row)row.style.display=on?'none':'flex';if(v)v.style.display=on?'none':'';
+ var n=$('pubProxyNote');if(on){if(!n&&k){n=document.createElement('div');n.id='pubProxyNote';n.style.cssText='font-size:13px;color:#2F5D50;margin-top:10px';n.textContent='Se publica con la clave del equipo guardada en el servidor. No hace falta ingresar otra clave.';k.parentNode.insertBefore(n,k)}}else if(n)n.remove()}
+function dg(t){var k=$('pubKey');if(!k)return;var d=$('pubDiag');if(!d){d=document.createElement('div');d.id='pubDiag';d.style.cssText='font-size:12px;color:#9B1C14;margin-top:8px';k.parentNode.insertBefore(d,k)}d.textContent=t?('Diagnóstico: '+t):''}
+async function chk(){try{var a=localStorage.getItem('agente-acc')||'';if(!a){ui(false);dg('este navegador no tiene la clave de acceso guardada');return}var r=await fetch('/api/resto/estado',{headers:{'x-acceso':a}});if(!r.ok){ui(false);dg('la clave de acceso guardada no es válida ('+r.status+')');return}var j=await r.json();ui(!!j.proxy);dg(j.proxy?'':(j.resto===undefined?'el servidor no tiene la clave de publicación':'Resto respondió '+j.resto+' al verificar la clave'))}catch(e){ui(false);dg('error de red')}}
+chk();$('btnPub').addEventListener('click',chk);})();</script>
+<script>(function(){var $=function(i){return document.getElementById(i)};
+function png(img){try{var c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0);return c.toDataURL('image/png')}catch(e){return null}}
+function acciones(box,nombre){if(!box||box.querySelector('.acc-extra'))return;var inp=box.querySelector('input');var qr=box.nextElementSibling&&box.nextElementSibling.querySelector('img');
+ var d=document.createElement('div');d.className='acc-extra';d.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:8px 0';
+ var b1=document.createElement('button');b1.className='btn';b1.type='button';b1.textContent='Copiar link';
+ b1.onclick=function(){var v=inp?inp.value:'';var ok=function(){b1.textContent='Copiado'};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(ok,function(){inp.select();document.execCommand('copy');ok()})}else{inp.select();document.execCommand('copy');ok()}};
+ var b2=document.createElement('button');b2.className='btn';b2.type='button';b2.textContent='Guardar QR';
+ b2.onclick=function(){if(!qr)return;var u=png(qr)||qr.src;var a=document.createElement('a');a.href=u;a.download='acceso-'+(nombre||'comercio')+'.png';document.body.appendChild(a);a.click();a.remove()};
+ d.appendChild(b1);if(qr)d.appendChild(b2);box.appendChild(d)}
+var out=$('pubOut');if(out){new MutationObserver(function(){var cards=out.querySelectorAll('div[style*="FFF7E0"]');cards.forEach(function(c){acciones(c,($('pubSlug')||{}).value)})}).observe(out,{childList:true,subtree:true})}
+var dlg=$('pubDlg');if(dlg){var acts=dlg.querySelector('.acts');var w=document.createElement('div');w.style.cssText='margin-top:14px;border-top:1px solid rgba(0,0,0,.12);padding-top:12px';
+ w.innerHTML='<div style="font-size:13px;opacity:.8;margin-bottom:6px">¿Se perdió el acceso del comercio? Se genera uno nuevo para la dirección de arriba y el anterior deja de funcionar.</div><button class="btn" type="button" id="accNuevo">Generar nuevo acceso del comercio</button><div id="accOut" style="margin-top:8px;font-size:14px"></div>';
+ acts.parentNode.insertBefore(w,acts);var armado=false,bt=$('accNuevo'),o=$('accOut');
+ bt.onclick=async function(){var sl=($('pubSlug').value||'').trim();if(!sl){o.textContent='Escribí la dirección arriba.';return}
+  if(!armado){armado=true;bt.textContent='Confirmar: el acceso anterior de /'+sl+'/ deja de funcionar';setTimeout(function(){armado=false;bt.textContent='Generar nuevo acceso del comercio'},8000);return}
+  armado=false;bt.disabled=true;bt.textContent='Generando…';o.textContent='';
+  try{var r=window.__PROXY?await fetch('/api/resto/api/equipo/token',{method:'POST',headers:{'x-acceso':localStorage.getItem('agente-acc')||'','content-type':'application/json'},body:JSON.stringify({slug:sl})}):null;
+   if(!r){o.innerHTML='<span style="color:#9B1C14">Hace falta la clave guardada en el servidor para esto.</span>';return}
+   var j={};try{j=await r.json()}catch(x){}
+   if(!r.ok){o.innerHTML='<span style="color:#9B1C14">'+(j.error||('error '+r.status))+'</span>';return}
+   var her='https://resto.marianacaci.com'+j.herramienta;
+   var q='';try{var ok2=window.qrcode||await new Promise(function(res){var s=document.createElement('script');s.src='https://resto.marianacaci.com/equipo/qr.js';s.onload=function(){res(window.qrcode)};s.onerror=function(){res(null)};document.head.appendChild(s)});
+    if(ok2){var z=window.qrcode(0,'M');z.addData(her);z.make();q='<div style="text-align:center;margin:10px 0">'+z.createImgTag(5,8)+'<div style="font-size:12px;opacity:.75">Herramienta (privado)</div></div>'}}catch(x){}
+   o.innerHTML='<div style="background:#FFF7E0;border:1px solid #E7CF86;border-radius:10px;padding:10px 12px"><b>Acceso nuevo de /'+sl.replace(/[<>&"]/g,'')+'/</b> — se muestra una sola vez. Entregáselo al responsable del local.<input class="field" readonly style="margin-top:8px" onclick="this.select()"></div>'+q;
+   o.querySelector('input').value=her}
+  catch(e){o.textContent='No se pudo conectar.'}finally{bt.disabled=false;bt.textContent='Generar nuevo acceso del comercio'}}}
+})();</script>
+<script>(function(){var $=function(i){return document.getElementById(i)};
+var E=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+var ref=$('btnClaves')||$('btnPub');if(!ref)return;
+var btn=document.createElement('button');btn.className=ref.className;btn.type='button';btn.id='btnCom';btn.textContent='Comercios';ref.parentNode.insertBefore(btn,ref);
+var d=document.createElement('div');d.className='dlg';d.id='comDlg';d.hidden=true;
+d.innerHTML='<div class="card" style="max-width:620px;max-height:92vh;overflow:auto"><h2>Comercios</h2><div id="comSes" style="font-size:13px;opacity:.75;margin-bottom:8px"></div><div id="comAdm"></div><div id="comNew" style="margin:8px 0;font-size:14px"></div><div id="comLst" style="font-size:14px"></div><div style="text-align:right;margin-top:12px"><button class="btn" id="comCerrar" type="button">Cerrar</button></div></div>';
+document.body.appendChild(d);
+var S={rol:null,nombre:'',ops:[]};
+var ETQ={'carta.borrador':'creó una vista previa','carta.publicar':'publicó','carta.revertir':'volvió a la versión anterior','acceso.nuevo':'generó un acceso nuevo','marian.vincular':'vinculó con Marian','marian.aprobar':'aprobó Marian','marian.rechazar':'rechazó el pedido de Marian','marian.desvincular':'desvinculó de Marian','asistente.cortar':'cortó el asistente','asistente.habilitar':'habilitó el asistente','comercio.reasignar':'reasignó el comercio','operador.alta':'dio de alta un operador','operador.baja':'dio de baja un operador','hoja.crear':'creó hojas de etiquetas','hoja.asociar':'asoció una hoja de etiquetas','hoja.liberar':'liberó una hoja de etiquetas','lectura':'leyó una página de carta'};
+async function api(path,body){var r=await fetch('/api/resto'+path,{method:body?'POST':'GET',headers:{'x-acceso':localStorage.getItem('agente-acc')||'','content-type':'application/json'},body:body?JSON.stringify(body):undefined});var j={};try{j=await r.json()}catch(x){}
+ if(r.status===401&&!j.error)throw new Error('Tu clave de acceso no es válida o fue dada de baja.');if(!r.ok)throw new Error(j.error||('error '+r.status));return j}
+function cargaQr(){return new Promise(function(res){if(window.qrcode)return res(true);var s=document.createElement('script');s.src='https://resto.marianacaci.com/equipo/qr.js';s.onload=function(){res(!!window.qrcode)};s.onerror=function(){res(false)};document.head.appendChild(s)})}
+function qrImg(u,tit){try{if(!window.qrcode)return '';var z=window.qrcode(0,'M');z.addData(u);z.make();return '<div style="text-align:center;margin:10px 0">'+z.createImgTag(5,8)+'<div style="font-size:12px;opacity:.75">'+E(tit)+'</div></div>'}catch(e){return ''}}
+function b64u(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function cuando(t){try{return new Date(t).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'})}catch(e){return t||''}}
+function msg(h){$('comNew').innerHTML=h;$('comNew').scrollIntoView({block:'nearest'})}
+function toast(t,mal){var x=document.getElementById('toastAg');if(!x){x=document.createElement('div');x.id='toastAg';x.setAttribute('role','alert');x.style.cssText='position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;max-width:90vw;padding:12px 18px;border-radius:12px;font:600 15px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.28);color:#fff';document.body.appendChild(x)}x.style.background=mal?'#9B1C14':'#2F5D50';x.textContent=(mal?'Atención: ':'Listo: ')+t;x.style.display='block';clearTimeout(x._t);x._t=setTimeout(function(){x.style.display='none'},mal?9000:4000)}
+function err(e){msg('<span style="color:#9B1C14">'+E(e.message)+'</span>');toast(e.message,true)}
+function armar(b,txt,fn){if(!b.dataset.o)b.dataset.o=b.textContent;
+ if(b.dataset.arm){clearTimeout(+b.dataset.arm);b.dataset.arm='';b.textContent=b.dataset.o;return fn()}
+ b.textContent='Confirmar: '+txt;b.dataset.arm=String(setTimeout(function(){b.dataset.arm='';b.textContent=b.dataset.o},8000))}
+function box(h){return '<div style="background:#FFF7E0;border:1px solid #E7CF86;border-radius:10px;padding:10px 12px;margin:6px 0">'+h+'</div>'}
+async function misHojas(){
+ var r=await api('/api/equipo/hojas?resumen=1'),cupo=r.cupo||0,n=r.libres||0,L=r.hojas.filter(function(h){return !h.slug}),U='https://resto.marianacaci.com/equipo/etiquetas.html?h=';
+ var cs=L.slice(0,20).map(function(h){return h.codigo}),puede=Math.max(cupo-n,0);
+ var h='<details style="margin-bottom:8px"><summary><b>Mis hojas de etiquetas</b> ('+n+' sin asociar)</summary><div style="margin-top:6px">';
+ h+='<div style="opacity:.8;margin-bottom:6px">Preparalas antes de visitar comercios: abrí «PDF / Imprimir», descargá el PDF y llevalo a imprimir (A4, tamaño real). En el comercio, al publicar la carta, escribís el código de la hoja.</div>';
+ h+=L.length?L.map(function(x){return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid rgba(0,0,0,.08)"><span>'+(x.tipo==='qr'?'Hoja de 12 etiquetas':x.tipo==='mesas'?'Hoja vieja (mesas '+x.desde+' a '+(x.desde+23)+')':'Hoja vieja (carta)')+' · hoja <b>'+E(x.codigo)+'</b></span><a href="'+U+E(x.codigo)+'" target="_blank" rel="noopener">PDF / Imprimir</a></div>'}).join(''):'<div style="opacity:.7">No tenés hojas sin asociar.</div>';
+ if(cs.length>1)h+='<div style="margin-top:6px"><a href="'+U+cs.join(',')+'" target="_blank" rel="noopener">PDF / Imprimir las '+cs.length+' hojas juntas</a></div>';
+ h+=cupo?'<div style="margin-top:8px;opacity:.85">Tu tope es de <b>'+cupo+'</b> hoja(s) sin asociar; tenés '+n+(puede?' y podés crear '+puede+' más.':'. Asociá alguna a un comercio para crear más.')+'</div>':'<div style="margin-top:8px;opacity:.85">El administrador todavía no te habilitó para crear hojas.</div>';
+ if(puede)h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input class="field" id="mhCant" type="number" min="1" max="'+puede+'" value="1" title="cantidad de hojas" style="width:80px"><button class="btn" id="mhCrear" type="button">Crear hojas</button></div>';
+ $('comAdm').innerHTML=h+'</div></details>'}
+async function adminHtml(){
+ var ops=await api('/api/equipo/operadores');S.ops=ops;var bt=await api('/api/equipo/bitacora?n=40');
+var hjs=await api('/api/equipo/hojas');var libres=hjs.filter(function(h){return !h.slug});
+var hojasAdm='<details style="margin-bottom:8px"><summary><b>Hojas de etiquetas</b> ('+libres.length+' sin asociar)</summary><div style="margin-top:6px">'+(libres.map(function(h){return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid rgba(0,0,0,.08)"><span>'+(h.tipo==='mesas'?'Mesas '+h.desde+' a '+(h.desde+23):'Carta (QR repetido)')+' · hoja <b>'+E(h.codigo)+'</b></span><a href="https://resto.marianacaci.com/equipo/etiquetas.html?h='+E(h.codigo)+'" target="_blank" rel="noopener">Imprimir</a></div>'}).join('')||'<div style="opacity:.7">No hay hojas sin asociar.</div>')+'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><select class="field" id="hjTipo" style="min-width:140px"><option value="carta">Carta (QR repetido)</option><option value="mesas">Mesas (con número)</option></select><input class="field" id="hjCant" type="number" min="1" max="20" value="1" title="cantidad de hojas" style="width:80px"><input class="field" id="hjDesde" type="number" min="1" value="1" title="primera mesa" style="width:90px"><button class="btn" id="hjCrear" type="button">Crear hojas</button></div><div style="font-size:12px;opacity:.7;margin-top:4px">Cantidad de hojas y, en las de mesas, desde qué número arranca la primera (cada hoja tiene 24).</div></div></details>';
+ var fil=ops.map(function(o){return '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-top:1px solid rgba(0,0,0,.08)"><div><b>'+E(o.nombre)+'</b> <span style="opacity:.7">· '+(o.activo?'activo':'dado de baja')+' · '+o.comercios+' comercio'+(o.comercios===1?'':'s')+' · último acceso: '+(o.ult?cuando(o.ult):'nunca')+'</span></div>'+(o.activo?'<button class="btn" type="button" data-b="'+E(o.id)+'">Dar de baja</button>':'')+'</div>'}).join('');
+ var act=bt.map(function(x){return '<div style="padding:4px 0;border-top:1px solid rgba(0,0,0,.08);font-size:13px"><span style="opacity:.65">'+E(cuando(x.t))+'</span> · <b>'+E(x.nombre||x.op)+'</b> '+E(ETQ[x.accion]||x.accion)+(x.slug?' <span style="opacity:.75">/'+E(x.slug)+'/</span>':'')+'</div>'}).join('')||'<div style="opacity:.7">Sin actividad todavía.</div>';
+ $('comAdm').innerHTML='<details style="margin-bottom:8px"><summary><b>Operadores</b> ('+ops.filter(function(o){return o.activo}).length+' activos)</summary><div style="margin-top:6px">'+(fil||'<div style="opacity:.7">Todavía no hay operadores. Mientras no haya, el Agente sigue funcionando con tu clave.</div>')+'<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input class="field" id="opNom" placeholder="Nombre del operador" maxlength="40" style="flex:1;min-width:160px"><button class="btn" id="opAlta" type="button">Crear operador</button></div><div id="opNew"></div></div></details>'+hojasAdm+'<details style="margin-bottom:10px"><summary><b>Actividad reciente</b></summary><div style="margin-top:6px">'+act+'</div></details>'}
+function card(c){var adm=S.rol==='admin';
+var hjl=(c.hojas||[]).map(function(h){return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"><span>'+(h.t==='mesas'?'Mesas '+h.d+' a '+(h.d+23):'Carta')+' · hoja <b>'+E(h.c)+'</b></span><a href="https://resto.marianacaci.com/equipo/etiquetas.html?h='+E(h.c)+'" target="_blank" rel="noopener">Imprimir</a>'+(adm?'<button class="btn" type="button" data-a="hliberar" data-h="'+E(h.c)+'" data-s="'+E(c.slug)+'">Liberar</button>':'')+'</div>'}).join('');
+var hj='<div style="margin-top:8px"><span style="opacity:.8">Etiquetas preimpresas: <b>'+((c.hojas||[]).length?'':'ninguna')+'</b></span>'+hjl+'<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="field" id="h-'+E(c.slug)+'" placeholder="código de la hoja (6 letras o números)" maxlength="80" style="flex:1;min-width:180px"><button class="btn" type="button" data-a="hasociar" data-s="'+E(c.slug)+'">Asociar hoja</button></div></div>';
+ var pend=c.pendiente?'<div style="margin-top:8px;padding:8px 10px;background:rgba(200,160,0,.14);border-radius:8px">Pidió activar Marian con <b>'+E(c.pendiente)+'</b>'+(adm?'<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="aprobar" data-s="'+E(c.slug)+'">Aprobar</button><button class="btn" type="button" data-a="rechazar" data-s="'+E(c.slug)+'">Rechazar</button></div>':' · lo confirma el administrador')+'</div>':'';
+ var resp=adm?'<br><span style="opacity:.8">Responsable: <b>'+(c.op?E(c.op.nombre):'sin asignar')+'</b></span>':'';
+ var sel='';if(adm){sel='<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="field" id="r-'+E(c.slug)+'" style="flex:1;min-width:160px"><option value="">Sin asignar</option>'+S.ops.filter(function(o){return o.activo}).map(function(o){return '<option value="'+E(o.id)+'"'+(c.op&&c.op.id===o.id?' selected':'')+'>'+E(o.nombre)+'</option>'}).join('')+'</select><button class="btn" type="button" data-a="asignar" data-s="'+E(c.slug)+'">Reasignar</button></div>'}
+ var cor=adm?'<button class="btn" type="button" data-a="'+(c.asistente?'cortar':'habilitar')+'" data-s="'+E(c.slug)+'">'+(c.asistente?'Cortar asistente':'Habilitar asistente')+'</button>':'';
+ return '<div style="border:1px solid rgba(0,0,0,.12);border-radius:10px;padding:10px 12px;margin-bottom:8px"><b>'+E(c.nombre||c.slug)+'</b><br><a href="https://resto.marianacaci.com/'+E(c.slug)+'/" target="_blank" rel="noopener">/'+E(c.slug)+'/</a> <span style="opacity:.7">· '+(c.fija?'carta fija':'versión '+c.n)+'</span>'+resp+'<br><span style="opacity:.8">Asistente: <b>'+(c.asistente?'activo':'CORTADO')+'</b> · Marian: <b>'+(c.marian?'vinculado'+(c.marianMail?' ('+E(c.marianMail)+')':''):c.pendiente?'pidió activarlo':'sin vincular')+'</b> · Pedidos por mesa: <b>'+(c.gratto?'activos':'apagados')+'</b></span>'+pend+(adm?
+ '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="field" id="m-'+E(c.slug)+'" type="email" placeholder="mail del comercio en el portal" style="flex:1;min-width:180px"><button class="btn" type="button" data-a="vincular" data-s="'+E(c.slug)+'">Vincular</button>'+(c.marian?'<button class="btn" type="button" data-a="desvincular" data-s="'+E(c.slug)+'">Desvincular</button>':'')+'</div>':'')+
+ hj+'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" data-a="nuevo" data-s="'+E(c.slug)+'">Generar nuevo acceso</button><button class="btn" type="button" data-a="gratto" data-g="'+(c.gratto?'0':'1')+'" data-s="'+E(c.slug)+'">'+(c.gratto?'Cortar pedidos por mesa':'Activar pedidos por mesa')+'</button>'+cor+'</div>'+sel+'</div>'}
+async function lista(keep){var L=$('comLst');if(!keep)L.textContent='Cargando…';
+ try{var es=await api('/estado');S.rol=es.rol||'operador';S.nombre=es.nombre||'';
+  $('comSes').textContent=S.rol==='admin'?'Sesión: administrador':'Sesión: '+S.nombre+' (operador)';
+  if(S.rol==='admin')await adminHtml();else{S.ops=[];try{await misHojas()}catch(x){$('comAdm').innerHTML=''}}
+  var l=await api('/api/equipo/cartas');
+  L.innerHTML=l.length?l.map(card).join(''):(S.rol==='admin'?'Todavía no hay comercios.':'Todavía no tenés comercios. Aparecen acá cuando publicás una carta.')}
+ catch(e){L.innerHTML='<span style="color:#9B1C14">'+E(e.message)+'</span>'}}
+async function run(t,fn,ok){t.disabled=true;try{var j=await fn();msg(ok?E(ok):'');if(ok)toast(ok);await lista(true);return j}catch(e){err(e)}t.disabled=false}
+btn.onclick=function(){d.hidden=false;$('comNew').innerHTML='';lista()};
+$('comCerrar').onclick=function(){d.hidden=true};
+$('comLst').onclick=async function(e){var t=e.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,sl=t.dataset.s;
+ if(a==='gratto')return run(t,function(){return api('/api/equipo/gratto',{slug:sl,on:t.dataset.g==='1'})},t.dataset.g==='1'?'Pedidos por mesa activados: el supervisor entra con el mismo QR':'Pedidos por mesa cortados');if(a==='nuevo')return armar(t,'el anterior de /'+sl+'/ deja de funcionar',async function(){t.disabled=true;
+  try{var j=await api('/api/equipo/token',{slug:sl});var her='https://resto.marianacaci.com'+j.herramienta;await cargaQr();
+   msg(box('<b>Acceso nuevo de /'+E(sl)+'/</b> — se muestra una sola vez. Entregáselo al responsable del local.<input class="field" id="nuUrl" readonly style="margin-top:8px" onclick="this.select()">')+qrImg(her,'Herramienta (privado)'));$('nuUrl').value=her}
+  catch(x){err(x)}t.disabled=false});
+ if(a==='hasociar'){var hc=($('h-'+sl).value||'').trim();if(!hc){err(new Error('Escribí el código de la hoja (está impreso abajo de cada QR) o pegá el link del QR.'));return}return run(t,function(){return api('/api/equipo/hojas/asociar',{slug:sl,codigo:hc})},'Hoja asociada a /'+sl+'/: ya podés dejar las etiquetas pegadas')}
+ if(a==='hliberar')return armar(t,'la hoja '+t.dataset.h+' deja de apuntar a /'+sl+'/',function(){return run(t,function(){return api('/api/equipo/hojas/liberar',{codigo:t.dataset.h})},'Hoja liberada: '+t.dataset.h)});
+ if(a==='vincular'){var m=($('m-'+sl).value||'').trim().toLowerCase();if(!m){err(new Error('Escribí el mail del comercio en el portal.'));return}if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){err(new Error('Mail inválido: tiene que ser como nombre@dominio.com (con punto después de la arroba).'));return}return run(t,function(){return api('/api/equipo/portal',{slug:sl,email:m})},'Vinculado con Marian: /'+sl+'/')}
+ if(a==='desvincular')return armar(t,'se corta el vínculo de /'+sl+'/ con Marian',function(){return run(t,function(){return api('/api/equipo/portal',{slug:sl,email:null})},'Desvinculado de Marian: /'+sl+'/')});
+ if(a==='aprobar')return run(t,function(){return api('/api/equipo/portal/resolver',{slug:sl,aprobar:true})},'Marian activado en /'+sl+'/ (comercio dado de alta en el portal si no existía)');
+ if(a==='rechazar')return armar(t,'se rechaza el pedido de /'+sl+'/',function(){return run(t,function(){return api('/api/equipo/portal/resolver',{slug:sl,aprobar:false})},'Pedido rechazado: /'+sl+'/')});
+ if(a==='cortar')return armar(t,'el comercio deja de ver el asistente',function(){return run(t,function(){return api('/api/equipo/agente',{slug:sl,on:false})},'Asistente cortado en /'+sl+'/')});
+ if(a==='habilitar')return run(t,function(){return api('/api/equipo/agente',{slug:sl,on:true})},'Asistente habilitado en /'+sl+'/');
+ if(a==='asignar'){var v=$('r-'+sl).value;return armar(t,'cambiar el responsable de /'+sl+'/',function(){return run(t,function(){return api('/api/equipo/reasignar',{slug:sl,op:v||null})},'Responsable actualizado: /'+sl+'/')})}};
+$('comAdm').onclick=async function(e){if(e.target.id==='mhCrear'){var cn=+$('mhCant').value||1;e.target.disabled=true;try{var j=await api('/api/equipo/hojas',{cantidad:cn});var cs=j.hojas.map(function(x){return x.codigo}).join(',');await lista(true);msg(box('<b>'+j.hojas.length+(j.hojas.length===1?' hoja creada':' hojas creadas')+'</b>: '+E(cs.replace(/,/g,', '))+'<br><a href="https://resto.marianacaci.com/equipo/etiquetas.html?h='+E(cs)+'" target="_blank" rel="noopener">Descargar PDF / Imprimir</a>'));toast('Hojas creadas')}catch(x){err(x);e.target.disabled=false}return}
+ var bj=e.target.closest('[data-b]');if(bj)return armar(bj,'su clave deja de funcionar (sus comercios siguen)',function(){return run(bj,function(){return api('/api/equipo/operadores/revocar',{id:bj.dataset.b})},'Operador dado de baja. Sus comercios quedaron a tu nombre hasta que los reasignes.')});
+ if(e.target.id==='hjCrear'){var tp=$('hjTipo').value,cn=+$('hjCant').value||1,ds=+$('hjDesde').value||1;e.target.disabled=true;try{var j=await api('/api/equipo/hojas',{tipo:tp,cantidad:cn,desde:ds});var cs=j.hojas.map(function(x){return x.codigo}).join(',');await lista(true);msg(box('<b>'+j.hojas.length+(j.hojas.length===1?' hoja creada':' hojas creadas')+'</b>: '+E(cs.replace(/,/g,', '))+'<br><a href="https://resto.marianacaci.com/equipo/etiquetas.html?h='+E(cs)+'" target="_blank" rel="noopener">Imprimir '+(j.hojas.length===1?'la hoja':'todas las hojas')+'</a>'));toast('Hojas creadas')}catch(x){err(x);e.target.disabled=false}return}
+ if(e.target.id==='opAlta'){var n=($('opNom').value||'').trim();if(!n){msg('<span style="color:#9B1C14">Escribí el nombre del operador.</span>');return}
+  e.target.disabled=true;try{var j=await api('/api/equipo/operadores',{nombre:n});await cargaQr();var url=location.origin+'/#c='+b64u({a:j.clave});
+   await lista(true);msg(box('<b>Operador creado: '+E(j.nombre)+'</b> — la clave y el QR se muestran una sola vez. Pasáselos por QR (cámara del celular) y que no los comparta.<input class="field" id="opKey" readonly style="margin-top:8px" onclick="this.select()"><input class="field" id="opUrl" readonly style="margin-top:6px" onclick="this.select()">')+qrImg(url,'Acceso del operador (privado)'));
+   $('opKey').value=j.clave;$('opUrl').value=url}catch(x){err(x);e.target.disabled=false}}};
+})();</script>
+<style>#accBox{display:none!important}#entrar{position:fixed;inset:0;z-index:9999;background:rgba(246,244,239,.98);display:flex;align-items:center;justify-content:center;padding:20px}#entrar[hidden]{display:none}</style><script>(function(){var $=function(i){return document.getElementById(i)};
+function acc(){try{return localStorage.getItem('agente-acc')||''}catch(e){return ''}}
+function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var ov=document.createElement('div');ov.id='entrar';ov.hidden=true;
+ov.innerHTML='<div class="card" style="max-width:440px;width:100%"><h2 style="margin-top:0">Entrar al Agente de cartas</h2><p style="font-size:14px;line-height:1.45;margin:0 0 12px">Entrás con el <b>QR de acceso</b> que te dio Gabo. No hace falta tipear nada.</p><div style="font-size:14px;line-height:1.45;margin:0 0 14px"><b>Abrí la cámara del celular</b> y apuntá al QR que te dio Gabo: te trae de vuelta con el acceso listo.</div><details><summary style="cursor:pointer;font-size:14px">Entrar con el link o la clave</summary><div style="margin-top:8px"><input class="field" id="entTxt" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Pegá acá el link o la clave"><button class="btn" id="entOk" type="button" style="margin-top:8px">Entrar</button></div></details><div id="entMsg" style="font-size:14px;margin-top:10px"></div></div>';
+document.body.appendChild(ov);
+var chip=document.createElement('span');chip.id='sesChip';chip.style.cssText='font-size:13px;opacity:.85;white-space:nowrap';chip.hidden=true;
+chip.innerHTML='<span id="sesNom"></span> · <a href="#" id="sesSalir">Salir</a>';
+var hp=$('btnClaves')&&$('btnClaves').parentNode;if(hp)hp.appendChild(chip);
+function msg(t,mal){$('entMsg').innerHTML=t?'<span style="color:'+(mal?'#9B1C14':'#2F5D50')+'">'+t+'</span>':''}
+function mostrar(t){ov.hidden=false;chip.hidden=true;msg(t||'',!!t)}
+async function est(k){try{var r=await fetch('/api/resto/estado',{headers:{'x-acceso':k}});if(r.status===401)return{bad:true};if(!r.ok)return{err:true};return await r.json()}catch(e){return{err:true}}}
+function ponerSesion(j){ov.hidden=true;chip.hidden=false;$('sesNom').textContent=j.rol==='admin'?'Sesión: administrador':'Sesión: '+(j.nombre||'operador')}
+async function revisar(){var k=acc();if(!k){mostrar();return}var j=await est(k);
+ if(j.bad){mostrar('Tu acceso no está vigente. Pedile a Gabo un QR nuevo.');return}
+ if(j.err){ov.hidden=true;return}
+ ponerSesion(j)}
+function leer(t){t=String(t||'').trim();var m=/[#&]c=([A-Za-z0-9_-]+)/.exec(t);
+ if(m){try{var s=m[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var o=JSON.parse(decodeURIComponent(escape(atob(s))));return{a:o.a?String(o.a):'',p:o.p?String(o.p):''}}catch(e){return null}}
+ var k=/[#&]k=([0-9a-f]+)/.exec(t);if(k)return{a:k[1],p:''};
+ if(/^[A-Za-z0-9_-]{16,}$/.test(t))return{a:t,p:''};return null}
+$('entOk').onclick=async function(){var o=leer($('entTxt').value);if(!o||!o.a){msg('No reconozco eso. Pegá el link completo o la clave.',true);return}
+ msg('Verificando…');var j=await est(o.a);if(j.bad){msg('Esa clave no es válida.',true);return}if(j.err){msg('No se pudo verificar. Probá de nuevo.',true);return}
+ sv('agente-acc',o.a);if(o.p)sv('agente-pub',o.p);$('entTxt').value='';ponerSesion(j)};
+var pollT=null;
+function poll(){clearInterval(pollT);var k0=acc();pollT=setInterval(function(){var dlg=$('clvDlg');
+ if(acc()&&acc()!==k0){clearInterval(pollT);if($('clvCerrar'))$('clvCerrar').click();revisar();return}
+ if(dlg&&dlg.hidden){clearInterval(pollT);revisar()}},800)}
+
+var arm=null;
+$('sesSalir').onclick=function(e){e.preventDefault();var a=e.target;
+ if(arm){clearTimeout(arm);arm=null;a.textContent='Salir';try{localStorage.removeItem('agente-acc')}catch(x){}mostrar();return}
+ a.textContent='¿Salir? Para volver necesitás tu QR. Tocá de nuevo';arm=setTimeout(function(){arm=null;a.textContent='Salir'},6000)};
+revisar();
+})();</script>
+</body>
+</html>
