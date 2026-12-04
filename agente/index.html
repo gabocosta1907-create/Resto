@@ -678,7 +678,6 @@ async function logoPensado(f,im){
   var nombre=(S.local||'').trim(),vis=null,err=null;
   try{vis=await pedirJSON(promptLogo(nombre||'(todavía sin nombre)'),await blobMuestra(im))}catch(e){err=e}
   if(!vis){
-    if(fondoLiso(im)){var L0=logoDe(im,$('lgBlanco').checked);return {url:L0.url,alto:L0.alto,bg:L0.bg,enLogo:'',leyenda:'',aviso:'No pude consultar al Agente para mirar la imagen; usé el archivo tal cual porque tiene fondo liso.'}}
     throw new Error('No pude mirar la imagen para encontrar el logo ('+((err&&err.message)||'sin respuesta')+'). Subí el archivo del logo o una imagen ya recortada.')}
   if(vis.hay_logo===false)throw new Error('No encontré un logo en esa imagen'+(vis.observacion?' ('+String(vis.observacion).slice(0,140)+')':'')+'. Probá con otra o con el archivo del logo.');
   var B=cajaOk(vis.caja);if(!B)throw new Error('No pude ubicar el logo con precisión en la imagen. Probá con una más recortada.');
