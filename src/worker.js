@@ -74,6 +74,7 @@ function limpiar(p,slug){
       if(!i||!ID.test(String(i.id||''))||ids.has('i:'+i.id)){er.push('Plato con id inválido o repetido en '+S.titulo+': '+txt(i&&i.nombre,40));continue}
       ids.add('i:'+i.id);const I={id:i.id,nombre:txt(i.nombre,100)};if(!I.nombre){er.push('Plato sin nombre: '+i.id);continue}
       if(i.desc)I.desc=txt(i.desc,400);
+      if(i.foto&&urlOk(i.foto.src)){I.foto={src:i.foto.src,alt:txt(i.foto.alt,160),ratio:RATIO.test(String(i.foto.ratio||''))?i.foto.ratio:'4/3'};if(i.foto.ref)I.foto.ref=true}
       if(!precioOk(i.precio)){er.push('Precio inválido en '+I.nombre);continue}
       if(i.precio!=null&&i.precio!=='')I.precio=i.precio;
       if(Array.isArray(i.variantes)){I.variantes=[];for(const v of i.variantes.slice(0,8)){if(precioOk(v.p)){I.variantes.push({n:txt(v.n,40),p:v.p})}else er.push('Precio de versión inválido en '+I.nombre)}}
