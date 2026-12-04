@@ -55,6 +55,7 @@ function limpiar(p,slug){
   if(R.whatsapp)o.resto.whatsapp=String(R.whatsapp).replace(/[^\d+]/g,'').slice(0,20);
   if(R.mapa){if(MAPA.test(String(R.mapa))&&String(R.mapa).length<1200)o.resto.mapa=String(R.mapa);else av.push('El link de Google Maps no es válido y se omitió.')}
   if(R.logo){if(typeof R.logo==='string'&&R.logo.length<=90000&&LOGO.test(R.logo)){o.resto.logo=R.logo;const la=Math.round(Number(R.logoAlto));if(la>=24&&la<=48)o.resto.logoAlto=la}else av.push('El logo no es válido (PNG, JPG o WebP chico) y se omitió.')}
+  if(o.resto.logo&&R.leyenda){const ly=txt(R.leyenda,50);if(ly)o.resto.leyenda=ly}// texto chico junto al logo (qué tipo de lugar es), cuando el logo no lo dice
   if(R.resena&&o.resto.mapa)o.resto.resena={titulo:txt(R.resena.titulo,60),texto:txt(R.resena.texto,200),boton:txt(R.resena.boton,40)};
   const T=R.tema||{};const tm={escala:'fina',pesoTitulos:400};
   for(const k of['fondo','texto','acento','cabecera','cabeceraTexto','piedra'])if(COLOR.test(String(T[k]||'')))tm[k]=T[k];else if(k!=='piedra')er.push('Falta el color «'+k+'» del estilo.');
