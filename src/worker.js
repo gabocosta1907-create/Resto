@@ -223,16 +223,26 @@ async function equipo(env,req,p,q){
   if(req.method==='POST'&&p==='/api/equipo/eliminar'){
     if(!A.admin)return SOLOADM;if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
     if(b.confirmar!==slug)return J({error:'falta la confirmación'},400);
+    let lib=[];
+    if(b.todo===true){
+      // Baja completa de una carta de prueba: despublica, corta el vínculo con Marian, libera sus hojas y borra todo.
+      const pb=await env.ESTADO.get('pub:'+slug,'json');
+      if(!pb&&!(await env.ESTADO.get('cn:'+slug)))return J({error:'es una carta fija del sitio: no se elimina desde acá'},409);
+      for(const h of await hojasDe(env))if(h.slug===slug){const x=await env.ESTADO.get('et:'+h.codigo,'json');if(x){x.slug=null;await env.ESTADO.put('et:'+h.codigo,JSON.stringify(x));lib.push(h.codigo)}}
+      const th=await env.ESTADO.get('ct:'+slug);if(th){await env.ESTADO.delete('tok:'+th);await env.ESTADO.delete('ct:'+slug)}
+      for(const k of ['pub:','pm:','pmq:'])await env.ESTADO.delete(k+slug);
+    }else{
     if(await env.ESTADO.get('pub:'+slug))return J({error:'está publicada: primero anulala'},409);
     if(await env.ESTADO.get('ct:'+slug))return J({error:'tiene herramienta entregada (carta fija): no se elimina desde acá'},409);
     if(await env.ESTADO.get('pm:'+slug)||await env.ESTADO.get('pmq:'+slug))return J({error:'está vinculada al portal de Marian: desvinculala primero'},409);
     if((await hojasDe(env)).some(h=>h.slug===slug))return J({error:'tiene hojas de etiquetas asignadas: liberalas primero'},409);
+    }
     const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;let borr=0;
     for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){await env.ESTADO.delete(k.name);borr++}
     for(const k of (await env.ESTADO.list({prefix:'pv:'})).keys){const v=await env.ESTADO.get(k.name,'json');if(v&&v.slug===slug)await env.ESTADO.delete(k.name)}
     for(const k of ['cn:','own:','anu:','gr:','agoff:'])await env.ESTADO.delete(k+slug);
-    await bit(env,A,'carta.eliminar',slug,{versiones:borr,n});
-    return J({ok:true,versiones:borr});
+    await bit(env,A,'carta.eliminar',slug,{versiones:borr,n,todo:b.todo===true,hojas:lib});
+    return J({ok:true,versiones:borr,hojasLiberadas:lib.length});
   }
   if(req.method==='POST'&&p==='/api/equipo/agente'){
     if(!A.admin)return SOLOADM;
