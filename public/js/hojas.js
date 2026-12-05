@@ -37,7 +37,7 @@ const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
   const d=document.createElement('div');d.className='pt';d.setAttribute('aria-hidden','true');
   d.style.backgroundColor=base0;d.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   const lg=R.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(R.logo);
-  d.innerHTML=`<div class="pti">${lg?`<img src="${esc(R.logo)}" alt="">${R.leyenda?`<span class="ptl">${esc(R.leyenda)}</span>`:''}`:`<b class="ptn">${esc(R.nombre)}</b>`}</div>`;
+  d.innerHTML=`<div class="pti">${lg?`<img src="${esc(R.logo)}" alt="">`:`<b class="ptn">${esc(R.nombre)}</b>`}</div>`;
   document.body.appendChild(d);document.documentElement.classList.add('ptv');
   let hecho=false;const fin=()=>{if(hecho)return;hecho=true;d.classList.add('sale');setTimeout(()=>{d.remove();document.documentElement.classList.remove('ptv')},reduce.matches?400:1000)};
   requestAnimationFrame(()=>d.classList.add('ve'));
