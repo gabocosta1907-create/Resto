@@ -26,6 +26,23 @@ const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
 [['bg',T.fondo],['tx',T.texto],['ac',T.acento],['cab',T.cabecera],['cabtx',T.cabeceraTexto],['pi',T.piedra||T.cabecera]].forEach(([k,v])=>root.setProperty('--'+k,v));
 // Texto de la marca en la cabecera (leyenda junto al logo, nombre sin logo): usa el color de cabecera si se lee sobre el fondo; si no (cartas oscuras), el acento o el texto.
 {const L=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return null;const c=[0,2,4].map(i=>{const v=parseInt(m[1].substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]},C=(a,b)=>{const x=L(a),y=L(b);return x==null||y==null?21:(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};root.setProperty('--ley',C(T.cabecera,T.fondo)>=3?T.cabecera:(C(T.acento,T.fondo)>=3?T.acento:T.texto))}
+// ── portada: textura + logo ~2 s y se desliza hacia arriba descubriendo la carta (prototipo: R.portada o ?portada=papel|piedra|cemento|lino) ──
+{const P=Object.assign({},R.portada&&typeof R.portada==='object'?R.portada:{}),q=qs.get('portada');if(q)P.textura=q;
+ const TX={papel:{f:'.8',o:4,s:1.1,az:225,el:62},cemento:{f:'.055',o:4,s:2.2,az:225,el:58},piedra:{f:'.018 .03',o:5,s:5.5,az:235,el:50},lino:{f:'.9 .025',o:3,s:1.3,az:225,el:62}};
+ const seen=(()=>{try{return sessionStorage.getItem('pt:'+base)}catch(e){return null}})();
+ if(TX[P.textura]&&(q||!seen)){
+  try{sessionStorage.setItem('pt:'+base,'1')}catch(e){}
+  const t=TX[P.textura],base0=/^#[0-9a-f]{6}$/i.test(T.cabecera||'')?T.cabecera:'#444444',ms=Math.min(4000,Math.max(800,+P.ms||2000));
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${t.f}" numOctaves="${t.o}" seed="7" stitchTiles="stitch" result="n"/><feDiffuseLighting in="n" surfaceScale="${t.s}" diffuseConstant="1" lighting-color="rgb(146,146,146)" result="l"><feDistantLight azimuth="${t.az}" elevation="${t.el}"/></feDiffuseLighting><feFlood flood-color="${base0}" result="c"/><feBlend in="c" in2="l" mode="overlay"/></filter><rect width="512" height="512" filter="url(#f)"/></svg>`;
+  const d=document.createElement('div');d.className='pt';d.setAttribute('aria-hidden','true');
+  d.style.backgroundColor=base0;d.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  const lg=R.logo&&/^data:image\/(png|jpeg|webp);base64,/.test(R.logo);
+  d.innerHTML=`<div class="pti">${lg?`<img src="${esc(R.logo)}" alt="">${R.leyenda?`<span class="ptl">${esc(R.leyenda)}</span>`:''}`:`<b class="ptn">${esc(R.nombre)}</b>`}</div>`;
+  document.body.appendChild(d);document.documentElement.classList.add('ptv');
+  let hecho=false;const fin=()=>{if(hecho)return;hecho=true;d.classList.add('sale');setTimeout(()=>{d.remove();document.documentElement.classList.remove('ptv')},reduce.matches?400:1000)};
+  requestAnimationFrame(()=>d.classList.add('ve'));
+  d.addEventListener('click',fin);setTimeout(fin,ms);
+ }}
 root.setProperty('--ft',`'${T.titulos}',serif`);root.setProperty('--fb',`'${T.cuerpo}',sans-serif`);root.setProperty('--wt',T.pesoTitulos||500);document.documentElement.classList.toggle('fina',T.escala==='fina');if(T.nombreTam)root.setProperty('--nm',T.nombreTam+'px');if(T.precioTam)root.setProperty('--pr',T.precioTam+'px');
 const fam=(n,w)=>`family=${n.replace(/ /g,'+')}:wght@${w}`;
 // El bloque de Marian usa siempre la identidad de Marian.
