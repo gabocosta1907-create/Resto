@@ -189,6 +189,51 @@ async function equipo(env,req,p,q){
     await bit(env,A,'carta.revertir',slug,{n:pb.prev});
     return J({ok:true,n:pb.prev});
   }
+  // Dar de baja cartas: anular (reversible) y eliminar definitivamente (solo borradores/anuladas). Solo el administrador.
+  if(req.method==='POST'&&p==='/api/equipo/anular'){
+    if(!A.admin)return SOLOADM;if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    const pb=await env.ESTADO.get('pub:'+slug,'json');if(!pb)return J({error:'esa carta no está publicada (si es una carta fija, no se puede anular desde acá)'},409);
+    const ct=await env.ESTADO.get('ct:'+slug);
+    await env.ESTADO.put('anu:'+slug,JSON.stringify({pub:pb,ct:ct||null,t:new Date().toISOString(),por:A.nombre||A.id}));
+    await env.ESTADO.delete('pub:'+slug);if(ct){await env.ESTADO.delete('ct:'+slug);await env.ESTADO.delete('tok:'+ct)}
+    await bit(env,A,'carta.anular',slug,{n:pb.n});
+    return J({ok:true});
+  }
+  if(req.method==='POST'&&p==='/api/equipo/restaurar'){
+    if(!A.admin)return SOLOADM;if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    const an=await env.ESTADO.get('anu:'+slug,'json');if(!an)return J({error:'esa carta no está anulada'},404);
+    if(await env.ESTADO.get('pub:'+slug))return J({error:'ya hay una carta publicada en esa dirección'},409);
+    await env.ESTADO.put('pub:'+slug,JSON.stringify(an.pub));
+    if(an.ct){await env.ESTADO.put('ct:'+slug,an.ct);await env.ESTADO.put('tok:'+an.ct,JSON.stringify({slug,rol:'comercio'}))}
+    await env.ESTADO.delete('anu:'+slug);await bit(env,A,'carta.restaurar',slug,{n:an.pub&&an.pub.n});
+    return J({ok:true});
+  }
+  if(req.method==='GET'&&p==='/api/equipo/descartables'){
+    if(!A.admin)return SOLOADM;
+    const out=[],vistos=new Set();
+    const nom=async(s,n)=>{try{const c=await env.ESTADO.get(`cv:${s}:${n}`,'json');return c&&c.resto&&c.resto.nombre||null}catch(e){return null}};
+    for(const k of (await env.ESTADO.list({prefix:'anu:'})).keys){const s=k.name.slice(4);const an=await env.ESTADO.get(k.name,'json');if(!an||!SLUG.test(s))continue;vistos.add(s);
+      out.push({slug:s,estado:'anulada',n:an.pub&&an.pub.n,nombre:await nom(s,an.pub&&an.pub.n),t:an.t||null})}
+    for(const k of (await env.ESTADO.list({prefix:'cn:'})).keys){const s=k.name.slice(3);if(vistos.has(s)||!SLUG.test(s))continue;
+      if(await env.ESTADO.get('pub:'+s)||await env.ESTADO.get('ct:'+s))continue;
+      const n=await env.ESTADO.get(k.name,'json');const ow=await own(s);
+      out.push({slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null})}
+    return J(out);
+  }
+  if(req.method==='POST'&&p==='/api/equipo/eliminar'){
+    if(!A.admin)return SOLOADM;if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(b.confirmar!==slug)return J({error:'falta la confirmación'},400);
+    if(await env.ESTADO.get('pub:'+slug))return J({error:'está publicada: primero anulala'},409);
+    if(await env.ESTADO.get('ct:'+slug))return J({error:'tiene herramienta entregada (carta fija): no se elimina desde acá'},409);
+    if(await env.ESTADO.get('pm:'+slug)||await env.ESTADO.get('pmq:'+slug))return J({error:'está vinculada al portal de Marian: desvinculala primero'},409);
+    if((await hojasDe(env)).some(h=>h.slug===slug))return J({error:'tiene hojas de etiquetas asignadas: liberalas primero'},409);
+    const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;let borr=0;
+    for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){await env.ESTADO.delete(k.name);borr++}
+    for(const k of (await env.ESTADO.list({prefix:'pv:'})).keys){const v=await env.ESTADO.get(k.name,'json');if(v&&v.slug===slug)await env.ESTADO.delete(k.name)}
+    for(const k of ['cn:','own:','anu:','gr:','agoff:'])await env.ESTADO.delete(k+slug);
+    await bit(env,A,'carta.eliminar',slug,{versiones:borr,n});
+    return J({ok:true,versiones:borr});
+  }
   if(req.method==='POST'&&p==='/api/equipo/agente'){
     if(!A.admin)return SOLOADM;
     if(!SLUG.test(slug))return J({error:'dirección inválida'},400);

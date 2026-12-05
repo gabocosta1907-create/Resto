@@ -98,7 +98,7 @@ $('#salir').onclick=async()=>{if(await pregunta('¿Salir de la administración? 
 
 // ───────── Estado y pestañas ─────────
 const S={tab:'ops',ops:[],com:[],hojas:[],filtroOp:'',filtro:'todos',nuevo:null,fEti:'libres',fEtiOp:'',cajaEti:null};
-async function cargar(){const [o,c,h]=await Promise.all([api('/api/equipo/operadores'),api('/api/equipo/cartas'),api('/api/equipo/hojas')]);S.ops=o;S.com=c;S.hojas=h}
+async function cargar(){const [o,c,h,d]=await Promise.all([api('/api/equipo/operadores'),api('/api/equipo/cartas'),api('/api/equipo/hojas'),api('/api/equipo/descartables').catch(()=>[])]);S.ops=o;S.com=c;S.hojas=h;S.desc=d}
 async function iniciar(){
  try{const y=await api('/api/yo');if(y.rol!=='equipo')throw new Error('x')}catch(e){return entrar(tok?'Esa clave ya no es válida. Ingresala de nuevo.':'')}
  $('#salir').hidden=false;$('#quien').textContent='Sesión: administrador';
@@ -189,11 +189,16 @@ function vistaCom(){
   <div class="sub">${c.pendiente?`<div class="av" style="margin-bottom:8px"><b>Solicitud de vínculo con Marian:</b> ${esc(c.pendiente)}</div><div class="row"><button class="btn" data-apr>Aprobar</button><button class="btn d" data-rec>Rechazar</button></div>`
    :c.marian?`<div style="margin-bottom:8px"><b>Vinculado con Marian:</b> ${esc(c.marianMail||'')}</div><button class="btn s" data-desv>Desvincular</button>`
    :`<div class="row"><input type="text" data-mail placeholder="Mail del comercio en el portal de Marian" style="flex:1;min-width:220px;width:auto" autocomplete="off"><button class="btn s" data-vinc>Vincular</button></div>`}</div>
-  <div class="acts"><button class="btn s" data-ag="${c.asistente?0:1}">${c.asistente?'Cortar asistente':'Habilitar asistente'}</button><button class="btn s" data-tok>Link nuevo de herramienta</button></div><div data-out></div></div>`).join(''):'<p class="mut">No hay comercios con ese filtro.</p>'}</div>`;
+  <div class="acts"><button class="btn s" data-ag="${c.asistente?0:1}">${c.asistente?'Cortar asistente':'Habilitar asistente'}</button><button class="btn s" data-tok>Link nuevo de herramienta</button>${c.fija?'':'<button class="btn d" data-anu>Anular carta</button>'}</div><div data-out></div></div>`).join(''):'<p class="mut">No hay comercios con ese filtro.</p>'}</div>
+ <div class="card"><h2>Sin publicar <span class="mut">· ${(S.desc||[]).length}</span></h2><p class="mut">Borradores que nunca se publicaron y cartas anuladas. Una carta anulada no se ve en el sitio y se puede restaurar. Eliminar borra todas sus versiones y no se puede deshacer.</p>${(S.desc||[]).length?(S.desc||[]).map(d=>`<div class="it" data-d="${esc(d.slug)}"><div class="top"><div><b>${esc(d.nombre||d.slug)}</b><br><span class="mut">/${esc(d.slug)}/ · ${d.estado==='anulada'?'anulada':'borrador sin publicar'}${d.n?' · versión '+d.n:''}${d.op?' · '+esc(d.op):''}</span></div><div class="acts">${d.estado==='anulada'?'<button class="btn s" data-res>Restaurar</button>':''}<button class="btn d" data-eli>Eliminar definitivamente</button></div></div></div>`).join(''):'<p class="mut">No hay cartas sin publicar.</p>'}</div>`;
  $('#fop').onchange=e=>{S.filtroOp=e.target.value;vistaCom()};
  $('#vista').onclick=async e=>{
   const fb=e.target.closest('button[data-f]');if(fb){S.filtro=fb.dataset.f;return vistaCom()}
+  const dd=e.target.closest('.it[data-d]');if(dd){const sl=dd.dataset.d,bt=e.target.closest('button');if(!bt)return;
+   if('res' in bt.dataset){if(!await pregunta('¿Restaurar /'+sl+'/ ? Vuelve a verse en el sitio con la versión que tenía publicada.'))return;if(await run(bt,()=>api('/api/equipo/restaurar',{slug:sl}),'Carta restaurada.'))await recargar();return}
+   if('eli' in bt.dataset){if(!await pregunta('¿Eliminar definitivamente /'+sl+'/ ? Se borran todas sus versiones y vistas previas. No se puede deshacer.'))return;if(!await pregunta('Última confirmación: eliminar /'+sl+'/ para siempre.'))return;if(await run(bt,()=>api('/api/equipo/eliminar',{slug:sl,confirmar:sl}),r=>'Eliminada ('+r.versiones+' versión/es).'))await recargar();return}return}
   const it=e.target.closest('.it[data-s]');if(!it)return;const slug=it.dataset.s,c=S.com.find(x=>x.slug===slug),b=e.target.closest('button');if(!b||!c)return;
+  if('anu' in b.dataset){if(!await pregunta('¿Anular /'+slug+'/ ? Deja de verse en el sitio y sale de la lista. Los datos quedan guardados y se puede restaurar desde «Sin publicar». El link de herramienta del comercio deja de funcionar mientras esté anulada.'))return;if(await run(b,()=>api('/api/equipo/anular',{slug}),'Carta anulada.'))await recargar();return}
   if('reas' in b.dataset){const v=it.querySelector('[data-op]').value;if((c.op?c.op.id:'')===v)return toast('Ya está asignado a ese operador.',true);
    const o=S.ops.find(x=>x.id===v);if(await run(b,()=>api('/api/equipo/reasignar',{slug,op:v||null}),'/'+slug+'/ quedó a nombre de '+(o?o.nombre:'administrador')+'.'))await recargar();return}
   if('apr' in b.dataset){if(!await pregunta('¿Aprobar el vínculo de /'+slug+'/ con '+c.pendiente+'? Si no existe en el portal de Marian, se da de alta como comercio activo.'))return;
