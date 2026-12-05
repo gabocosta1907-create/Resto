@@ -601,7 +601,7 @@ function leyendaDe(nombre,enLogo){
   for(var i=0;i<pn.length;i++){ac.push(pn[i]);if(normTxt(ac.join(' '))===l)return limpiaLey(pn.slice(i+1).join(' '))}
   return '';
 }
-function promptLogo(nombre){return 'Sos diseñador gráfico. Te paso una imagen que sube un operador para usar como LOGO de un comercio gastronómico. Puede ser el archivo del logo o una FOTO de una pantalla de celular, de un cartel, de una carta o de una vidriera. Tu trabajo es encontrar el logo en la imagen e ignorar todo lo demás: marcos del teléfono, barras y botones de la pantalla, manos, mesas, reflejos, mensajes y marcas de terceros.\nNombre del comercio que escribió el operador: «'+nombre+'».\nRespondé SOLO con JSON, sin texto antes ni después: {"hay_logo":true,"es_foto":true,"caja":{"x0":0.1,"y0":0.2,"x1":0.9,"y1":0.7},"texto_en_logo":"las palabras que el logo trae escritas, tal cual se leen","leyenda":"","observacion":"una frase corta"}.\n"caja" encierra TODO el logo completo (símbolo y letras) con un margen chico y nada más; son fracciones del ancho y del alto de la imagen, entre 0 y 1. "es_foto" es true si la imagen es una foto o una captura y no el archivo de un logo. "leyenda" es la parte del nombre del comercio que el logo NO trae escrita y que dice qué tipo de lugar es (por ejemplo «Cafetería y Librería» si el logo dice solo «UNA»); escribila como la escribió el operador, sin puntos ni signos sobrantes. Si el logo trae el nombre completo, devolvé "". Si el logo no trae ningún texto, la leyenda es el nombre completo. Si en la imagen no hay ningún logo, devolvé {"hay_logo":false,"observacion":"qué ves"}.'}
+function promptLogo(nombre){return 'Sos diseñador gráfico. Te paso una imagen que sube un operador para usar como LOGO de un comercio gastronómico. Puede ser el archivo del logo o una FOTO de una pantalla de celular, de un cartel, de una carta o de una vidriera. Tu trabajo es encontrar el logo en la imagen e ignorar todo lo demás: marcos del teléfono, barras y botones de la pantalla, manos, mesas, reflejos, mensajes y marcas de terceros.\nNombre del comercio que escribió el operador: «'+nombre+'».\nRespondé SOLO con JSON, sin texto antes ni después: {"hay_logo":true,"es_foto":true,"caja":{"x0":0.1,"y0":0.2,"x1":0.9,"y1":0.7},"forma":"circulo","texto_en_logo":"las palabras que el logo trae escritas, tal cual se leen","leyenda":"","observacion":"una frase corta"}.\n"caja" encierra TODO el logo completo (símbolo y letras) con un margen chico y nada más; son fracciones del ancho y del alto de la imagen, entre 0 y 1. "forma" es "circulo" si el logo es un emblema redondo (un disco o sello circular con fondo propio, como una foto de perfil redonda) y "otra" en cualquier otro caso. "es_foto" es true si la imagen es una foto o una captura y no el archivo de un logo. "leyenda" es la parte del nombre del comercio que el logo NO trae escrita y que dice qué tipo de lugar es (por ejemplo «Cafetería y Librería» si el logo dice solo «UNA»); escribila como la escribió el operador, sin puntos ni signos sobrantes. Si el logo trae el nombre completo, devolvé "". Si el logo no trae ningún texto, la leyenda es el nombre completo. Si en la imagen no hay ningún logo, devolvé {"hay_logo":false,"observacion":"qué ves"}.'}
 function blobMuestra(im){var W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,1400/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(W*k));c.height=Math.max(1,Math.round(H*k));var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);return new Promise(function(res){c.toBlob(res,'image/jpeg',0.9)})}
 function cajaOk(c){
   if(!c)return null;var v=[+c.x0,+c.y0,+c.x1,+c.y1];if(v.some(function(n){return !isFinite(n)}))return null;
@@ -660,12 +660,34 @@ function extraerLogo(im,B){
     if(oscuro){o[j]=a[j];o[j+1]=a[j+1];o[j+2]=a[j+2];o[j+3]=255}
     else{var A=kd[i]?al[i]:0,A1=Math.max(A,0.001);o[j]=Math.min(255,Math.max(0,(a[j]-fr[i]*(1-A))/A1));o[j+1]=Math.min(255,Math.max(0,(a[j+1]-fg[i]*(1-A))/A1));o[j+2]=Math.min(255,Math.max(0,(a[j+2]-fb[i]*(1-A))/A1));o[j+3]=Math.round(A*255)}}
   var pc=document.createElement('canvas');pc.width=w;pc.height=h;pc.getContext('2d').putImageData(out,0,0);
+  var caja={x0:sx0+x0/k,y0:sy0+y0/k,x1:sx0+(x1+1)/k,y1:sy0+(y1+1)/k};
   var pd=Math.max(4,Math.round(Math.max(x1-x0,y1-y0)*0.03));x0=Math.max(0,x0-pd);y0=Math.max(0,y0-pd);x1=Math.min(w-1,x1+pd);y1=Math.min(h-1,y1+pd);
   var tw=x1-x0+1,th=y1-y0+1,esc=Math.min(1,480/tw,168/th),f=1,url=null,ow,oh,cr=document.createElement('canvas');cr.width=tw;cr.height=th;cr.getContext('2d').drawImage(pc,x0,y0,tw,th,0,0,tw,th);
   for(var t=0;t<7;t++){ow=Math.max(1,Math.round(tw*esc*f));oh=Math.max(1,Math.round(th*esc*f));url=reducir(cr,ow,oh).toDataURL('image/png');if(url.length<=80000)break;f*=0.8;url=null}
   if(!url)throw new Error('El logo es demasiado complejo para guardarlo chico; probá con otro archivo');
   var hex='#'+bg0.map(function(v){return ('0'+Math.round(v).toString(16)).slice(-2)}).join('').toUpperCase();
-  return {url:url,w:ow,h:oh,srcW:Math.round(tw/k),srcH:Math.round(th/k),tinta:tinta/N,oscuro:oscuro,bg:oscuro?hex:null}}
+  return {url:url,w:ow,h:oh,srcW:Math.round(tw/k),srcH:Math.round(th/k),tinta:tinta/N,oscuro:oscuro,bg:oscuro?hex:null,caja:caja}}
+/* Si el logo es un emblema redondo, se recorta como disco (esquinas transparentes) usando el borde que ya midió extraerLogo */
+function ajustarDisco(im,cj){
+  var W=im.naturalWidth,H=im.naturalHeight,k=Math.min(1,420/Math.max(W,H)),w=Math.max(1,Math.round(W*k)),h=Math.max(1,Math.round(H*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+  var g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);var a=g.getImageData(0,0,w,h).data;
+  var cx0=(cj.x0+cj.x1)/2*k,cy0=(cj.y0+cj.y1)/2*k,r0=((cj.x1-cj.x0)+(cj.y1-cj.y0))/4*k;
+  function px(x,y){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=w||y>=h)return null;return (y*w+x)*4}
+  /* contraste medio entre un anillo justo adentro y otro justo afuera del círculo candidato: el borde real lo maximiza */
+  function puntaje(cx,cy,r){var s=0,n=0,t,q;
+    for(t=0;t<72;t++){var an=t*Math.PI/36,ca=Math.cos(an),sa=Math.sin(an),i1=px(cx+ca*(r-3),cy+sa*(r-3)),i2=px(cx+ca*(r-1.5),cy+sa*(r-1.5)),o1=px(cx+ca*(r+1.5),cy+sa*(r+1.5)),o2=px(cx+ca*(r+3),cy+sa*(r+3));
+      if(i1===null||i2===null||o1===null||o2===null)continue;var d=0;for(q=0;q<3;q++)d+=Math.abs(a[i1+q]+a[i2+q]-a[o1+q]-a[o2+q]);s+=d;n++}
+    return n<50?0:s/n}
+  var best={s:-1,x:cx0,y:cy0,r:r0},paso=Math.max(1,0.06*r0),rg=0.2,x,y,r,it;
+  for(it=0;it<3;it++){var b0={s:best.s,x:best.x,y:best.y,r:best.r};
+    for(x=b0.x-rg*r0;x<=b0.x+rg*r0+1e-6;x+=paso)for(y=b0.y-rg*r0;y<=b0.y+rg*r0+1e-6;y+=paso)for(r=b0.r*0.85;r<=b0.r*1.15+1e-6;r+=paso*0.5){var sc=puntaje(x,y,r);if(sc>best.s)best={s:sc,x:x,y:y,r:r}}
+    paso/=3;rg/=3}
+  return {x:best.x/k,y:best.y/k,r:best.r/k,s:best.s}}
+function logoRedondo(im,X,forma){
+  var cj=X&&X.caja;if(String(forma||'').toLowerCase()!=='circulo'||!cj)return null;
+  var bw=cj.x1-cj.x0,bh=cj.y1-cj.y0,sq=bw/bh;if(!(sq>=0.8&&sq<=1.25))return null;
+  try{var D=ajustarDisco(im,cj);if(!(D.s>30))return null;var r=D.r*0.985;
+    var L=logoInsignia(im,{x0:D.x-r,y0:D.y-r,x1:D.x+r,y1:D.y+r,circ:true,bg:null});return {url:L.url,alto:L.alto,bg:null}}catch(e){return null}}
 /* Criterio de calidad: si el resultado no sirve, se dice y no se publica algo que se ve mal */
 function calidadLogo(X){
   var mn=Math.min(X.srcW,X.srcH),ar=X.w/X.h;
@@ -686,7 +708,8 @@ async function logoPensado(f,im){
   if(!ley&&nombre&&!enLogo)ley=limpiaLey(nombre);
   if(!ley)ley=limpiaLey(leyendaDe(vis.leyenda,enLogo)||vis.leyenda||'');
   if(ley&&normTxt(ley)===normTxt(nombre)&&enLogo)ley='';
-  return {url:X.url,alto:altoLogo(X.w,X.h),bg:X.bg,enLogo:enLogo,leyenda:ley,foto:!!vis.es_foto,aviso:q.aviso||''}}
+  var RD=logoRedondo(im,X,vis.forma);
+  return {url:RD?RD.url:X.url,alto:RD?RD.alto:altoLogo(X.w,X.h),bg:RD?RD.bg:X.bg,enLogo:enLogo,leyenda:ley,foto:!!vis.es_foto,aviso:q.aviso||''}}
 
 $('lgFile').addEventListener('change',async function(){var f=this.files[0];if(!f)return;try{idMsg('Mirando la imagen para encontrar el logo…');var im=await cargarImg(f);var L=await logoPensado(f,im);S.logo=L.url;S.logoAlto=L.alto;S.logoBg=L.bg;S.lgTexto=L.enLogo||'';S.leyenda=L.leyenda||'';S.leyAuto=true;idGuardar();idRender();
   idMsg((L.foto?'Era una foto: ubiqué el logo y lo recorté. ':'Logo listo. ')+(L.enLogo?'El logo dice «'+L.enLogo+'»'+(S.leyenda?'; al lado va «'+S.leyenda+'», que viene del nombre del comercio.':'.'):(S.leyenda?'El logo no trae texto: al lado va el nombre «'+S.leyenda+'».':''))+' ('+Math.round(S.logo.length/1024)+' KB) Revisá la vista previa'+(L.aviso?'. '+L.aviso:'.'))}catch(e){S.logo=null;S.logoAlto=null;S.logoBg=null;S.leyenda='';S.lgTexto='';idGuardar();idRender();idMsg(e.message,true)}});
