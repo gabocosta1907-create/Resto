@@ -101,7 +101,7 @@ const S={tab:'ops',ops:[],com:[],hojas:[],filtroOp:'',filtro:'todos',nuevo:null,
 async function cargar(){const [o,c,h,d]=await Promise.all([api('/api/equipo/operadores'),api('/api/equipo/cartas'),api('/api/equipo/hojas'),api('/api/equipo/descartables').catch(()=>[])]);S.ops=o;S.com=c;S.hojas=h;S.desc=d;ajustarBajas()}
 // Las listas de Cloudflare KV tardan hasta un par de minutos en reflejar un alta o una baja: mientras tanto se muestra lo que acabás de hacer.
 function ajustarBajas(){const H=S.hecho=S.hecho||{},now=Date.now();for(const k in H)if(now-H[k].t>240000)delete H[k];
- S.com=S.com.filter(c=>!(H[c.slug]&&H[c.slug].acc==='anu'));
+ S.com=S.com.filter(c=>!(H[c.slug]&&(H[c.slug].acc==='anu'||H[c.slug].acc==='eli')));
  S.desc=(S.desc||[]).filter(d=>!(H[d.slug]&&(H[d.slug].acc==='eli'||H[d.slug].acc==='res')));
  for(const k in H)if(H[k].acc==='anu'&&!S.desc.some(d=>d.slug===k))S.desc.push({slug:k,estado:'anulada',nombre:H[k].nombre,n:H[k].n})}
 async function iniciar(){
