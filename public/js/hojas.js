@@ -27,7 +27,7 @@ const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
 // Texto de la marca en la cabecera (leyenda junto al logo, nombre sin logo): usa el color de cabecera si se lee sobre el fondo; si no (cartas oscuras), el acento o el texto.
 {const L=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return null;const c=[0,2,4].map(i=>{const v=parseInt(m[1].substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]},C=(a,b)=>{const x=L(a),y=L(b);return x==null||y==null?21:(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};root.setProperty('--ley',C(T.cabecera,T.fondo)>=3?T.cabecera:(C(T.acento,T.fondo)>=3?T.acento:T.texto))}
 // ── portada: textura + logo ~2 s y se desliza hacia arriba descubriendo la carta (prototipo: R.portada o ?portada=papel|piedra|cemento|lino) ──
-{const P=Object.assign({},R.portada&&typeof R.portada==='object'?R.portada:{}),q=qs.get('portada');if(q)P.textura=q;
+{const P=Object.assign({},R.portada&&typeof R.portada==='object'?R.portada:{}),q=qs.get('portada');if(q){P.textura=q;if(qs.get('ms'))P.ms=+qs.get('ms')}
  const TX={papel:{f:'.8',o:4,s:1.1,az:225,el:62},cemento:{f:'.055',o:4,s:2.2,az:225,el:58},piedra:{f:'.018 .03',o:5,s:5.5,az:235,el:50},lino:{f:'.9 .025',o:3,s:1.3,az:225,el:62}};
  const seen=(()=>{try{return sessionStorage.getItem('pt:'+base)}catch(e){return null}})();
  if(TX[P.textura]&&(q||!seen)){
