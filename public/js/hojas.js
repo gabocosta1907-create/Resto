@@ -24,6 +24,8 @@ try{const r=await fetch(base+'resto.json');if(!r.ok)throw 0;cfg=await r.json();
 if(!cfg||!cfg.secciones){app.innerHTML='<div class="carga"><p>No pudimos cargar la carta.</p><button class="btn-v" id="reintentar" style="width:auto;padding:0 28px">Reintentar</button></div>';$('#reintentar').onclick=()=>location.reload();return}
 const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
 [['bg',T.fondo],['tx',T.texto],['ac',T.acento],['cab',T.cabecera],['cabtx',T.cabeceraTexto],['pi',T.piedra||T.cabecera]].forEach(([k,v])=>root.setProperty('--'+k,v));
+// Texto de la marca en la cabecera (leyenda junto al logo, nombre sin logo): usa el color de cabecera si se lee sobre el fondo; si no (cartas oscuras), el acento o el texto.
+{const L=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return null;const c=[0,2,4].map(i=>{const v=parseInt(m[1].substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]},C=(a,b)=>{const x=L(a),y=L(b);return x==null||y==null?21:(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};root.setProperty('--ley',C(T.cabecera,T.fondo)>=3?T.cabecera:(C(T.acento,T.fondo)>=3?T.acento:T.texto))}
 root.setProperty('--ft',`'${T.titulos}',serif`);root.setProperty('--fb',`'${T.cuerpo}',sans-serif`);root.setProperty('--wt',T.pesoTitulos||500);document.documentElement.classList.toggle('fina',T.escala==='fina');if(T.nombreTam)root.setProperty('--nm',T.nombreTam+'px');if(T.precioTam)root.setProperty('--pr',T.precioTam+'px');
 const fam=(n,w)=>`family=${n.replace(/ /g,'+')}:wght@${w}`;
 // El bloque de Marian usa siempre la identidad de Marian.
