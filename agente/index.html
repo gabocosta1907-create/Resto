@@ -569,25 +569,49 @@ async function proponerPorLogo(){
     var smp=await getSample(),r=await smp(prompt,{images:[blob]}),j=parseJSON(r.text),L=(j.paletas||[]).map(normPal).filter(Boolean).slice(0,3);
   if(!L.length)throw new Error('El Agente no pudo proponer colores con esa imagen. Probá con otra.');
   return L}
+/* Colores: el modelo mira todo el material junto y decide las paletas (fondo, texto, acento, botones) y la tipografía; el código solo corrige contrastes */
+function promptDiseno(partes){return 'Sos diseñador gráfico de cartas digitales para restaurantes y cafés. Te paso una imagen que reúne, de izquierda a derecha, el material del comercio: '+partes.join('; ')+'. Si algo es una captura de pantalla, ignorá barras, menús, ventanas, mensajes y marcas de terceros (Linktree, WhatsApp, etc.). Mirá la identidad como la vería un diseñador: el color de fondo, el color de las letras, los colores de marca y los dorados o detalles, y el carácter de las letras. Proponé 2 o 3 paletas para su carta digital: la primera, la más fiel a la identidad tal como se ve; otra de tono contrario (si la identidad es oscura, una clara, y al revés) que use los mismos colores de marca. Respondé SOLO con JSON, sin texto antes ni después: {"paletas":[{"nombre":"2 o 3 palabras","fondo":"#RRGGBB","texto":"#RRGGBB","acento":"#RRGGBB","cabecera":"#RRGGBB","cabeceraTexto":"#RRGGBB"}],"tipografia":{"titulos":"nombre exacto de una fuente del catálogo","cuerpo":"nombre exacto de una fuente del catálogo apta para texto","peso":600,"porque":"una frase corta"}}. Reglas: "fondo" es el color de la página; "texto" debe leerse muy bien sobre el fondo (contraste de al menos 7 a 1); "acento" se usa en precios y detalles, debe verse sobre el fondo (contraste de al menos 3 a 1) y, si la marca tiene un color de detalle propio (un dorado, un crema, un naranja), usalo en vez de repetir el color del texto; "cabecera" es el color de los botones y "cabeceraTexto" debe leerse sobre él. Usá colores que estén en las imágenes o variaciones de luminosidad de ellos; no inventes tonos. En "tipografia" elegí para "titulos" la fuente del catálogo más parecida a las letras del material, y para "cuerpo" una fuente sobria y legible que combine; "peso" debe ser uno de los pesos de la fuente de títulos. Catálogo:\n'+catTexto()}
+function logoComoJpeg(){
+  return new Promise(function(res,rej){var ii=new Image();ii.onload=function(){var k=Math.min(3,640/Math.max(ii.naturalWidth,ii.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(ii.naturalWidth*k);cv.height=Math.round(ii.naturalHeight*k);var g=cv.getContext('2d');g.fillStyle=S.logoBg||'#fff';g.fillRect(0,0,cv.width,cv.height);g.imageSmoothingQuality='high';g.drawImage(ii,0,0,cv.width,cv.height);cv.toBlob(function(b){res(b)},'image/jpeg',0.9)};ii.onerror=function(){rej(new Error('No se pudo abrir el logo'))};ii.src=S.logo})}
+async function juntarImagenes(blobs){
+  if(blobs.length===1)return blobs[0];
+  var ims=await Promise.all(blobs.map(function(b){return new Promise(function(res,rej){var u=URL.createObjectURL(b),ii=new Image();ii.onload=function(){res(ii)};ii.onerror=function(){rej(new Error('No se pudo abrir una imagen'))};ii.src=u})}));
+  var H=720,ws=ims.map(function(i){return Math.round(i.naturalWidth*H/i.naturalHeight)}),tot=ws.reduce(function(a,b){return a+b},0)+12*(ims.length-1),k=Math.min(1,2400/tot);
+  var cv=document.createElement('canvas');cv.width=Math.round(tot*k);cv.height=Math.round(H*k);var g=cv.getContext('2d');g.fillStyle='#808080';g.fillRect(0,0,cv.width,cv.height);g.imageSmoothingQuality='high';
+  var x=0;ims.forEach(function(i,n){g.drawImage(i,x*k,0,ws[n]*k,H*k);x+=ws[n]+12});
+  return await new Promise(function(r){cv.toBlob(r,'image/jpeg',0.88)})}
+async function proponerPorModelo(mf,cf){
+  var bl=[],partes=[];
+  if(mf){bl.push(await prepararFoto(mf,'material'));partes.push('material gráfico propio (portada, cartelería o captura de su perfil)')}
+  if(S.logo){bl.push(await logoComoJpeg());partes.push('su logo')}
+  if(cf){bl.push(await prepararFoto(cf,'local'));partes.push('una foto del local')}
+  if(!bl.length)throw new Error('Sin imágenes');
+  var j=await pedirJSON(promptDiseno(partes),await juntarImagenes(bl));
+  var L=(j.paletas||[]).map(function(p){if(p&&hexOk(p.fondo)&&hexOk(p.acento)&&hexOk(p.texto)&&contr(p.acento,p.fondo)<3){p.acento=aContraste(p.acento.toUpperCase(),p.fondo.toUpperCase(),p.texto.toUpperCase(),3)}return normPal(p)}).filter(Boolean);
+  var vistos={};L=L.filter(function(p){var k=p.fondo+p.acento;if(vistos[k])return false;vistos[k]=1;return true}).slice(0,3);
+  if(!L.length)throw new Error('El modelo no devolvió paletas válidas');
+  return {L:L,tipo:tipoDe(j.tipografia)}}
 async function idProponer(){
   var mf=$('mgFile').files[0],cf=$('lcFile').files[0];
   if(!S.logo&&!cf&&!mf){idMsg('Subí el logo, el material gráfico del comercio o una foto del local.',true);return}
   var b=$('idProp');b.disabled=true;idMsg('Mirando las imágenes…');$('idOpc').innerHTML='';
   try{
-    var M=null,Lc=null,errs=[],T=[];
+    var M=null,Lc=null,errs=[],T=[],L=null;
+    try{var PM=await proponerPorModelo(mf,cf);L=PM.L;S.tipoProp=PM.tipo}catch(e){L=null;errs.push('lectura directa: '+(e.message||'falló'))}
+    if(!L){errs=errs.slice(0);
     if(mf)T.push(prepararFoto(mf,'material').then(function(bl){return pedirJSON(promptMaterial(),bl)}).then(function(j){M=j}).catch(function(e){errs.push('material: '+(e.message||'no se pudo leer'))}));
     if(cf)T.push(prepararFoto(cf,'local').then(function(bl){return pedirJSON(promptLocal(),bl)}).then(function(j){Lc=j}).catch(function(e){errs.push('foto del local: '+(e.message||'no se pudo leer'))}));
     await Promise.all(T);
-    var L;
     if(M||Lc){L=propPorRoles(M,Lc);S.tipoProp=tipoDe(M)}
     else if(!mf&&!cf){L=await proponerPorLogo();S.tipoProp=null}
-    else throw new Error('No pude leer las imágenes ('+errs.join('; ')+'). Probá con otra.');
+    else throw new Error('No pude leer las imágenes ('+errs.join('; ')+'). Probá con otra.')}
     if(!L.length)throw new Error('El Agente no pudo proponer colores con esas imágenes. Probá con otras.');
     window.__idL=L;
     $('idOpc').innerHTML=L.map(function(p,i){return '<button type="button" class="btn" data-ip="'+i+'" style="display:flex;align-items:center;gap:10px;text-align:left"><span style="display:flex;border-radius:6px;overflow:hidden;border:1px solid rgba(0,0,0,.25);flex:none">'+[p.fondo,p.texto,p.acento,p.cabecera].map(function(c){return '<i style="display:block;width:22px;height:30px;background:'+c+'"></i>'}).join('')+'</span><span>'+esc(p.nombre)+' · '+p.tono+(p.nota?'<br><small style="opacity:.75">'+esc(p.nota)+'</small>':'')+'</span></button>'}).join('');
-    idMsg('Elegí una; después podés ajustar cada color.'+(S.tipoProp?' La tipografía sugerida se aplica al elegir.':'')+(errs.length?' (No se pudo leer: '+errs.join('; ')+')':''))
-  }catch(e){idMsg(e.message||'No se pudo proponer colores',true)}
-  b.disabled=false}
+    S.pal=L[0];if(S.tipoProp)S.tipo=S.tipoProp;idAplicarTono();idGuardar();idRender();
+    idMsg('Apliqué «'+L[0].nombre+'» (la más fiel al material). Si preferís otra, elegila abajo; después podés ajustar cada color.'+(S.tipoProp?' La tipografía sugerida va con la paleta.':''));window.__idErr='';b.disabled=false;return true
+  }catch(e){window.__idErr=e.message||'No se pudo proponer colores';idMsg(window.__idErr,true)}
+  b.disabled=false;return false}
 function idAplicarTono(){if(S.pal&&S.pal.tono){S.tono=S.pal.tono;if($('tono'))$('tono').value=S.tono;saveDraft()}}
 /* ---------- logo: el Agente mira la imagen, ubica el logo, lo limpia y controla el resultado ---------- */
 function normTxt(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
@@ -737,10 +761,13 @@ function hojaPub(sl){var o=$('pubOut');var d=document.createElement('div');d.sty
 api('/api/equipo/hojas?resumen=1').then(function(r){var dl=document.createElement('datalist');dl.id='pubHojaDl';r.hojas.filter(function(x){return !x.slug}).forEach(function(x){var op=document.createElement('option');op.value=x.codigo;op.label='Hoja de 12 etiquetas';dl.appendChild(op)});d.appendChild(dl);var ih=$('pubHoja');if(ih)ih.setAttribute('list','pubHojaDl')}).catch(function(){});$('pubHojaGo').onclick=async function(){var c=($('pubHoja').value||'').trim(),m=$('pubHojaMsg');if(!c){m.innerHTML='<span style="color:#9B1C14">Escribí el código de la hoja.</span>';return}this.disabled=true;try{var r=await restoApi('/api/equipo/hojas/asociar',{slug:sl,codigo:c});m.innerHTML='<span style="color:#2F5D50">Listo: la hoja '+esc2(r.codigo)+' ('+(r.tipo==='mesas'?'mesas '+r.desde+' a '+(r.desde+23):'carta')+') apunta a /'+esc2(sl)+'/.</span>'}catch(e){m.innerHTML='<span style="color:#9B1C14">'+esc2(e.message)+'</span>'}this.disabled=false}}
 function qrHtml(url,tit){try{var q=window.qrcode(0,'M');q.addData(url);q.make();return '<div style="text-align:center;margin:10px 0">'+q.createImgTag(5,8)+'<div style="font-size:12px;opacity:.75">'+esc2(tit)+'</div></div>'}catch(e){return ''}}
 $('pubEst').innerHTML=Object.keys(PRE).map(function(k){return '<option>'+k+'</option>'}).join('');
-$('btnPub').addEventListener('click',function(){
+$('btnPub').addEventListener('click',async function(){
   pubBorr=null;$('pubOut').innerHTML='';$('pubKey').value=pkey();
+  var aviso='';
+  if(!S.pal&&(S.logo||$('mgFile').files[0]||$('lcFile').files[0])){$('pubInfo').textContent='Armando los colores del comercio con el material subido…';$('pubPrev').hidden=true;$('pubDlg').hidden=false;
+    var okc=await idProponer();if(!okc)aviso='<div style="color:#7A4B00;margin-top:6px">⚠ No pude armar los colores con el material subido ('+esc2(window.__idErr||'sin detalle')+'). La carta saldría con los colores estándar: probá «Proponer colores» o ajustalos a mano antes de crear la vista previa.</div>'}
   var nm=(S.local||'').trim()||'(sin nombre)',n=S.secs.reduce(function(a,s){return a+s.items.length},0),rv=parseInt($('nRev').textContent,10)||0;
-  $('pubInfo').innerHTML='<b>'+esc2(nm)+'</b> · '+S.secs.length+' categorías · '+n+' platos'+(rv?'<div style="color:#7A4B00;margin-top:4px">⚠ Quedan '+rv+' ítem(s) por revisar. Conviene revisarlos antes de publicar.</div>':'');
+  $('pubInfo').innerHTML='<b>'+esc2(nm)+'</b> · '+S.secs.length+' categorías · '+n+' platos'+(rv?'<div style="color:#7A4B00;margin-top:4px">⚠ Quedan '+rv+' ítem(s) por revisar. Conviene revisarlos antes de publicar.</div>':'')+aviso;
   $('pubSlug').value=(typeof slug==='function'?slug(S.local):'').slice(0,40);
   $('pubEst').innerHTML=Object.keys(PRE).concat(S.pal?['Colores del local']:[]).map(function(k){return '<option>'+k+'</option>'}).join('');$('pubEst').value=S.pal?'Colores del local':(S.tono==='oscuro'?'Oscuro petróleo':'Claro cálido');
   $('pubPrev').hidden=false;$('pubDlg').hidden=false});
