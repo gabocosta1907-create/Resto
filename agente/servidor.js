@@ -56,10 +56,10 @@ export default {
       const len = parseInt(req.headers.get('content-length')||'0',10);
       if (len > 6000000) return new Response(JSON.stringify({error:'foto demasiado pesada'}),{status:413,headers:J});
       let b; try { b = await req.json(); } catch { return new Response(JSON.stringify({error:'pedido inválido'}),{status:400,headers:J}); }
-      if (!b.image || !b.prompt || String(b.prompt).length > 6000) return new Response(JSON.stringify({error:'pedido incompleto'}),{status:400,headers:J});
+      if (!b.prompt || String(b.prompt).length > 12000) return new Response(JSON.stringify({error:'pedido incompleto'}),{status:400,headers:J});
       const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST',
         headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},
-        body: JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b.image}},{type:'text',text:String(b.prompt)}]}]})});
+        body: JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content:(b.image?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b.image}}]:[]).concat([{type:'text',text:String(b.prompt)}])}]})});
       const j = await r.json().catch(()=>({}));
       if (!r.ok) return new Response(JSON.stringify({error:(j.error&&j.error.message)||('la API respondió '+r.status)}),{status:502,headers:J});
       const text = (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
