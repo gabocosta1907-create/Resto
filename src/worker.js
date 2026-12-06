@@ -61,6 +61,7 @@ function limpiar(p,slug){
   for(const k of['fondo','texto','acento','cabecera','cabeceraTexto','piedra'])if(COLOR.test(String(T[k]||'')))tm[k]=T[k];else if(k!=='piedra')er.push('Falta el color «'+k+'» del estilo.');
   tm.titulos=esFuente(T.titulos)?T.titulos:'Newsreader';tm.cuerpo=esFuente(T.cuerpo)&&T.cuerpo!=='DM Serif Display'?T.cuerpo:'DM Sans';{const pw=Number(T.pesoTitulos)||400;tm.pesoTitulos=FUENTES[tm.titulos].reduce((x,y)=>Math.abs(y-pw)<Math.abs(x-pw)?y:x)}
   if(!tm.piedra)tm.piedra=tm.acento;o.resto.tema=tm;
+  if(o.resto.logo&&R.portada&&['piedra','papel','cemento','lino'].includes(R.portada.textura))o.resto.portada={textura:R.portada.textura,ms:Math.min(4000,Math.max(800,Number(R.portada.ms)||2000))};
   const ids=new Set();let ni=0;o.secciones=[];
   if(p.secciones.length<1||p.secciones.length>40)er.push('La carta debe tener entre 1 y 40 secciones.');
   for(const s of p.secciones.slice(0,40)){
