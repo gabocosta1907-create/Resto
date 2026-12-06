@@ -638,7 +638,7 @@ function cajaOk(c){
   if(!c)return null;var v=[+c.x0,+c.y0,+c.x1,+c.y1];if(v.some(function(n){return !isFinite(n)}))return null;
   if(Math.max.apply(null,v)>1.5)v=v.map(function(n){return n/100});
   v=v.map(function(n){return Math.min(1,Math.max(0,n))});
-  if(v[2]-v[0]<0.02||v[3]-v[1]<0.02||(v[2]-v[0])*(v[3]-v[1])<0.01)return null;
+  if(v[2]-v[0]<0.02||v[3]-v[1]<0.02||(v[2]-v[0])*(v[3]-v[1])<0.0003)return null;
   return {x0:v[0],y0:v[1],x1:v[2],y1:v[3]}}
 /* Mide en los píxeles si el logo es de una sola tinta sobre un fondo (no depende de lo que diga el modelo: ese dato cambia de una corrida a otra) */
 function medirMono(im,B){
@@ -784,7 +784,7 @@ function logoRedondo(im,X,forma){
 /* Criterio de calidad: si el resultado no sirve, se dice y no se publica algo que se ve mal */
 function calidadLogo(X){
   var mn=Math.min(X.srcW,X.srcH),ar=X.w/X.h;
-  if(mn<70)return {mal:'El logo ocupa solo '+X.srcW+'×'+X.srcH+' px en la imagen y quedaría borroso. Subí el archivo del logo o una imagen donde se vea más grande.'};
+  if(mn<24)return {mal:'El logo ocupa solo '+X.srcW+'×'+X.srcH+' px en la imagen y quedaría borroso. Subí el archivo del logo o una imagen donde se vea más grande.'};
   if(ar<0.2||ar>8)return {mal:'Lo que recorté tiene una forma rara ('+X.w+'×'+X.h+'): no estoy seguro de haber encontrado el logo completo. Probá con otra imagen.'};
   if(!X.oscuro&&X.tinta<0.01)return {mal:'En la zona del logo casi no hay trazo: no logré separar el logo del fondo. Probá con otra imagen.'};
   if(mn<140)return {aviso:'El logo se ve algo chico en la imagen original ('+X.srcW+'×'+X.srcH+' px); si tenés el archivo, mejor usarlo.'};
@@ -796,15 +796,33 @@ async function logoPensado(f,im){
     throw new Error('No pude mirar la imagen para encontrar el logo ('+((err&&err.message)||'sin respuesta')+'). Subí el archivo del logo o una imagen ya recortada.')}
   if(vis.hay_logo===false)throw new Error('No encontré un logo en esa imagen'+(vis.observacion?' ('+String(vis.observacion).slice(0,140)+')':'')+'. Probá con otra o con el archivo del logo.');
   var B=cajaOk(vis.caja);if(!B)throw new Error('No pude ubicar el logo con precisión en la imagen. Probá con una más recortada.');
+  var R=await construirLogo(im,vis,B,nombre);
+  try{var rv=await revisarRecorte(R,vis);
+    if(rv&&rv.ok===false&&rv.B2){var R2=await construirLogo(im,vis,rv.B2,nombre);R2.aviso=((R2.aviso||'')+' Corregí el recorte tras mirarlo: '+(rv.problema||'')).trim();R=R2}
+    else if(rv&&rv.ok===false){R.aviso=((R.aviso||'')+' Ojo: '+(rv.problema||'el recorte puede no estar completo')).trim()}}catch(e){}
+  return R}
+/* El modelo mira el recorte ya hecho y dice si el logo quedó completo y limpio; si no, indica cuánto correr cada borde (una sola vez) */
+async function revisarRecorte(R,vis){
+  var ii=await new Promise(function(res,rej){var t=new Image();t.onload=function(){res(t)};t.onerror=rej;t.src=R.url}),c=document.createElement('canvas'),k=Math.min(1,900/Math.max(ii.naturalWidth,ii.naturalHeight));c.width=Math.round(ii.naturalWidth*k);c.height=Math.round(ii.naturalHeight*k);
+  var g=c.getContext('2d'),dark=R.emb?embLum(R.embCol)>0.5:false;g.fillStyle=R.emb?(dark?'#303030':'#e8e8e8'):'#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(ii,0,0,c.width,c.height);
+  var bl=await new Promise(function(r){c.toBlob(r,'image/jpeg',0.9)});
+  var pr='Sos diseñador gráfico. Esta imagen es el RECORTE que un programa hizo de un logo ("'+String(vis.texto_en_logo||'').slice(0,80)+'"). Decidí si sirve: ¿el logo está COMPLETO (nada cortado en los bordes, ni símbolos ni letras), y no trae restos ajenos (marcos, fondo, otros textos, manchas)? Respondé SOLO JSON: {"ok":true,"problema":"","mover":{"izq":0,"der":0,"arr":0,"abj":0}}. En "mover" va, para cada borde, cuánto correrlo como fracción del tamaño del recorte: positivo = ampliar hacia afuera (falta contenido), negativo = achicar hacia adentro (sobra); entre -0.3 y 0.3. Si ok es true, todo en 0.';
+  var rv=await pedirJSON(pr,bl);if(!rv||typeof rv.ok!=='boolean')return null;
+  if(rv.ok)return {ok:true};var m=rv.mover||{},B=R.__B;if(!B)return {ok:false,problema:String(rv.problema||'').slice(0,160)};
+  var cl=function(n){n=+n;return isFinite(n)?Math.max(-0.3,Math.min(0.3,n)):0},w=B.x1-B.x0,h=B.y1-B.y0,
+    B2={x0:Math.max(0,B.x0-cl(m.izq)*w),x1:Math.min(1,B.x1+cl(m.der)*w),y0:Math.max(0,B.y0-cl(m.arr)*h),y1:Math.min(1,B.y1+cl(m.abj)*h)};
+  if(!cajaOk(B2)||(Math.abs(B2.x0-B.x0)+Math.abs(B2.x1-B.x1)+Math.abs(B2.y0-B.y0)+Math.abs(B2.y1-B.y1))<0.01)return {ok:false,problema:String(rv.problema||'').slice(0,160)};
+  return {ok:false,problema:String(rv.problema||'').slice(0,160),B2:B2}}
+async function construirLogo(im,vis,B,nombre){
   var EM=null;
   var MP=null;try{MP=medirMono(im,B)}catch(e){}
   if((vis.monocromo===true||MP)&&String(vis.forma||'').toLowerCase()!=='circulo'){try{EM=extraerEmblema(im,B,MP?MP.clara:(typeof vis.tinta_clara==='boolean'?vis.tinta_clara:undefined));var qe=calidadLogo({srcW:EM.srcW,srcH:EM.srcH,w:EM.w,h:EM.h,tinta:EM.tinta,oscuro:false});if(qe.mal)EM=null;else EM.aviso=qe.aviso||''}catch(e){EM=null}}
   if(EM){var enE=String(vis.texto_en_logo||'').slice(0,80),leyE=decidirLeyenda(nombre,vis,enE),colE=(S.pal&&hexOk(S.pal.cabeceraTexto))?S.pal.cabeceraTexto.toUpperCase():EM.tintaHex;
-    return {url:await emblemaPintar(EM.url,colE),alto:altoLogo(EM.w,EM.h),bg:null,enLogo:enE,leyenda:leyE,foto:!!vis.es_foto,aviso:EM.aviso,emb:EM.url,embCol:colE}}
+    return {__B:B,url:await emblemaPintar(EM.url,colE),alto:altoLogo(EM.w,EM.h),bg:null,enLogo:enE,leyenda:leyE,foto:!!vis.es_foto,aviso:EM.aviso,emb:EM.url,embCol:colE}}
   var X=extraerLogo(im,B),q=calidadLogo(X);if(q.mal)throw new Error(q.mal);
   var enLogo=String(vis.texto_en_logo||'').slice(0,80),ley=decidirLeyenda(nombre,vis,enLogo);
   var RD=logoRedondo(im,X,vis.forma);
-  return {url:RD?RD.url:X.url,alto:RD?RD.alto:altoLogo(X.w,X.h),bg:RD?RD.bg:X.bg,enLogo:enLogo,leyenda:ley,foto:!!vis.es_foto,aviso:q.aviso||''}}
+  return {__B:B,url:RD?RD.url:X.url,alto:RD?RD.alto:altoLogo(X.w,X.h),bg:RD?RD.bg:X.bg,enLogo:enLogo,leyenda:ley,foto:!!vis.es_foto,aviso:q.aviso||''}}
 
 $('lgFile').addEventListener('change',async function(){var f=this.files[0];if(!f)return;try{idMsg('Mirando la imagen para encontrar el logo…');var im=await cargarImg(f);var L=await logoPensado(f,im);S.logo=L.url;S.logoAlto=L.alto;S.logoBg=L.bg;S.emb=L.emb||null;S.embCol=L.embCol||null;S.lgTexto=L.enLogo||'';S.leyenda=L.leyenda||'';S.leyAuto=true;idGuardar();idRender();
   idMsg((L.emb?'Separé el emblema del fondo: queda con fondo transparente y se pinta del color de la cabecera. ':L.foto?'Era una foto: ubiqué el logo y lo recorté. ':'Logo listo. ')+(L.enLogo?'El logo dice «'+L.enLogo+'»'+(S.leyenda?'; al lado va «'+S.leyenda+'», lo que a tamaño de cabecera no se alcanza a leer del logo.':'.'):(S.leyenda?'El logo no trae texto: al lado va el nombre «'+S.leyenda+'».':''))+' ('+Math.round(S.logo.length/1024)+' KB) Revisá la vista previa'+(L.aviso?'. '+L.aviso:'.'))}catch(e){S.logo=null;S.logoAlto=null;S.logoBg=null;S.leyenda='';S.lgTexto='';idGuardar();idRender();idMsg(e.message,true)}});
