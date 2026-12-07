@@ -90,6 +90,21 @@ function limpiar(p,slug){
   return{o,er,av,ni};
 }
 
+// Lo que NO es gráfica: textos, datos del local y platos. Reeditar la gráfica nunca puede cambiar esto.
+function contenidoDe(o){const R=(o&&o.resto)||{};const r={};for(const k of['nombre','subtitulo','bajada','direccion','horario','whatsapp','mapa','resena'])if(R[k]!==undefined)r[k]=R[k];
+  return JSON.stringify({r,s:((o&&o.secciones)||[]).map(x=>({id:x.id,titulo:x.titulo,corto:x.corto,sub:x.sub,items:x.items}))})}
+function difContenido(a,b){const A=JSON.parse(contenidoDe(a)),B=JSON.parse(contenidoDe(b)),d=[];
+  for(const k of new Set([...Object.keys(A.r),...Object.keys(B.r)]))if(JSON.stringify(A.r[k])!==JSON.stringify(B.r[k]))d.push('datos del local: '+k);
+  const ma=new Map(A.s.map(x=>[x.id,x])),mb=new Map(B.s.map(x=>[x.id,x]));
+  for(const [id,x] of ma){const y=mb.get(id);if(!y){d.push('falta la categoría «'+x.titulo+'»');continue}
+    if(x.titulo!==y.titulo||x.corto!==y.corto||x.sub!==y.sub)d.push('cambió la categoría «'+x.titulo+'»');
+    const ia=new Map(x.items.map(i=>[i.id,i])),ib=new Map(y.items.map(i=>[i.id,i]));
+    for(const [iid,i] of ia){const j=ib.get(iid);if(!j)d.push('falta el plato «'+i.nombre+'»');else if(JSON.stringify(i)!==JSON.stringify(j))d.push('cambió el plato «'+i.nombre+'»')}
+    for(const [iid,j] of ib)if(!ia.has(iid))d.push('sobra el plato «'+j.nombre+'»')}
+  for(const [id,y] of mb)if(!ma.has(id))d.push('sobra la categoría «'+y.titulo+'»');
+  if(JSON.stringify(A.s.map(x=>x.id))!==JSON.stringify(B.s.map(x=>x.id)))d.push('cambió el orden de las categorías');
+  return d}
+
 async function plantilla(env,req,carta){
   const r=await env.ASSETS.fetch(new URL('/plantilla/index.html',req.url));let h=await r.text();
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -190,11 +205,37 @@ async function equipo(env,req,p,q){
     const tok=aleatorio(16);await env.ESTADO.put('pv:'+tok,JSON.stringify({slug,n}),{expirationTtl:604800});
     return J({ok:true,n,vista:`/p/${tok}/`,avisos:L.av,platos:L.ni,secciones:L.o.secciones.length});
   }
+  // Reeditar SOLO la gráfica de una carta publicada: el servidor parte de la versión vigente y reemplaza únicamente los campos gráficos
+  // (tema, logo, leyenda, portada y, si cambia el tono, las fotos de cabecera). El contenido no viaja desde el navegador: no puede cambiar.
+  if(req.method==='POST'&&p==='/api/equipo/regrafica'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    const pb=await env.ESTADO.get('pub:'+slug,'json');if(!pb)return J({error:'esa carta no está publicada'},409);
+    const base=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');if(!base)return J({error:'no encuentro la versión publicada'},404);
+    const g=b.grafica&&typeof b.grafica==='object'?b.grafica:{},G=g.resto&&typeof g.resto==='object'?g.resto:{};
+    const q=JSON.parse(JSON.stringify(base));q.resto=q.resto||{};
+    for(const k of['tema','logo','logoAlto','leyenda','portada'])delete q.resto[k];
+    q.resto.tema=G.tema;for(const k of['logo','logoAlto','leyenda','portada'])if(G[k]!==undefined)q.resto[k]=G[k];
+    if(g.heros&&typeof g.heros==='object')for(const sc of q.secciones||[])if(Object.prototype.hasOwnProperty.call(g.heros,sc.id)){const f=g.heros[sc.id];if(f&&typeof f==='object'&&f.src)sc.foto=f;else delete sc.foto}
+    const L=limpiar(q,slug);if(L.er.length)return J({error:'La gráfica tiene errores',errores:L.er},422);
+    const LB=limpiar(base,slug);
+    if(LB.o){const d=difContenido(LB.o,L.o);if(d.length)return J({error:'La reedición cambiaría el contenido de la carta y no se permite.',diferencias:d.slice(0,10)},422)}
+    L.o._graf={base:pb.n};
+    const n=((await env.ESTADO.get('cn:'+slug,'json'))||0)+1;
+    await env.ESTADO.put('cn:'+slug,JSON.stringify(n));await env.ESTADO.put(`cv:${slug}:${n}`,JSON.stringify(L.o));
+    await bit(env,A,'carta.regrafica',slug,{n,base:pb.n});
+    const tok=aleatorio(16);await env.ESTADO.put('pv:'+tok,JSON.stringify({slug,n}),{expirationTtl:604800});
+    return J({ok:true,n,vista:`/p/${tok}/`,avisos:L.av,platos:L.ni,secciones:L.o.secciones.length});
+  }
   if(req.method==='POST'&&p==='/api/equipo/publicar'){
     const n=Number(b.n);if(!SLUG.test(slug)||!Number.isInteger(n))return J({error:'faltan datos'},400);
     if(!(await puede(slug)))return NOES;
     const c=await env.ESTADO.get(`cv:${slug}:${n}`,'json');if(!c)return J({error:'ese borrador no existe'},404);
     const pb=await env.ESTADO.get('pub:'+slug,'json');
+    if(c._graf){// versión creada por «Reeditar gráfica»: solo vale si sigue siendo la misma carta de la que partió y el contenido es idéntico
+      if(!pb||pb.n!==c._graf.base)return J({error:'Mientras tanto se publicó otra versión de esta carta. Rehacé la reedición de la gráfica para no pisar esos cambios.'},409);
+      const bs=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');const d=bs?difContenido(bs,c):['no encuentro la versión vigente'];
+      if(d.length)return J({error:'Esta gráfica no coincide con el contenido vigente y no se publica.',diferencias:d.slice(0,10)},409)}
     await env.ESTADO.put('pub:'+slug,JSON.stringify({n,prev:pb?pb.n:null,t:new Date().toISOString()}));
     await bit(env,A,'carta.publicar',slug,{n});
     const nuevo=!(await env.ESTADO.get('ct:'+slug));

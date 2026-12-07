@@ -58,6 +58,9 @@ h1{margin:0;font-size:19px}
  .row{grid-template-columns:1fr 1fr}
  .row>:nth-child(1),.row>:nth-child(2){grid-column:1/-1}
 }
+.rg .wrap,.rg #btnNew,.rg #btnUndo,.rg #btnPub,.rg details.resp{display:none!important}
+body:not(.rg) #rgBar{display:none}
+.rg #pubDlg .card>div[style*="border-top"]{display:none}
 .dlg{position:fixed;inset:0;background:rgba(38,35,31,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .dlg[hidden]{display:none}
 .dlg .card{background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px 22px 18px;box-shadow:0 12px 40px rgba(0,0,0,.25)}
@@ -89,6 +92,11 @@ h1{margin:0;font-size:19px}
   <details class="resp"><summary>Respaldo</summary><div class="menu"><div class="nota">Solo si hace falta guardar o pasar el borrador por fuera.</div><button class="btn" id="btnCopy" disabled>Copiar JSON</button><button class="btn" id="btnDown" disabled>Descargar archivo (JSON)</button></div></details>
 </div>
 
+<div id="rgBar" hidden style="max-width:720px;margin:28px auto;padding:0 16px">
+  <h2 id="rgT" style="margin:0 0 8px;font-size:22px"></h2>
+  <p style="margin:0 0 14px;line-height:1.5">Acá solo se cambia el aspecto de la carta: logo, colores, tipografía y portada. Los platos, precios y categorías no se tocan: el servidor lo verifica antes de crear la vista previa y otra vez al publicar. La dirección, los QR de las mesas y el link del comercio quedan igual.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn pri" id="rgAbrir" type="button">Abrir el editor de gráfica</button><button class="btn" id="rgSalir" type="button">Salir de la reedición</button></div>
+</div>
 <div class="wrap">
   <section class="left" aria-label="Fotos de la carta">
     <div>
@@ -867,7 +875,7 @@ function pubPaquete(){if(!S.pal)S.tono=String($('pubEst').value).indexOf('Oscuro
 async function restoApi(path,body){var r=window.__PROXY?await fetch('/api/resto'+path,{method:'POST',headers:{'x-acceso':tok(),'content-type':'application/json'},body:JSON.stringify(body)}):await fetch(RESTO+path,{method:'POST',headers:{authorization:'Bearer '+pkey(),'content-type':'application/json'},body:JSON.stringify(body)});
   var j={};try{j=await r.json()}catch(x){}
   if((r.status===401||r.status===403)&&!(r.status===403&&j.error)){throw new Error(window.__PROXY?'La clave de acceso del Agente no es válida.':'La clave de publicación no es válida. Pedísela a Gabo.')}
-  if(!r.ok){var e=new Error(j.error||('error '+r.status));e.det=j.errores;throw e}return j}
+  if(!r.ok){var e=new Error(j.error||('error '+r.status));e.det=j.errores||j.diferencias;throw e}return j}
 function pubErr(e){return '<div style="color:#9B1C14"><b>'+esc2(e.message)+'</b>'+(e.det?'<ul>'+e.det.slice(0,12).map(function(x){return '<li>'+esc2(x)+'</li>'}).join('')+'</ul>':'')+'</div>'}
 function cargarQR(){return new Promise(function(res){if(window.qrcode)return res(true);var s=document.createElement('script');s.src=RESTO+'/equipo/qr.js';s.onload=function(){res(!!window.qrcode)};s.onerror=function(){res(false)};document.head.appendChild(s)})}
 function grattoPub(sl){var o=$('pubOut');var d=document.createElement('div');d.style.cssText='background:#F3F1EA;border-radius:10px;padding:10px 12px;margin-top:8px';d.innerHTML='<b>¿Pedidos por mesa (Gratto)?</b> Activalo si el comercio lo pide: el supervisor lo configura desde el mismo QR de la herramienta.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn" id="pubGrattoGo" type="button">Activar pedidos por mesa</button></div><div id="pubGrattoMsg" style="margin-top:6px;font-size:14px"></div>';o.appendChild(d);$('pubGrattoGo').onclick=async function(){var b=$('pubGrattoGo');b.disabled=true;try{await restoApi('/api/equipo/gratto',{slug:sl,on:true});$('pubGrattoMsg').innerHTML='<span style="color:#2F5D50">Activado. El supervisor entra a Gratto con el mismo QR.</span>'}catch(x){b.disabled=false;$('pubGrattoMsg').innerHTML='<span style="color:#9B1C14">'+esc2(x.message)+'</span>'}}}
@@ -891,19 +899,29 @@ $('pubPrev').addEventListener('click',async function(){
   var b=$('pubPrev'),sl=$('pubSlug').value.trim();if(!sl){$('pubOut').innerHTML=pubErr(new Error('Falta la dirección.'));return}
   if(!pkey()&&!window.__PROXY){$('pubOut').innerHTML=pubErr(new Error('Falta la clave de publicación.'));return}
   b.disabled=true;$('pubOut').textContent='Creando la vista previa…';
-  try{await elegirHeros();pubBorr=await restoApi('/api/equipo/borrador',{slug:sl,paquete:pubPaquete()});
+  try{if(S.reedit){var P0=pubPaquete(),R0=P0.resto||{},gr={resto:{tema:R0.tema,logo:R0.logo,logoAlto:R0.logoAlto,leyenda:R0.leyenda,portada:R0.portada}};
+      if(S.pal&&S.reedit.fondo&&hexOk(S.reedit.fondo)&&(lumDe(S.reedit.fondo)>0.4)!==(lumDe(S.pal.fondo)>0.4)){await elegirHeros();P0=pubPaquete();gr.heros={};P0.secciones.forEach(function(x){gr.heros[x.id]=x.foto||null})}
+      pubBorr=await restoApi('/api/equipo/regrafica',{slug:sl,grafica:gr})}
+    else{await elegirHeros();pubBorr=await restoApi('/api/equipo/borrador',{slug:sl,paquete:pubPaquete()})}
     $('pubOut').innerHTML='<p style="color:#2F5D50;margin:0 0 6px"><b>Vista previa lista</b> · '+pubBorr.secciones+' categorías, '+pubBorr.platos+' platos.</p>'+((pubBorr.avisos||[]).length?'<div style="color:#7A4B00"><ul>'+pubBorr.avisos.map(function(a){return '<li>'+esc2(a)+'</li>'}).join('')+'</ul></div>':'')+'<p style="margin:6px 0"><a href="'+RESTO+esc2(pubBorr.vista)+'" target="_blank" rel="noopener">Abrir la vista previa ↗</a> <span style="opacity:.7">(link privado, dura 7 días; mostrala en el celular del comercio)</span></p><button class="btn pri" id="pubGo" style="margin-top:6px">Publicar</button>';
     $('pubGo').addEventListener('click',async function(){
-      var ok=await dialogo('Publicar la carta','Va a quedar visible en resto.marianacaci.com/'+sl+'/ para cualquiera.','Sí, publicar');if(!ok)return;
+      var ok=await dialogo(S.reedit?'Publicar la gráfica nueva':'Publicar la carta',S.reedit?'Reemplaza el diseño de resto.marianacaci.com/'+sl+'/. Los platos, los precios y los accesos (QR de las mesas y link del comercio) no cambian.':'Va a quedar visible en resto.marianacaci.com/'+sl+'/ para cualquiera.',S.reedit?'Sí, publicar la gráfica':'Sí, publicar');if(!ok)return;
       $('pubGo').disabled=true;
       try{var r=await restoApi('/api/equipo/publicar',{slug:sl,n:pubBorr.n});var url=RESTO+r.url,her=r.herramienta?RESTO+r.herramienta:null;
         await cargarQR();$('pubPrev').hidden=true;
+        if(S.reedit){$('pubOut').innerHTML='<p style="color:#2F5D50;margin:0 0 6px"><b>Gráfica publicada.</b></p><p style="margin:0 0 4px">Carta: <a href="'+esc2(url)+'" target="_blank" rel="noopener">'+esc2(url)+'</a></p><p style="opacity:.8">La dirección, los QR de las mesas y el link del comercio siguen funcionando igual. Si algo no te gusta, el administrador puede volver a la versión anterior desde Equipo.</p>';return}
         $('pubOut').innerHTML='<p style="color:#2F5D50;margin:0 0 6px"><b>Publicada.</b></p><p style="margin:0 0 4px">Carta: <a href="'+esc2(url)+'" target="_blank" rel="noopener">'+esc2(url)+'</a></p>'+qrHtml(url,'Carta (para las mesas)')+(her?'<div style="background:#FFF7E0;border:1px solid #E7CF86;border-radius:10px;padding:10px 12px;margin-top:8px"><b>Herramienta del comercio</b> — este link se muestra una sola vez. Entregáselo al responsable del local y no lo publiques.<input class="field" readonly value="'+esc2(her)+'" onclick="this.select()" style="margin-top:8px"></div>'+qrHtml(her,'Herramienta (privado)'):'<p style="opacity:.75">Esta carta ya tenía link de herramienta. Si hace falta uno nuevo, usá Equipo.</p>');hojaPub(sl);grattoPub(sl);
       }catch(e){$('pubOut').insertAdjacentHTML('beforeend',pubErr(e));$('pubGo').disabled=false}});
   }catch(e){$('pubOut').innerHTML=pubErr(e)}b.disabled=false});
 
 renderFotos();if(loadDraft())render();
-try{var _re=JSON.parse(localStorage.getItem('agente-reedit')||'null');if(_re&&_re.slug&&S.secs.length){S.reedit=_re;status('Reeditando la gráfica de /'+_re.slug+'/ (versión '+_re.n+'). Los platos y precios se mantienen; cambiá el logo, el material, los colores o la portada y tocá «Publicar la carta» para crear la vista previa. No se publica nada hasta que confirmes.','ok')}}catch(e){}
+try{var _re=JSON.parse(localStorage.getItem('agente-reedit')||'null');if(_re&&_re.slug&&S.secs.length){S.reedit=_re;document.body.classList.add('rg');document.title='Reeditar gráfica';
+  var _h=document.querySelector('.top h1');if(_h)_h.textContent='Reeditar la gráfica';var _e=document.querySelector('.top .eyebrow');if(_e)_e.textContent='AGENTE DE CARTAS · SOLO ESTILO';
+  $('rgT').textContent='Gráfica de «'+(_re.nombre||S.local||_re.slug)+'» · /'+_re.slug+'/';$('rgBar').hidden=false;
+  var _d=document.querySelector('#pubDlg h2');if(_d)_d.textContent='Reeditar la gráfica';
+  var _ab=function(){var b=$('btnPub');b.disabled=false;b.click()};$('rgAbrir').addEventListener('click',_ab);
+  $('rgSalir').addEventListener('click',function(){['agente-reedit','agente-cartas-draft','agente-id'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});location.reload()});
+  $('idBox').open=true;setTimeout(_ab,60)}}catch(e){}
 })();
 </script>
 <script>(function(){var d=document.querySelector('details.resp');if(!d)return;var mn=d.querySelector('.menu');function pos(){var r=d.querySelector('summary').getBoundingClientRect();mn.style.top=(r.bottom+10)+'px'}d.addEventListener('toggle',function(){if(d.open)pos()});window.addEventListener('resize',function(){if(d.open)pos()})})();</script><style>.clv h3{font-size:14px;margin:16px 0 6px}.clv .nota{font-size:13px;opacity:.8;margin:0 0 6px}.clv .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}</style>
@@ -1059,7 +1077,7 @@ async function run(t,fn,ok){t.disabled=true;try{var j=await fn();msg(ok?E(ok):''
 btn.onclick=function(){d.hidden=false;$('comNew').innerHTML='';lista()};
 $('comCerrar').onclick=function(){d.hidden=true};
 $('comLst').onclick=async function(e){var t=e.target.closest('[data-a]');if(!t)return;var a=t.dataset.a,sl=t.dataset.s;
- if(a==='reeditar')return armar(t,'se reemplaza el borrador que tengas en este navegador con la carta publicada de /'+sl+'/',async function(){t.disabled=true;
+ if(a==='reeditar')return armar(t,'se abre el editor de gráfica de /'+sl+'/ (solo estilo, sin tocar el contenido) y se reemplaza el borrador que tengas en este navegador',async function(){t.disabled=true;
   try{var j=await api('/api/equipo/carta',{slug:sl}),c=j.carta||{},R=c.resto||{},T=R.tema||{};
    var hx=function(h){return /^#[0-9a-fA-F]{6}$/.test(String(h||''))};
    var dr={secs:(c.secciones||[]).map(function(s){return {id:s.id,titulo:s.titulo,nota:s.sub||'',items:(s.items||[]).map(function(i){var o={id:i.id,nombre:i.nombre,referencia:i.desc||'',precio:null,variantes:null,dudoso:false,motivo:'',foto:null};if(i.variantes&&i.variantes.length)o.variantes=i.variantes.map(function(v){return {n:v.n,p:v.p}});else o.precio=i.precio==null?null:i.precio;return o})}}),orig:{},rev:{},local:R.nombre||'',mapa:R.mapa||'',tono:'claro',n:1,real:''};
@@ -1071,7 +1089,7 @@ $('comLst').onclick=async function(e){var t=e.target.closest('[data-a]');if(!t)r
    if(R.portada&&R.portada.textura){id.tx=R.portada.textura;id.pc=hx(R.portada.color)?R.portada.color:(hx(T.cabecera)?T.cabecera:null)}
    localStorage.setItem('agente-cartas-draft',JSON.stringify(dr));
    if(id.pal||id.logo||id.tipo)localStorage.setItem('agente-id',JSON.stringify(id));else localStorage.removeItem('agente-id');
-   localStorage.setItem('agente-reedit',JSON.stringify({slug:sl,n:j.n}));
+   localStorage.setItem('agente-reedit',JSON.stringify({slug:sl,n:j.n,fondo:hx(T.fondo)?T.fondo:null,nombre:R.nombre||''}));
    location.reload()}
   catch(x){err(x)}t.disabled=false});
  if(a==='imagenes'){var im=$('im-'+sl).value;return run(t,function(){return api('/api/equipo/imagenes',{slug:sl,modo:im})},im==='off'?'Fotos apagadas':im==='operador'?'Fotos: solo las carga el operador':'Fotos: el comercio puede cargarlas')}
