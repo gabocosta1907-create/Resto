@@ -32,7 +32,7 @@ const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
  const seen=(()=>{try{return sessionStorage.getItem('pt:'+base)}catch(e){return null}})();
  if(TX[P.textura]&&(q||!seen)){
   try{sessionStorage.setItem('pt:'+base,'1')}catch(e){}
-  const t=TX[P.textura],base0=/^#[0-9a-f]{6}$/i.test(T.cabecera||'')?T.cabecera:'#444444',ms=Math.min(4000,Math.max(800,+P.ms||2000));
+  const t=TX[P.textura],base0=/^#[0-9a-f]{6}$/i.test(P.color||'')?P.color:/^#[0-9a-f]{6}$/i.test(T.cabecera||'')?T.cabecera:'#444444',ms=Math.min(4000,Math.max(800,+P.ms||2000));
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><filter id="f" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${t.f}" numOctaves="${t.o}" seed="7" stitchTiles="stitch" result="n"/><feDiffuseLighting in="n" surfaceScale="${t.s}" diffuseConstant="1" lighting-color="rgb(146,146,146)" result="l"><feDistantLight azimuth="${t.az}" elevation="${t.el}"/></feDiffuseLighting><feFlood flood-color="${base0}" result="c"/><feBlend in="c" in2="l" mode="overlay"/></filter><rect width="512" height="512" filter="url(#f)"/></svg>`;
   const d=document.createElement('div');d.className='pt';d.setAttribute('aria-hidden','true');
   d.style.backgroundColor=base0;d.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
