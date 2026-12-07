@@ -148,6 +148,16 @@ async function equipo(env,req,p,q){
     await activarGratto(slug,b.on);await bit(env,A,b.on?'gratto.habilitar':'gratto.cortar',slug);
     return J({ok:true,slug,gratto:b.on});
   }
+  // Reeditar la gráfica: devuelve la carta publicada para abrirla en el Agente (no relee nada; mismos platos e ids).
+  if(req.method==='POST'&&p==='/api/equipo/carta'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    const pb=await env.ESTADO.get('pub:'+slug,'json');
+    if(!pb)return J({error:'esa carta no se publicó desde el Agente: no se puede reeditar'},404);
+    const c=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');if(!c)return J({error:'no encuentro la versión publicada'},404);
+    await bit(env,A,'carta.reeditar',slug,{n:pb.n});
+    return J({ok:true,n:pb.n,carta:c});
+  }
   // Imágenes de la carta: quién puede cargarlas. off (nadie) | operador (solo desde la mesa de trabajo) | comercio (también desde su herramienta). Lo decide el operador de la carta o el administrador.
   if(req.method==='POST'&&p==='/api/equipo/imagenes'){
     if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
