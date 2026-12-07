@@ -194,6 +194,9 @@ body:not(.rg) #rgBar{display:none}
   <label class="lbl" for="pubEst">ESTILO</label>
   <select class="field" id="pubEst"></select>
   <div id="pubEstNota" style="font-size:12px;margin-top:4px;opacity:.75"></div>
+  <label class="lbl" for="pubMas" style="margin-top:10px;display:block">TAMAÑO DEL TEXTO (píxeles extra)</label>
+  <div style="display:flex;gap:12px;align-items:center;margin-top:4px"><input class="field" id="pubMas" type="number" min="0" max="10" step="1" inputmode="numeric" style="width:90px"><span id="pubMasEj" style="line-height:1.2">Avocado toast · $11.900</span></div>
+  <div style="font-size:12px;opacity:.75;margin-top:4px">Suma esos píxeles a nombres de platos, descripciones, precios y demás textos de la carta. No cambia el título de las categorías. 0 es el tamaño original; para leer cómodo en el celular suele servir 2 o 3. Cada fuente se ve distinta: probalo en la vista previa.</div>
 <details id="idBox" style="margin-top:12px"><summary class="lbl" style="cursor:pointer">IDENTIDAD VISUAL: LOGO Y COLORES (OPCIONAL)</summary>
 <div style="margin-top:6px">
 <div style="font-size:12px;opacity:.75">Subí el logo (mejor el archivo que una foto) y, si querés, una foto del local. El Agente propone colores y vos confirmás. El logo reemplaza al nombre en la cabecera de la carta.</div>
@@ -435,13 +438,15 @@ var PRE={'Claro cálido':{fondo:'#FAF8F3',texto:'#2B2B2B',acento:'#8A5A3C',cabec
  'Oscuro petróleo':{fondo:'#14282B',texto:'#EDE6D3',acento:'#D4A055',cabecera:'#D4A055',cabeceraTexto:'#14282B',piedra:'#7F9794'},
  'Oscuro grafito':{fondo:'#1C1C1E',texto:'#F2F2F2',acento:'#E0A458',cabecera:'#E0A458',cabeceraTexto:'#1C1C1E',piedra:'#8A8A8E'}};
 var pubBorr=null;
+function masV(){return S.mas==null?2:S.mas}
+function masEj(){var e=$('pubMasEj');if(e)e.style.fontSize=(14+masV())+'px'}
 function estOpc(){return S.pal?['Colores del local']:Object.keys(PRE)}
 function estNota(){var n=$('pubEstNota');if(n)n.textContent=S.pal?'Los colores salen del material del comercio.':'Sin material gráfico del comercio: elegí uno de estos estilos estándar. Si tenés su logo, su portada o una foto del local, usá «Proponer colores» y la carta sale con sus colores.'}
 function esc2(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 (function(){try{var m=/[#&]p=([^&]+)/.exec(location.hash);if(m){localStorage.setItem('agente-pub',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 function pkey(){try{return localStorage.getItem('agente-pub')||''}catch(e){return ''}}
 /* ---------- identidad visual: logo y colores propuestos desde fotos ---------- */
-S.textura=null;S.pcol=null;S.pLogo=null;S.pLogoCol=null;S.pal=null;S.logo=null;S.emb=null;S.embCol=null;S.logoAlto=null;S.logoBg=null;S.tipo=null;S.leyenda='';S.leyAuto=true;S.lgTexto='';
+S.textura=null;S.mas=null;S.pcol=null;S.pLogo=null;S.pLogoCol=null;S.pal=null;S.logo=null;S.emb=null;S.embCol=null;S.logoAlto=null;S.logoBg=null;S.tipo=null;S.leyenda='';S.leyAuto=true;S.lgTexto='';
 function hexOk(h){return /^#[0-9a-fA-F]{6}$/.test(String(h||''))}
 function rgbDe(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
 function lumDe(h){var c=rgbDe(h).map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]}
@@ -453,7 +458,7 @@ function normPal(p){if(!p||!hexOk(p.fondo)||!hexOk(p.texto)||!hexOk(p.acento)||!
   o.texto=contr(p.texto,o.fondo)>=7?p.texto.toUpperCase():mejorTexto(o.fondo,null);
   o.cabeceraTexto=mejorTexto(o.cabecera,p.cabeceraTexto);o.piedra=mezcla(o.fondo,o.texto,0.35);
   o.tono=lumDe(o.fondo)>0.4?'claro':'oscuro';return o}
-function idGuardar(){try{if(S.pal||S.logo||S.tipo)localStorage.setItem('agente-id',JSON.stringify({pal:S.pal,logo:S.logo,emb:S.emb||null,embCol:S.embCol||null,alto:S.logoAlto,bg:S.logoBg,tipo:S.tipo,ley:S.leyenda,lt:S.lgTexto,la:S.leyAuto,tx:S.textura||null,pc:S.pcol||null}));else localStorage.removeItem('agente-id')}catch(e){}}
+function idGuardar(){try{if(S.pal||S.logo||S.tipo||S.mas!=null)localStorage.setItem('agente-id',JSON.stringify({pal:S.pal,logo:S.logo,emb:S.emb||null,embCol:S.embCol||null,alto:S.logoAlto,bg:S.logoBg,tipo:S.tipo,ley:S.leyenda,lt:S.lgTexto,la:S.leyAuto,tx:S.textura||null,pc:S.pcol||null,mas:S.mas==null?null:S.mas}));else localStorage.removeItem('agente-id')}catch(e){}}
 function idMsg(t,mal){var m=$('idMsg');m.textContent=t||'';m.style.color=mal?'#9B1C14':''}
 function cargarImg(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){URL.revokeObjectURL(u);res(im)};im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('No se pudo abrir la imagen'))};im.src=u})}
 function logoPlano(im,quitarBlanco){
@@ -866,12 +871,12 @@ $('idAjuste').addEventListener('input',function(e){var k=e.target.getAttribute&&
 $('idAjuste').addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-pp');if(k!=='color')return;S.pcol=e.target.value.toUpperCase();idGuardar();portadaTint();var b=$('idPortBox');if(b)b.style.background=S.pcol});
 $('idAjuste').addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-pp');if(k==='tx'){S.textura=e.target.value||null;idGuardar();return}if(e.target.getAttribute&&e.target.getAttribute('data-pc')){idAplicarTono();idRender()}});
 $('idAjuste').addEventListener('change',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-tp');if(!k||!S.tipo)return;S.tipo[k]=e.target.value;if(k==='titulos')S.tipo.peso=pesoPerm(e.target.value,S.tipo.peso);S.tipo.porque='';idGuardar();idRender()});
-$('idQuitar').addEventListener('click',function(){S.textura=null;S.pcol=null;S.pLogo=null;S.pLogoCol=null;S.pal=null;S.logo=null;S.emb=null;S.embCol=null;S.logoAlto=null;S.logoBg=null;S.tipo=null;S.leyenda='';S.lgTexto='';S.leyAuto=true;S.tipoProp=null;$('lgFile').value='';$('lcFile').value='';$('mgFile').value='';$('idOpc').innerHTML='';idGuardar();idRender();idMsg('Se quitaron el logo y los colores.')});
-try{var _id=JSON.parse(localStorage.getItem('agente-id')||'null');if(_id){if(['piedra','papel','cemento','lino'].indexOf(_id.tx)>=0)S.textura=_id.tx;if(hexOk(_id.pc))S.pcol=_id.pc.toUpperCase();if(_id.pal&&hexOk(_id.pal.fondo)&&hexOk(_id.pal.texto)&&hexOk(_id.pal.acento)&&hexOk(_id.pal.cabecera)&&hexOk(_id.pal.cabeceraTexto)){S.pal=_id.pal;if(!hexOk(S.pal.piedra))S.pal.piedra=mezcla(S.pal.fondo,S.pal.texto,0.35)}if(typeof _id.logo==='string'&&/^data:image\/(png|jpeg);base64,/.test(_id.logo)){S.logo=_id.logo;S.logoAlto=(_id.alto>=24&&_id.alto<=48)?_id.alto:null;S.logoBg=hexOk(_id.bg)?_id.bg:null;S.leyenda=limpiaLey(_id.ley);S.lgTexto=String(_id.lt||'').slice(0,80);S.leyAuto=_id.la!==false;if(typeof _id.emb==='string'&&/^data:image\/png;base64,/.test(_id.emb)){S.emb=_id.emb;S.embCol=hexOk(_id.embCol)?_id.embCol:null}}if(_id.tipo&&catDe(_id.tipo.titulos)&&catDe(_id.tipo.cuerpo))S.tipo={titulos:_id.tipo.titulos,cuerpo:_id.tipo.cuerpo,peso:pesoPerm(_id.tipo.titulos,_id.tipo.peso),porque:String(_id.tipo.porque||'').slice(0,160)}}}catch(e){}
+$('idQuitar').addEventListener('click',function(){S.textura=null;S.mas=null;S.pcol=null;S.pLogo=null;S.pLogoCol=null;S.pal=null;S.logo=null;S.emb=null;S.embCol=null;S.logoAlto=null;S.logoBg=null;S.tipo=null;S.leyenda='';S.lgTexto='';S.leyAuto=true;S.tipoProp=null;$('lgFile').value='';$('lcFile').value='';$('mgFile').value='';$('idOpc').innerHTML='';idGuardar();idRender();idMsg('Se quitaron el logo y los colores.')});
+try{var _id=JSON.parse(localStorage.getItem('agente-id')||'null');if(_id){if(['piedra','papel','cemento','lino'].indexOf(_id.tx)>=0)S.textura=_id.tx;if(hexOk(_id.pc))S.pcol=_id.pc.toUpperCase();if(_id.mas!=null&&isFinite(_id.mas))S.mas=Math.max(0,Math.min(10,Math.round(+_id.mas)));if(_id.pal&&hexOk(_id.pal.fondo)&&hexOk(_id.pal.texto)&&hexOk(_id.pal.acento)&&hexOk(_id.pal.cabecera)&&hexOk(_id.pal.cabeceraTexto)){S.pal=_id.pal;if(!hexOk(S.pal.piedra))S.pal.piedra=mezcla(S.pal.fondo,S.pal.texto,0.35)}if(typeof _id.logo==='string'&&/^data:image\/(png|jpeg);base64,/.test(_id.logo)){S.logo=_id.logo;S.logoAlto=(_id.alto>=24&&_id.alto<=48)?_id.alto:null;S.logoBg=hexOk(_id.bg)?_id.bg:null;S.leyenda=limpiaLey(_id.ley);S.lgTexto=String(_id.lt||'').slice(0,80);S.leyAuto=_id.la!==false;if(typeof _id.emb==='string'&&/^data:image\/png;base64,/.test(_id.emb)){S.emb=_id.emb;S.embCol=hexOk(_id.embCol)?_id.embCol:null}}if(_id.tipo&&catDe(_id.tipo.titulos)&&catDe(_id.tipo.cuerpo))S.tipo={titulos:_id.tipo.titulos,cuerpo:_id.tipo.cuerpo,peso:pesoPerm(_id.tipo.titulos,_id.tipo.peso),porque:String(_id.tipo.porque||'').slice(0,160)}}}catch(e){}
 idRender();
 
 function pubPaquete(){if(!S.pal)S.tono=String($('pubEst').value).indexOf('Oscuro')===0?'oscuro':'claro';var p=JSON.parse(JSON.stringify(exportJSON())),c=PRE[$('pubEst').value]||S.pal;
-  p.resto=p.resto||{};p.resto.tema={escala:'fina',pesoTitulos:400,titulos:'Newsreader',cuerpo:'DM Sans',piedra:c.piedra,fondo:c.fondo.toUpperCase(),texto:c.texto.toUpperCase(),acento:c.acento.toUpperCase(),cabecera:c.cabecera.toUpperCase(),cabeceraTexto:c.cabeceraTexto.toUpperCase()};if(S.logo&&S.textura){p.resto.portada={textura:S.textura,ms:2000};if(!PRE[$('pubEst').value]&&S.pal){var pc0=pcolor();if(pc0)p.resto.portada.color=pc0;if(S.pLogo)p.resto.portada.logo=S.pLogo}}if(S.logo){p.resto.logo=S.logo;if(S.logoAlto)p.resto.logoAlto=S.logoAlto;if(S.leyenda)p.resto.leyenda=S.leyenda}if(S.tipo&&$('pubEst').value==='Colores del local'){p.resto.tema=p.resto.tema||{};p.resto.tema.titulos=S.tipo.titulos;p.resto.tema.cuerpo=S.tipo.cuerpo;p.resto.tema.pesoTitulos=S.tipo.peso}return p}
+  var mv0=masV();p.resto=p.resto||{};p.resto.tema={textoMas:mv0>0?mv0:undefined,escala:'fina',pesoTitulos:400,titulos:'Newsreader',cuerpo:'DM Sans',piedra:c.piedra,fondo:c.fondo.toUpperCase(),texto:c.texto.toUpperCase(),acento:c.acento.toUpperCase(),cabecera:c.cabecera.toUpperCase(),cabeceraTexto:c.cabeceraTexto.toUpperCase()};if(S.logo&&S.textura){p.resto.portada={textura:S.textura,ms:2000};if(!PRE[$('pubEst').value]&&S.pal){var pc0=pcolor();if(pc0)p.resto.portada.color=pc0;if(S.pLogo)p.resto.portada.logo=S.pLogo}}if(S.logo){p.resto.logo=S.logo;if(S.logoAlto)p.resto.logoAlto=S.logoAlto;if(S.leyenda)p.resto.leyenda=S.leyenda}if(S.tipo&&$('pubEst').value==='Colores del local'){p.resto.tema=p.resto.tema||{};p.resto.tema.titulos=S.tipo.titulos;p.resto.tema.cuerpo=S.tipo.cuerpo;p.resto.tema.pesoTitulos=S.tipo.peso}return p}
 async function restoApi(path,body){var r=window.__PROXY?await fetch('/api/resto'+path,{method:'POST',headers:{'x-acceso':tok(),'content-type':'application/json'},body:JSON.stringify(body)}):await fetch(RESTO+path,{method:'POST',headers:{authorization:'Bearer '+pkey(),'content-type':'application/json'},body:JSON.stringify(body)});
   var j={};try{j=await r.json()}catch(x){}
   if((r.status===401||r.status===403)&&!(r.status===403&&j.error)){throw new Error(window.__PROXY?'La clave de acceso del Agente no es válida.':'La clave de publicación no es válida. Pedísela a Gabo.')}
@@ -891,9 +896,10 @@ $('btnPub').addEventListener('click',async function(){
   var nm=(S.local||'').trim()||'(sin nombre)',n=S.secs.reduce(function(a,s){return a+s.items.length},0),rv=parseInt($('nRev').textContent,10)||0;
   $('pubInfo').innerHTML='<b>'+esc2(nm)+'</b> · '+S.secs.length+' categorías · '+n+' platos'+(rv?'<div style="color:#7A4B00;margin-top:4px">⚠ Quedan '+rv+' ítem(s) por revisar. Conviene revisarlos antes de publicar.</div>':'')+aviso;
   $('pubSlug').value=S.reedit?S.reedit.slug:(typeof slug==='function'?slug(S.local):'').slice(0,40);$('pubSlug').readOnly=!!S.reedit;
-  $('pubEst').innerHTML=estOpc().map(function(k){return '<option>'+k+'</option>'}).join('');$('pubEst').value=S.pal?'Colores del local':'Claro cálido';estNota();
+  $('pubEst').innerHTML=estOpc().map(function(k){return '<option>'+k+'</option>'}).join('');$('pubEst').value=S.pal?'Colores del local':'Claro cálido';estNota();$('pubMas').value=masV();masEj();
   $('pubPrev').hidden=false;$('pubDlg').hidden=false});
 $('pubCerrar').addEventListener('click',function(){$('pubDlg').hidden=true});
+$('pubMas').addEventListener('input',function(e){var v=parseInt(e.target.value,10);if(!isFinite(v))return;S.mas=Math.max(0,Math.min(10,v));idGuardar();masEj()});
 $('pubKey').addEventListener('input',function(e){try{localStorage.setItem('agente-pub',e.target.value.trim())}catch(x){}});
 $('pubPrev').addEventListener('click',async function(){
   var b=$('pubPrev'),sl=$('pubSlug').value.trim();if(!sl){$('pubOut').innerHTML=pubErr(new Error('Falta la dirección.'));return}
@@ -1085,6 +1091,7 @@ $('comLst').onclick=async function(e){var t=e.target.closest('[data-a]');if(!t)r
    var id={};
    if(hx(T.fondo)&&hx(T.texto)&&hx(T.acento)&&hx(T.cabecera)&&hx(T.cabeceraTexto)){id.pal={nombre:'Actual',fondo:T.fondo,texto:T.texto,acento:T.acento,cabecera:T.cabecera,cabeceraTexto:T.cabeceraTexto,piedra:hx(T.piedra)?T.piedra:T.fondo};var f=T.fondo,l=(parseInt(f.slice(1,3),16)*299+parseInt(f.slice(3,5),16)*587+parseInt(f.slice(5,7),16)*114)/255000;dr.tono=l>0.55?'claro':'oscuro';id.pal.tono=dr.tono}
    if(typeof R.logo==='string'&&/^data:image\/(png|jpeg);base64,/.test(R.logo)){id.logo=R.logo;id.alto=R.logoAlto||null;id.ley=R.leyenda||'';id.la=false}
+   id.mas=Math.max(0,Math.min(10,Math.round(Number(T.textoMas)||0)));
    if(T.titulos&&T.cuerpo)id.tipo={titulos:T.titulos,cuerpo:T.cuerpo,peso:T.pesoTitulos||400};
    if(R.portada&&R.portada.textura){id.tx=R.portada.textura;id.pc=hx(R.portada.color)?R.portada.color:(hx(T.cabecera)?T.cabecera:null)}
    localStorage.setItem('agente-cartas-draft',JSON.stringify(dr));

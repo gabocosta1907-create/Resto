@@ -43,7 +43,7 @@ const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
   requestAnimationFrame(()=>d.classList.add('ve'));
   d.addEventListener('click',fin);setTimeout(fin,ms);
  }}
-root.setProperty('--ft',`'${T.titulos}',serif`);root.setProperty('--fb',`'${T.cuerpo}',sans-serif`);root.setProperty('--wt',T.pesoTitulos||500);document.documentElement.classList.toggle('fina',T.escala==='fina');if(T.nombreTam)root.setProperty('--nm',T.nombreTam+'px');if(T.precioTam)root.setProperty('--pr',T.precioTam+'px');
+root.setProperty('--mas',(Math.max(0,Math.min(10,Number(T.textoMas)||0)))+'px');root.setProperty('--ft',`'${T.titulos}',serif`);root.setProperty('--fb',`'${T.cuerpo}',sans-serif`);root.setProperty('--wt',T.pesoTitulos||500);document.documentElement.classList.toggle('fina',T.escala==='fina');if(T.nombreTam)root.setProperty('--nm',T.nombreTam+'px');if(T.precioTam)root.setProperty('--pr',T.precioTam+'px');
 const fam=(n,w)=>`family=${n.replace(/ /g,'+')}:wght@${w}`;
 // El bloque de Marian usa siempre la identidad de Marian.
 $('#gf').href=`https://fonts.googleapis.com/css2?${[fam('Instrumental Serif','400'),fam('Nunito','400;600'),fam('Nunito Sans','700')].join('&')}&display=swap`;
