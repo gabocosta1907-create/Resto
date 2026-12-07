@@ -99,9 +99,9 @@ h1{margin:0;font-size:19px}
       <label class="lbl" for="mapa">LINK DE GOOGLE MAPS (OPCIONAL)</label>
       <input class="field" id="mapa" inputmode="url" placeholder="https://www.google.com/maps/place/…">
       <div id="mapaMsg" style="font-size:12px;margin-top:4px;opacity:.75">Lo pegás vos: el Agente no lo busca ni lo inventa. Activa el botón «Dejar mi reseña» en la carta.</div>
-      <label class="lbl" for="tono">TONO DE LA CARTA</label>
-      <select class="field" id="tono"><option value="claro">Claro (fondo claro)</option><option value="oscuro">Oscuro (fondo oscuro)</option></select>
-      <div style="font-size:12px;margin-top:4px;opacity:.75">Define qué fotos de hero elige el Agente del banco. Son fotos de referencia para el ensayo.</div>
+      <label class="lbl" for="tono" style="display:none">TONO DE LA CARTA</label>
+      <select class="field" id="tono" style="display:none"><option value="claro">Claro (fondo claro)</option><option value="oscuro">Oscuro (fondo oscuro)</option></select>
+      
     </div>
     <div id="accBox" hidden>
       <label class="lbl" for="acc">CLAVE DE ACCESO</label>
@@ -185,6 +185,7 @@ h1{margin:0;font-size:19px}
   <input class="field" id="pubSlug" maxlength="40" autocapitalize="none" autocomplete="off">
   <label class="lbl" for="pubEst">ESTILO</label>
   <select class="field" id="pubEst"></select>
+  <div id="pubEstNota" style="font-size:12px;margin-top:4px;opacity:.75"></div>
 <details id="idBox" style="margin-top:12px"><summary class="lbl" style="cursor:pointer">IDENTIDAD VISUAL: LOGO Y COLORES (OPCIONAL)</summary>
 <div style="margin-top:6px">
 <div style="font-size:12px;opacity:.75">Subí el logo (mejor el archivo que una foto) y, si querés, una foto del local. El Agente propone colores y vos confirmás. El logo reemplaza al nombre en la cabecera de la carta.</div>
@@ -426,6 +427,8 @@ var PRE={'Claro cálido':{fondo:'#FAF8F3',texto:'#2B2B2B',acento:'#8A5A3C',cabec
  'Oscuro petróleo':{fondo:'#14282B',texto:'#EDE6D3',acento:'#D4A055',cabecera:'#D4A055',cabeceraTexto:'#14282B',piedra:'#7F9794'},
  'Oscuro grafito':{fondo:'#1C1C1E',texto:'#F2F2F2',acento:'#E0A458',cabecera:'#E0A458',cabeceraTexto:'#1C1C1E',piedra:'#8A8A8E'}};
 var pubBorr=null;
+function estOpc(){return S.pal?['Colores del local']:Object.keys(PRE)}
+function estNota(){var n=$('pubEstNota');if(n)n.textContent=S.pal?'Los colores salen del material del comercio.':'Sin material gráfico del comercio: elegí uno de estos estilos estándar. Si tenés su logo, su portada o una foto del local, usá «Proponer colores» y la carta sale con sus colores.'}
 function esc2(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 (function(){try{var m=/[#&]p=([^&]+)/.exec(location.hash);if(m){localStorage.setItem('agente-pub',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}}catch(e){}})();
 function pkey(){try{return localStorage.getItem('agente-pub')||''}catch(e){return ''}}
@@ -554,12 +557,13 @@ function tipoDe(M){if(!M)return null;var t=catDe(M.titulos);if(!t)return null;va
 function idFuentes(){try{var T=S.tipo;if(!T)return;var l=$('idFnt');if(!l){l=document.createElement('link');l.id='idFnt';l.rel='stylesheet';document.head.appendChild(l)}
   var f=function(n,w){return 'family='+n.replace(/ /g,'+')+':wght@'+w};l.href='https://fonts.googleapis.com/css2?'+(T.titulos===T.cuerpo?f(T.titulos,[T.peso,400,500,600].filter(function(v,i,a){return a.indexOf(v)===i}).sort().join(';')):f(T.titulos,String(T.peso))+'&'+f(T.cuerpo,'400;500;600'))+'&display=swap'}catch(e){}}
 function idPreview(){
-  var p=S.pal||{fondo:'#FFFFFF',texto:'#222222',acento:'#8A5A3C',cabecera:'#8A5A3C',cabeceraTexto:'#FFFFFF'},h='';
+  var p=S.pal||{fondo:'#F4F4F4',texto:'#6B6B6B',acento:'#9A9A9A',cabecera:'#9A9A9A',cabeceraTexto:'#FFFFFF'},h='';
   h+='<div style="border:1px solid rgba(0,0,0,.2);border-radius:10px;overflow:hidden;max-width:340px;background:'+p.fondo+';color:'+p.texto+(S.tipo?';font-family:\''+S.tipo.cuerpo+'\',sans-serif':'')+'">';
   h+='<div style="padding:10px 14px;display:flex;align-items:center;border-bottom:1px solid '+p.texto+'33;min-height:54px'+(S.tipo?';font-family:\''+S.tipo.titulos+'\',serif;font-weight:'+S.tipo.peso:'')+'">'+(S.logo?'<img src="'+S.logo+'" alt="Logo" style="height:'+(S.logoAlto||34)+'px;max-width:60%;object-fit:contain">'+(S.leyenda?'<span style="margin-left:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;line-height:1.3;opacity:.85">'+esc(S.leyenda)+'</span>':''):'<b style="letter-spacing:.2em">'+esc((S.local||'NOMBRE').toUpperCase())+'</b>')+'</div>';
   h+='<div style="padding:12px 14px"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:'+p.acento+'">Entradas</div><div style="display:flex;justify-content:space-between;margin-top:6px"><span>Provoleta</span><span style="color:'+p.acento+'">$ 9.500</span></div><div style="margin-top:10px;display:inline-block;padding:6px 12px;border-radius:8px;background:'+p.cabecera+';color:'+p.cabeceraTexto+';font-size:13px">Botón</div></div></div>';
+  if(!S.pal)h='<div style="font-size:12px;opacity:.8;margin-bottom:6px">Todavía sin colores: esta vista es neutra. Tocá «Proponer colores» para armarlos con el material del comercio.</div>'+h;
   return h}
-function idEst(){try{var e=$('pubEst');if(!e)return;var cur=e.value,ks=Object.keys(PRE).concat(S.pal?['Colores del local']:[]);e.innerHTML=ks.map(function(k){return '<option>'+k+'</option>'}).join('');e.value=S.pal?'Colores del local':(ks.indexOf(cur)>=0?cur:(S.tono==='oscuro'?'Oscuro petróleo':'Claro cálido'))}catch(x){}}
+function idEst(){try{var e=$('pubEst');if(!e)return;var cur=e.value,ks=estOpc();e.innerHTML=ks.map(function(k){return '<option>'+k+'</option>'}).join('');e.value=S.pal?'Colores del local':(ks.indexOf(cur)>=0?cur:'Claro cálido');estNota()}catch(x){}}
 function idRender(){emblemaTint();
   var q=$('idQuitar');q.hidden=!(S.pal||S.logo||S.tipo);
   var aj='';
@@ -850,7 +854,7 @@ $('idQuitar').addEventListener('click',function(){S.textura=null;S.pal=null;S.lo
 try{var _id=JSON.parse(localStorage.getItem('agente-id')||'null');if(_id){if(['piedra','papel','cemento','lino'].indexOf(_id.tx)>=0)S.textura=_id.tx;if(_id.pal&&hexOk(_id.pal.fondo)&&hexOk(_id.pal.texto)&&hexOk(_id.pal.acento)&&hexOk(_id.pal.cabecera)&&hexOk(_id.pal.cabeceraTexto)){S.pal=_id.pal;if(!hexOk(S.pal.piedra))S.pal.piedra=mezcla(S.pal.fondo,S.pal.texto,0.35)}if(typeof _id.logo==='string'&&/^data:image\/(png|jpeg);base64,/.test(_id.logo)){S.logo=_id.logo;S.logoAlto=(_id.alto>=24&&_id.alto<=48)?_id.alto:null;S.logoBg=hexOk(_id.bg)?_id.bg:null;S.leyenda=limpiaLey(_id.ley);S.lgTexto=String(_id.lt||'').slice(0,80);S.leyAuto=_id.la!==false;if(typeof _id.emb==='string'&&/^data:image\/png;base64,/.test(_id.emb)){S.emb=_id.emb;S.embCol=hexOk(_id.embCol)?_id.embCol:null}}if(_id.tipo&&catDe(_id.tipo.titulos)&&catDe(_id.tipo.cuerpo))S.tipo={titulos:_id.tipo.titulos,cuerpo:_id.tipo.cuerpo,peso:pesoPerm(_id.tipo.titulos,_id.tipo.peso),porque:String(_id.tipo.porque||'').slice(0,160)}}}catch(e){}
 idRender();
 
-function pubPaquete(){var p=JSON.parse(JSON.stringify(exportJSON())),c=PRE[$('pubEst').value]||S.pal;
+function pubPaquete(){if(!S.pal)S.tono=String($('pubEst').value).indexOf('Oscuro')===0?'oscuro':'claro';var p=JSON.parse(JSON.stringify(exportJSON())),c=PRE[$('pubEst').value]||S.pal;
   p.resto=p.resto||{};p.resto.tema={escala:'fina',pesoTitulos:400,titulos:'Newsreader',cuerpo:'DM Sans',piedra:c.piedra,fondo:c.fondo.toUpperCase(),texto:c.texto.toUpperCase(),acento:c.acento.toUpperCase(),cabecera:c.cabecera.toUpperCase(),cabeceraTexto:c.cabeceraTexto.toUpperCase()};if(S.logo&&S.textura)p.resto.portada={textura:S.textura,ms:2000};if(S.logo){p.resto.logo=S.logo;if(S.logoAlto)p.resto.logoAlto=S.logoAlto;if(S.leyenda)p.resto.leyenda=S.leyenda}if(S.tipo&&$('pubEst').value==='Colores del local'){p.resto.tema=p.resto.tema||{};p.resto.tema.titulos=S.tipo.titulos;p.resto.tema.cuerpo=S.tipo.cuerpo;p.resto.tema.pesoTitulos=S.tipo.peso}return p}
 async function restoApi(path,body){var r=window.__PROXY?await fetch('/api/resto'+path,{method:'POST',headers:{'x-acceso':tok(),'content-type':'application/json'},body:JSON.stringify(body)}):await fetch(RESTO+path,{method:'POST',headers:{authorization:'Bearer '+pkey(),'content-type':'application/json'},body:JSON.stringify(body)});
   var j={};try{j=await r.json()}catch(x){}
@@ -862,7 +866,7 @@ function grattoPub(sl){var o=$('pubOut');var d=document.createElement('div');d.s
 function hojaPub(sl){var o=$('pubOut');var d=document.createElement('div');d.style.cssText='background:#F3F1EA;border-radius:10px;padding:10px 12px;margin-top:8px';d.innerHTML='<b>¿Usás etiquetas preimpresas?</b> Escribí el código de la hoja (está impreso abajo de cada QR) o pegá el link del QR, y esta carta queda asociada a esa hoja.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><input class="field" id="pubHoja" placeholder="código de la hoja" maxlength="80" style="flex:1;min-width:160px"><button class="btn" id="pubHojaGo" type="button">Asociar hoja</button></div><div id="pubHojaMsg" style="margin-top:6px;font-size:14px"></div>';o.appendChild(d);
 api('/api/equipo/hojas?resumen=1').then(function(r){var dl=document.createElement('datalist');dl.id='pubHojaDl';r.hojas.filter(function(x){return !x.slug}).forEach(function(x){var op=document.createElement('option');op.value=x.codigo;op.label='Hoja de 12 etiquetas';dl.appendChild(op)});d.appendChild(dl);var ih=$('pubHoja');if(ih)ih.setAttribute('list','pubHojaDl')}).catch(function(){});$('pubHojaGo').onclick=async function(){var c=($('pubHoja').value||'').trim(),m=$('pubHojaMsg');if(!c){m.innerHTML='<span style="color:#9B1C14">Escribí el código de la hoja.</span>';return}this.disabled=true;try{var r=await restoApi('/api/equipo/hojas/asociar',{slug:sl,codigo:c});m.innerHTML='<span style="color:#2F5D50">Listo: la hoja '+esc2(r.codigo)+' ('+(r.tipo==='mesas'?'mesas '+r.desde+' a '+(r.desde+23):'carta')+') apunta a /'+esc2(sl)+'/.</span>'}catch(e){m.innerHTML='<span style="color:#9B1C14">'+esc2(e.message)+'</span>'}this.disabled=false}}
 function qrHtml(url,tit){try{var q=window.qrcode(0,'M');q.addData(url);q.make();return '<div style="text-align:center;margin:10px 0">'+q.createImgTag(5,8)+'<div style="font-size:12px;opacity:.75">'+esc2(tit)+'</div></div>'}catch(e){return ''}}
-$('pubEst').innerHTML=Object.keys(PRE).map(function(k){return '<option>'+k+'</option>'}).join('');
+$('pubEst').innerHTML=estOpc().map(function(k){return '<option>'+k+'</option>'}).join('');
 $('btnPub').addEventListener('click',async function(){
   pubBorr=null;$('pubOut').innerHTML='';$('pubKey').value=pkey();
   var aviso='';
@@ -871,7 +875,7 @@ $('btnPub').addEventListener('click',async function(){
   var nm=(S.local||'').trim()||'(sin nombre)',n=S.secs.reduce(function(a,s){return a+s.items.length},0),rv=parseInt($('nRev').textContent,10)||0;
   $('pubInfo').innerHTML='<b>'+esc2(nm)+'</b> · '+S.secs.length+' categorías · '+n+' platos'+(rv?'<div style="color:#7A4B00;margin-top:4px">⚠ Quedan '+rv+' ítem(s) por revisar. Conviene revisarlos antes de publicar.</div>':'')+aviso;
   $('pubSlug').value=S.reedit?S.reedit.slug:(typeof slug==='function'?slug(S.local):'').slice(0,40);$('pubSlug').readOnly=!!S.reedit;
-  $('pubEst').innerHTML=Object.keys(PRE).concat(S.pal?['Colores del local']:[]).map(function(k){return '<option>'+k+'</option>'}).join('');$('pubEst').value=S.pal?'Colores del local':(S.tono==='oscuro'?'Oscuro petróleo':'Claro cálido');
+  $('pubEst').innerHTML=estOpc().map(function(k){return '<option>'+k+'</option>'}).join('');$('pubEst').value=S.pal?'Colores del local':'Claro cálido';estNota();
   $('pubPrev').hidden=false;$('pubDlg').hidden=false});
 $('pubCerrar').addEventListener('click',function(){$('pubDlg').hidden=true});
 $('pubKey').addEventListener('input',function(e){try{localStorage.setItem('agente-pub',e.target.value.trim())}catch(x){}});
