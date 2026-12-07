@@ -594,9 +594,9 @@ async function juntarImagenes(blobs){
 async function proponerPorModelo(mf,cf){
   var bl=[],partes=[];
   if(mf){bl.push(await prepararFoto(mf,'material'));partes.push('material gráfico propio (portada, cartelería o captura de su perfil)')}
-  var tinta=null;if(S.logo&&(mf||cf)){try{tinta=await logoTinta()}catch(e){}}
+  var tinta=null;if(S.logo&&(mf||cf))tinta='x';
   if(S.logo&&!tinta){bl.push(await logoComoJpeg());partes.push('su logo (el fondo liso detrás del logo es solo para que se vea: NO es un color de la marca)')}
-  else if(S.logo&&tinta)partes.push('su logo, que no se muestra: tiene letras de color '+tinta+' y sin fondo (usalo como pista de la identidad, pero el fondo de la carta no tiene por qué ser un color neutro)');
+  else if(S.logo&&tinta)partes.push('su logo, que no se muestra: el color de sus letras cambia según el fondo donde se use, así que NO es un color de la marca; sirve solo para el carácter de las letras');
   if(cf){bl.push(await prepararFoto(cf,'local'));partes.push('una foto del local')}
   if(!bl.length)throw new Error('Sin imágenes');
   var j=await pedirJSON(promptDiseno(partes),await juntarImagenes(bl));
