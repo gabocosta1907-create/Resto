@@ -178,8 +178,10 @@ function vistaEti(){
    if(await run(l,()=>api('/api/equipo/hojas/liberar',{codigo:cod}),'Hoja '+cod+' liberada.'))await recargar()}}}
 
 // ───────── Comercios ─────────
+const filaDesc=d=>`<div class="it" data-d="${esc(d.slug)}"><div class="top"><div><b>${esc(d.nombre||d.slug)}</b><br><span class="mut">/${esc(d.slug)}/ · ${d.estado==='anulada'?'anulada':'borrador sin publicar'}${d.n?' · versión '+d.n:''}${d.op?' · '+esc(d.op):''}</span></div><div class="acts">${d.estado==='anulada'?'<button class="btn s" data-res>Restaurar</button>':''}<button class="btn d" data-eli>Eliminar definitivamente</button></div></div></div>`;
 function vistaCom(){
  const hay=S.com;
+ const borr=(S.desc||[]).filter(d=>d.estado!=='anulada'),anul=(S.desc||[]).filter(d=>d.estado==='anulada');
  const f=S.com.filter(c=>(!S.filtroOp||(S.filtroOp==='_sin'?!c.op:(c.op&&c.op.id===S.filtroOp)))&&(S.filtro==='todos'||(S.filtro==='pend'&&c.pendiente)||(S.filtro==='sin'&&!c.op)||(S.filtro==='cortado'&&!c.asistente)));
  f.sort((a,b)=>(b.pendiente?1:0)-(a.pendiente?1:0)||String(a.nombre||a.slug).localeCompare(String(b.nombre||b.slug)));
  const nP=hay.filter(c=>c.pendiente).length,nS=hay.filter(c=>!c.op).length,nC=hay.filter(c=>!c.asistente).length;
@@ -195,7 +197,8 @@ function vistaCom(){
    :c.marian?`<div style="margin-bottom:8px"><b>Vinculado con Marian:</b> ${esc(c.marianMail||'')}</div><button class="btn s" data-desv>Desvincular</button>`
    :`<div class="row"><input type="text" data-mail placeholder="Mail del comercio en el portal de Marian" style="flex:1;min-width:220px;width:auto" autocomplete="off"><button class="btn s" data-vinc>Vincular</button></div>`}</div>
   <div class="acts"><button class="btn s" data-ag="${c.asistente?0:1}">${c.asistente?'Cortar asistente':'Habilitar asistente'}</button><button class="btn s" data-tok>Link nuevo de herramienta</button>${c.fija?'':'<button class="btn d" data-anu>Anular carta</button><button class="btn d" data-todo>Eliminar todo</button>'}</div><div data-out></div></div>`).join(''):'<p class="mut">No hay comercios con ese filtro.</p>'}</div>
- <div class="card"><h2>Sin publicar <span class="mut">· ${(S.desc||[]).length}</span></h2><p class="mut">Borradores que nunca se publicaron y cartas anuladas. Una carta anulada no se ve en el sitio y se puede restaurar. Eliminar borra todas sus versiones y no se puede deshacer.</p>${(S.desc||[]).length?(S.desc||[]).map(d=>`<div class="it" data-d="${esc(d.slug)}"><div class="top"><div><b>${esc(d.nombre||d.slug)}</b><br><span class="mut">/${esc(d.slug)}/ · ${d.estado==='anulada'?'anulada':'borrador sin publicar'}${d.n?' · versión '+d.n:''}${d.op?' · '+esc(d.op):''}</span></div><div class="acts">${d.estado==='anulada'?'<button class="btn s" data-res>Restaurar</button>':''}<button class="btn d" data-eli>Eliminar definitivamente</button></div></div></div>`).join(''):'<p class="mut">No hay cartas sin publicar.</p>'}</div>`;
+ <div class="card"><h2>Borradores sin publicar <span class="mut">· ${borr.length}</span></h2><p class="mut">Cartas que se crearon pero nunca se publicaron (incluye las vistas previas). Eliminar borra todas sus versiones y no se puede deshacer.</p>${borr.length?borr.map(filaDesc).join(''):'<p class="mut">No hay borradores sin publicar.</p>'}</div>
+ <div class="card"><h2>Cartas anuladas <span class="mut">· ${anul.length}</span></h2><p class="mut">Una carta anulada no se ve en el sitio y se puede restaurar. Eliminar definitivamente borra todas sus versiones y no se puede deshacer.</p>${anul.length?anul.map(filaDesc).join(''):'<p class="mut">No hay cartas anuladas.</p>'}</div>`;
  $('#fop').onchange=e=>{S.filtroOp=e.target.value;vistaCom()};
  $('#vista').onclick=async e=>{
   const fb=e.target.closest('button[data-f]');if(fb){S.filtro=fb.dataset.f;return vistaCom()}
