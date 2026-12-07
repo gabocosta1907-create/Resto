@@ -3,9 +3,9 @@
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...h}});
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const SLUG=/^[a-z0-9-]{2,40}$/;
-const vacio=()=>({v:0,items:{},altas:[],bajas:[],hist:[]});
+const vacio=()=>({v:0,items:{},altas:[],bajas:[],hist:[],cats:{altas:[],mod:{},orden:[]}});
 const txt=(s,n)=>String(s??'').replace(/[<>]/g,'').trim().slice(0,n);
-const pub=e=>({v:e.v,items:e.items,altas:e.altas,bajas:e.bajas});
+const pub=e=>({v:e.v,items:e.items,altas:e.altas,bajas:e.bajas,cats:e.cats||{altas:[],mod:{},orden:[]}});
 
 async function carta(env,req,slug){
   const pb=await env.ESTADO.get('pub:'+slug,'json');
@@ -698,11 +698,43 @@ const app={
         let msg='';
         if(b.op==='deshacer'){
           const h=e.hist.pop();if(!h)return J({error:'no hay nada para deshacer'},409);
-          const s=JSON.parse(h.snap);e.items=s.items;e.altas=s.altas;e.bajas=s.bajas;e.v++;
+          const s=JSON.parse(h.snap);e.items=s.items;e.altas=s.altas;e.bajas=s.bajas;e.cats=s.cats||{altas:[],mod:{},orden:[]};e.v++;
           await env.ESTADO.put('est:'+slug,JSON.stringify(e));
           return J({ok:true,msg:'Deshice: '+h.txt,estado:pub(e)});
         }
+        const C=e.cats=e.cats||{altas:[],mod:{},orden:[]};C.altas=C.altas||[];C.mod=C.mod||{};C.orden=C.orden||[];
+        const tit=x=>(C.mod[x.id]&&C.mod[x.id].titulo)||x.titulo;
+        const todas=()=>[...(base.secciones||[]).map(s=>({id:s.id,titulo:tit(s),nueva:false})),...C.altas.map(a=>({id:a.id,titulo:tit(a),nueva:true}))];
+        const ordenC=()=>{const t=todas().map(x=>x.id),o=C.orden.filter(x=>t.includes(x));t.forEach(x=>{if(!o.includes(x))o.push(x)});return o};
+        const oculta=x=>C.mod[x]&&C.mod[x].oculta!==undefined?!!C.mod[x].oculta:!!((base.secciones||[]).find(s=>s.id===x)||{}).oculta;
         const id=b.id;
+        if(String(b.op).startsWith('cat')){
+          if(b.op==='catCrear'){
+            const t=txt(b.titulo,60);if(!t)return J({error:'falta el nombre de la categoría'},400);
+            if(todas().some(x=>x.titulo.toLowerCase()===t.toLowerCase()))return J({error:'ya hay una categoría con ese nombre'},409);
+            if(C.altas.length>=20)return J({error:'demasiadas categorías nuevas'},409);
+            const nid='c'+Date.now().toString(36);C.altas.push({id:nid,titulo:t});C.orden=ordenC();msg=`Creé la categoría ${t}`;
+          }else{
+            const c=todas().find(x=>x.id===id);if(!c)return J({error:'categoría inexistente'},404);
+            if(b.op==='catRenombrar'){
+              const t=txt(b.titulo,60);if(!t)return J({error:'el nombre no puede quedar vacío'},400);
+              if(todas().some(x=>x.id!==id&&x.titulo.toLowerCase()===t.toLowerCase()))return J({error:'ya hay una categoría con ese nombre'},409);
+              C.mod[id]=Object.assign(C.mod[id]||{},{titulo:t});msg=`Renombré ${c.titulo} a ${t}`;
+            }else if(b.op==='catOcultar'||b.op==='catMostrar'){
+              C.mod[id]=Object.assign(C.mod[id]||{},{oculta:b.op==='catOcultar'});msg=(b.op==='catOcultar'?'Oculté la categoría ':'Mostré la categoría ')+c.titulo;
+            }else if(b.op==='catMover'){
+              const o=ordenC(),d=Number(b.dir)<0?-1:1;let i=o.indexOf(id),j=i+d;while(j>=0&&j<o.length&&oculta(o[j]))j+=d;
+              if(j<0||j>=o.length)return J({error:'ya está al '+(d<0?'principio':'final')},409);
+              [o[i],o[j]]=[o[j],o[i]];C.orden=o;msg=`Moví ${c.titulo} ${d<0?'arriba':'abajo'}`;
+            }else if(b.op==='catEliminar'){
+              if(!c.nueva)return J({error:'las categorías originales no se eliminan, se ocultan'},409);
+              e.altas=e.altas.filter(a=>a.seccion!==id);C.altas=C.altas.filter(a=>a.id!==id);delete C.mod[id];C.orden=C.orden.filter(x=>x!==id);msg=`Eliminé la categoría ${c.titulo}`;
+            }else return J({error:'operación desconocida'},400);
+          }
+          e.v++;e.hist.push({t:new Date().toISOString(),txt:msg,snap});if(e.hist.length>30)e.hist.shift();
+          await env.ESTADO.put('est:'+slug,JSON.stringify(e));
+          return J({ok:true,msg,estado:pub(e)});
+        }
         if(['suspender','reactivar','precio','quitar','modificar'].includes(b.op)&&!existe(id))return J({error:'plato inexistente'},404);
         const it=()=>(e.items[id]=e.items[id]||{});
         if(b.op==='suspender'){it().off=true;msg=`Suspendí ${nombreDe(id)}`}
@@ -745,7 +777,7 @@ const app={
           msg=`Edité ${nombreDe(id)}`;
         }
         else if(b.op==='agregar'){
-          const sec=(base.secciones||[]).find(s=>s.id===b.seccion);if(!sec)return J({error:'sección inexistente'},404);
+          const sec=(base.secciones||[]).find(s=>s.id===b.seccion)||todas().find(x=>x.nueva&&x.id===b.seccion);if(!sec)return J({error:'sección inexistente'},404);
           const nom=txt(b.nombre,80),n=Number(b.precio);
           if(!nom||!Number.isFinite(n)||n<=0||n>10000000)return J({error:'faltan nombre o precio válido'},400);
           if(e.altas.length>=60)return J({error:'demasiados platos agregados'},409);

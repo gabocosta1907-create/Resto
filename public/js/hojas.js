@@ -71,6 +71,7 @@ let PED=null,PEDCTX=null,PEDON=false;
 
 // Capa de estado del comercio (opt-in: resto.estado = slug). Suspensiones, precios, altas y bajas hechas con la herramienta de apoyo.
 if(R.estado)try{const r=await fetch('/api/estado/'+encodeURIComponent(R.estado),{cache:'no-cache'});if(r.ok){const e=await r.json();
+ {const C=e.cats||{};(C.altas||[]).forEach(a=>cfg.secciones.push({id:a.id,titulo:a.titulo,items:[]}));cfg.secciones.forEach(s=>{const m=(C.mod||{})[s.id];if(m){if(m.titulo)s.titulo=m.titulo;if(m.oculta!==undefined)s.oculta=m.oculta}});if(C.orden&&C.orden.length){const p=new Map(C.orden.map((x,i)=>[x,i]));cfg.secciones=cfg.secciones.map((s,i)=>[s,i]).sort((a,b)=>((p.has(a[0].id)?p.get(a[0].id):1e6)-(p.has(b[0].id)?p.get(b[0].id):1e6))||a[1]-b[1]).map(x=>x[0])}}
  cfg.secciones.forEach(s=>{s.items=(s.items||[]).filter(i=>!(e.bajas||[]).includes(i.id)).map(i=>{const o=(e.items||{})[i.id];if(!o)return i;const n={...i};if(o.nombre)n.nombre=o.nombre;if(o.desc!==undefined)n.desc=o.desc;if(o.precio!=null)n.precio=o.precio;if(o.vp&&n.variantes)n.variantes=n.variantes.map(v=>o.vp[v.n]!=null?{...v,p:o.vp[v.n]}:v);if(o.off)n.agotado=true;return n});
   (e.altas||[]).filter(a=>a.seccion===s.id).forEach(a=>s.items.push({id:a.id,nombre:a.nombre,desc:a.desc,precio:a.precio}))})}}catch(_){}
 const SECS=cfg.secciones.filter(s=>!s.oculta);
