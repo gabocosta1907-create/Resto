@@ -148,6 +148,15 @@ async function equipo(env,req,p,q){
     await activarGratto(slug,b.on);await bit(env,A,b.on?'gratto.habilitar':'gratto.cortar',slug);
     return J({ok:true,slug,gratto:b.on});
   }
+  // Imágenes de la carta: quién puede cargarlas. off (nadie) | operador (solo desde la mesa de trabajo) | comercio (también desde su herramienta). Lo decide el operador de la carta o el administrador.
+  if(req.method==='POST'&&p==='/api/equipo/imagenes'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    if(!['off','operador','comercio'].includes(b.modo))return J({error:'modo inválido'},400);
+    await env.ESTADO.put('im:'+slug,JSON.stringify({modo:b.modo,t:new Date().toISOString(),por:A.admin?'admin':A.id}));
+    await bit(env,A,'imagenes.'+b.modo,slug);
+    return J({ok:true,slug,imagenes:b.modo});
+  }
   if(req.method==='GET'&&p==='/api/equipo/cartas'){
     // Comercios: cartas publicadas desde Equipo + cartas fijas con herramienta entregada (ct:).
     const pubs={};for(const k of (await env.ESTADO.list({prefix:'pub:'})).keys)pubs[k.name.slice(4)]=await env.ESTADO.get(k.name,'json');
@@ -155,7 +164,7 @@ async function equipo(env,req,p,q){
     const out=[];const hj={};for(const h of await hojasDe(env))if(h.slug)(hj[h.slug]=hj[h.slug]||[]).push({c:h.codigo,t:h.tipo,d:h.desde});
     for(const s of sl){if(!SLUG.test(s))continue;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))continue;const pb=pubs[s];let c=null;
       try{c=pb?await env.ESTADO.get(`cv:${s}:${pb.n}`,'json'):await carta(env,req,s)}catch(x){}
-      out.push({slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:await agOn(env,s),gratto:!!(((await env.ESTADO.get('gr:'+s,'json'))||{}).on),marian:!!(await env.ESTADO.get('pm:'+s)),marianMail:A.admin?(await env.ESTADO.get('pm:'+s))||null:undefined,pendiente:((await env.ESTADO.get('pmq:'+s,'json'))||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null})}
+      out.push({slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:await agOn(env,s),gratto:!!(((await env.ESTADO.get('gr:'+s,'json'))||{}).on),imagenes:((await env.ESTADO.get('im:'+s,'json'))||{}).modo||'off',marian:!!(await env.ESTADO.get('pm:'+s)),marianMail:A.admin?(await env.ESTADO.get('pm:'+s))||null:undefined,pendiente:((await env.ESTADO.get('pmq:'+s,'json'))||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null})}
     return J(out);
   }
   if(req.method==='POST'&&p==='/api/equipo/borrador'){
@@ -241,7 +250,7 @@ async function equipo(env,req,p,q){
     const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;let borr=0;
     for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){await env.ESTADO.delete(k.name);borr++}
     for(const k of (await env.ESTADO.list({prefix:'pv:'})).keys){const v=await env.ESTADO.get(k.name,'json');if(v&&v.slug===slug)await env.ESTADO.delete(k.name)}
-    for(const k of ['cn:','own:','anu:','gr:','agoff:'])await env.ESTADO.delete(k+slug);
+    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:'])await env.ESTADO.delete(k+slug);
     await bit(env,A,'carta.eliminar',slug,{versiones:borr,n,todo:b.todo===true,hojas:lib});
     return J({ok:true,versiones:borr,hojasLiberadas:lib.length});
   }
@@ -636,7 +645,7 @@ const app={
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
         const gr=q.rol==='comercio'?await env.ESTADO.get('gr:'+slug,'json'):null;
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on)});
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
       }
       if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/portal/solicitar'){
         if(!env.RESTO_SVC_KEY)return J({error:'el pedido a Marian todavía no está disponible'},503);
