@@ -10,6 +10,13 @@ async function actorDe(req, env) {
       if (r.status === 200) { const j = await r.json(); return {id:j.id, nombre:j.nombre, admin:false}; }
     } catch (e) {}
   }
+  // Clave de administrador del panel de Resto (/equipo): se valida contra Resto; solo rol 'equipo'
+  if (k.length >= 16 && k.length <= 200) {
+    try {
+      const r = await rf(env,'/api/yo',{headers:{authorization:'Bearer '+k}});
+      if (r.status === 200) { const j = await r.json(); if (j && j.rol === 'equipo') return {id:'admin', nombre:'Administrador', admin:true}; }
+    } catch (e) {}
+  }
   return null;
 }
 const GETOK = ['/api/equipo/cartas','/api/equipo/operadores','/api/equipo/bitacora','/api/equipo/hojas'];
