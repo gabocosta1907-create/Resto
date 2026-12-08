@@ -24,6 +24,10 @@ try{const r=await fetch(base+'resto.json');if(!r.ok)throw 0;cfg=await r.json();
 if(!cfg||!cfg.secciones){app.innerHTML='<div class="carga"><p>No pudimos cargar la carta.</p><button class="btn-v" id="reintentar" style="width:auto;padding:0 28px">Reintentar</button></div>';$('#reintentar').onclick=()=>location.reload();return}
 const R=cfg.resto,M=cfg.marian,T=R.tema,root=document.documentElement.style;
 [['bg',T.fondo],['tx',T.texto],['ac',T.acento],['cab',T.cabecera],['cabtx',T.cabeceraTexto],['pi',T.piedra||T.cabecera]].forEach(([k,v])=>root.setProperty('--'+k,v));
+// Favicon propio de cada carta: inicial del nombre sobre el color de cabecera (si el tema lo trae), en SVG.
+{try{const hx=v=>/^#[0-9a-f]{6}$/i.test(v||'')?v:null,bgc=hx(T.cabecera)||hx(T.acento)||'#2B2B2B',fg=hx(T.cabeceraTexto)||'#FFFFFF',ini=(String(R.nombre||'').replace(/[^\p{L}\p{N}]/gu,'')[0]||'•').toUpperCase().replace(/[&<>"]/g,''),
+ svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bgc}"/><text x="32" y="45" text-anchor="middle" font-family="Georgia,serif" font-size="40" font-weight="700" fill="${fg}">${ini}</text></svg>`;
+ let l=document.querySelector('link[rel~="icon"]');if(!l){l=document.createElement('link');l.rel='icon';document.head.appendChild(l)}l.type='image/svg+xml';l.href='data:image/svg+xml,'+encodeURIComponent(svg)}catch(e){}}
 // Texto de la marca en la cabecera (leyenda junto al logo, nombre sin logo): usa el color de cabecera si se lee sobre el fondo; si no (cartas oscuras), el acento o el texto.
 {const L=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return null;const c=[0,2,4].map(i=>{const v=parseInt(m[1].substr(i,2),16)/255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return .2126*c[0]+.7152*c[1]+.0722*c[2]},C=(a,b)=>{const x=L(a),y=L(b);return x==null||y==null?21:(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};root.setProperty('--ley',C(T.cabecera,T.fondo)>=3?T.cabecera:(C(T.acento,T.fondo)>=3?T.acento:T.texto))}
 // ── portada: textura + logo ~2 s y se desliza hacia arriba descubriendo la carta (prototipo: R.portada o ?portada=papel|piedra|cemento|lino) ──
