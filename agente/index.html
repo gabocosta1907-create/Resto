@@ -98,7 +98,6 @@ body:not(.rg) #rgBar{display:none}
   
   <button class="btn pri" id="btnPub" disabled>Publicar la carta</button>
   <button class="btn" id="btnClaves" hidden style="display:none">Claves por QR</button>
-  <details class="resp"><summary>Respaldo</summary><div class="menu"><div class="nota">Solo si hace falta guardar o pasar el borrador por fuera.</div><button class="btn" id="btnCopy" disabled>Copiar JSON</button><button class="btn" id="btnDown" disabled>Descargar archivo (JSON)</button></div></details>
 </div>
 
 <div id="rgBar" hidden style="max-width:720px;margin:28px auto;padding:0 16px">
@@ -341,7 +340,7 @@ async function leer(solo,blobSolo){
 
 /* ---------- editor ---------- */
 function render(){var has=S.secs.length>0;$('emptyBox').style.display=has?'none':'block';var e=$('editor');e.hidden=!has;e.style.display=has?'flex':'none';
-  ['btnCopy','btnDown','btnPub'].forEach(function(id){$(id).disabled=!has});$('btnUndo').disabled=!S.hist.length;
+  ['btnPub'].forEach(function(id){$(id).disabled=!has});$('btnUndo').disabled=!S.hist.length;
   if(!has)return;renderRail();renderRows();renderCounts();renderKpis()}
 function renderRail(){var sec=curSec();var CH=S.secs.map(function(s){var rc=s.items.filter(dudoso).length;return '<button class="chip'+(s.id===sec.id?' on':'')+'" data-s="'+esc(s.id)+'">'+esc(s.titulo)+' <span style="opacity:.7;font-weight:500">'+s.items.length+'</span>'+(rc?'<span class="b">'+rc+'</span>':'')+'</button>'});railPut(CH,sec);$('secT').value=sec.titulo;$('secN').value=sec.nota||''}
 function renderRows(){var sec=curSec();var list=sec.items.filter(function(i){return !S.filtro||dudoso(i)});
