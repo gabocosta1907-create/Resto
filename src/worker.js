@@ -49,7 +49,7 @@ const precioOk=p=>p==null||p===''||(typeof p==='number'&&p>=0&&p<1e8)||(typeof p
 function limpiar(p,slug){
   const av=[],er=[];
   if(!p||typeof p!=='object'||!p.resto||!Array.isArray(p.secciones))return{er:['El archivo no es una carta del Agente (faltan resto o secciones).']};
-  const R=p.resto,o={resto:{layout:'hojas',listado:'conciso',estado:slug}};
+  const R=p.resto,o={resto:{layout:'hojas',listado:R.listado==='visual'?'visual':'conciso',estado:slug}};
   o.resto.nombre=txt(R.nombre,60);if(!o.resto.nombre)er.push('Falta el nombre del comercio.');
   for(const k of['subtitulo','bajada','direccion','horario'])if(R[k])o.resto[k]=txt(R[k],120);
   if(R.whatsapp)o.resto.whatsapp=String(R.whatsapp).replace(/[^\d+]/g,'').slice(0,20);
@@ -215,7 +215,7 @@ async function equipo(env,req,p,q){
     const base=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');if(!base)return J({error:'no encuentro la versión publicada'},404);
     const g=b.grafica&&typeof b.grafica==='object'?b.grafica:{},G=g.resto&&typeof g.resto==='object'?g.resto:{};
     const q=JSON.parse(JSON.stringify(base));q.resto=q.resto||{};
-    for(const k of['tema','logo','logoAlto','leyenda','portada'])delete q.resto[k];
+    for(const k of['tema','logo','logoAlto','leyenda','portada'])delete q.resto[k];if(G.listado==='visual'||G.listado==='conciso')q.resto.listado=G.listado;
     q.resto.tema=G.tema;for(const k of['logo','logoAlto','leyenda','portada'])if(G[k]!==undefined)q.resto[k]=G[k];
     if(g.heros&&typeof g.heros==='object')for(const sc of q.secciones||[])if(Object.prototype.hasOwnProperty.call(g.heros,sc.id)){const f=g.heros[sc.id];if(f&&typeof f==='object'&&f.src)sc.foto=f;else delete sc.foto}
     const L=limpiar(q,slug);if(L.er.length)return J({error:'La gráfica tiene errores',errores:L.er},422);
