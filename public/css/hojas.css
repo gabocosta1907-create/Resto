@@ -158,6 +158,7 @@ html.ptv,html.ptv body{overflow:hidden}
 .col2 .it .p{color:var(--ac)}.col2 .btn-v,.col2 .mozo{background:var(--cab);color:var(--cabtx)}
 .col2 .indice{background:color-mix(in srgb,var(--bg) 93%,var(--tx))}
 /* Instagram: botón flotante arriba a la derecha; solo si el comercio cargó su cuenta */
-.ig{position:absolute;right:54px;top:70px;z-index:5;width:46px;height:46px;color:#D93245;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-decoration:none}
+.ig{position:absolute;right:16px;top:40px;z-index:5;height:44px;padding:0 14px 0 16px;gap:8px;color:#D93245;display:inline-flex;align-items:center;justify-content:center;border-radius:99px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-decoration:none}
 .ig:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ig svg{width:27px;height:27px;display:block}
+.ig span{font:700 14px/1 var(--fb);letter-spacing:.01em;white-space:nowrap}
