@@ -60,7 +60,7 @@ function limpiar(p,slug){
   const T=R.tema||{};const tm={escala:'fina',pesoTitulos:400};
   for(const k of['fondo','texto','acento','cabecera','cabeceraTexto','piedra'])if(COLOR.test(String(T[k]||'')))tm[k]=T[k];else if(k!=='piedra')er.push('Falta el color «'+k+'» del estilo.');
   tm.titulos=esFuente(T.titulos)?T.titulos:'Newsreader';tm.cuerpo=esFuente(T.cuerpo)&&T.cuerpo!=='DM Serif Display'?T.cuerpo:'DM Sans';{const pw=Number(T.pesoTitulos)||400;tm.pesoTitulos=FUENTES[tm.titulos].reduce((x,y)=>Math.abs(y-pw)<Math.abs(x-pw)?y:x)}
-  {const tmx=Math.round(Number(T.textoMas));if(Number.isFinite(tmx)&&tmx>=1&&tmx<=10)tm.textoMas=tmx}
+  if(Number(T.paleta)===2)tm.paleta=2;{const tmx=Math.round(Number(T.textoMas));if(Number.isFinite(tmx)&&tmx>=1&&tmx<=10)tm.textoMas=tmx}
   if(!tm.piedra)tm.piedra=tm.acento;o.resto.tema=tm;
   if(o.resto.logo&&R.portada&&['piedra','papel','cemento','lino'].includes(R.portada.textura)){const pt={textura:R.portada.textura,ms:Math.min(4000,Math.max(800,Number(R.portada.ms)||2000))};if(COLOR.test(String(R.portada.color||'')))pt.color=R.portada.color;if(typeof R.portada.logo==='string'&&R.portada.logo.length<=90000&&LOGO.test(R.portada.logo))pt.logo=R.portada.logo;o.resto.portada=pt}
   const ids=new Set();let ni=0;o.secciones=[];
