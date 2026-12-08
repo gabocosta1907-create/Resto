@@ -72,6 +72,8 @@ const fmt=p=>'$'+String(p).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3200)};
 try{who=await api('/api/yo')}catch(e){app.innerHTML='<div class="cent"><b>No tenés acceso.</b><p>Abrí el link o el QR que te dejó nuestro equipo.</p></div>';return}
 base=await (await fetch('/'+who.slug+'/resto.json')).json();
+let conf=[];async function cargarConf(){try{conf=who.marian&&who.marian.estado==='vinculado'?((await api('/api/portal/confirmaciones')).pedidos||[]):[]}catch(e){conf=[]}}
+await cargarConf();
 async function cargar(){est=await (await fetch('/api/estado/'+who.slug,{cache:'no-cache'})).json();pintar()}
 function secs(){const C=est.cats||{},M=C.mod||{},O=C.orden||[],L=[...base.secciones.map(s=>({...s,titulo:(M[s.id]&&M[s.id].titulo)||s.titulo,oculta:M[s.id]&&M[s.id].oculta!==undefined?!!M[s.id].oculta:!!s.oculta,nueva:false})),...(C.altas||[]).map(a=>({id:a.id,titulo:(M[a.id]&&M[a.id].titulo)||a.titulo,oculta:!!(M[a.id]&&M[a.id].oculta),items:[],nueva:true}))],pos=new Map(L.map((s,i)=>[s.id,O.indexOf(s.id)<0?1e6+i:O.indexOf(s.id)]));return L.sort((a,b)=>pos.get(a.id)-pos.get(b.id))}
 function lista(s){const e=est;const its=(s.items||[]).filter(i=>!(e.bajas||[]).includes(i.id)).map(i=>{const o=(e.items||{})[i.id]||{};return {id:i.id,n:o.nombre||i.nombre,d:o.desc!==undefined?o.desc:i.desc,p:o.precio!=null?o.precio:i.precio,v:(i.variantes||[]).map(v=>({n:v.n,p:o.vp&&o.vp[v.n]!=null?o.vp[v.n]:v.p})),off:!!o.off}});
@@ -86,6 +88,7 @@ const pn=(id,tit,badge,al,cont,extra)=>`<section class="pn${panelAb.has(id)?' on
 function pintar(){
  const SU=suspendidos();
  let h=`<header><b>${esc(base.resto.nombre||'Mi carta')}</b><button id="und">Deshacer</button></header><main>`;
+  if(conf.length)h+=`<section class="pn on conf"><div class="ph" style="cursor:default"><span>Marian confirmó ${conf.length===1?'un pedido':conf.length+' pedidos'}</span><em class="al">Esperan tu Ok</em></div><div class="pb">${conf.map(p=>`<div style="padding:12px 0;border-top:1px solid #eadfd2"><b>Pedido n.º ${p.id}</b> · ${fmt(p.total||0)}${p.fechaEntrega?` · entrega ${esc(p.fechaEntrega)}`:''}<ul style="margin:6px 0 4px;padding-left:18px;font-size:14px">${(p.items||[]).map(i=>`<li>${i.cantidad} × ${esc(i.nombre)}</li>`).join('')}</ul>${p.notaMarian?`<p style="margin:4px 0;font-size:14px"><i>Marian: ${esc(p.notaMarian)}</i></p>`:''}<div class="row"><button class="go" data-a="pok" data-id="${p.id}">Ok, es mío</button><button data-a="pno" data-id="${p.id}" style="min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #2B2B2B;background:#fff;color:#2B2B2B;font:600 15px system-ui;cursor:pointer">No fui yo</button></div></div>`).join('')}</div></section>`;
  h+=pn('susp','Suspendidos',SU.length,SU.length>0,SU.length?SU.map(x=>`<div class="sus" data-id="${esc(x.id)}"><div><b>${esc(x.n)}</b><small>${esc(x.s)}</small></div><button data-a="reactivar">Reactivar</button></div>`).join(''):'<div class="vac">No hay nada suspendido. Todo está disponible en la carta.</div>');
  let cart='';
  secs().forEach(s=>{const L=lista(s),on=catAb===s.id;
@@ -125,6 +128,7 @@ app.addEventListener('click',async e=>{
    $('#cu').onclick=()=>{cerrar();op({op:'catMover',id:sid,dir:-1})};$('#cd').onclick=()=>{cerrar();op({op:'catMover',id:sid,dir:1})};
    $('#co').onclick=()=>{cerrar();op({op:s.oculta?'catMostrar':'catOcultar',id:sid})};
    if($('#ce'))$('#ce').onclick=()=>{cerrar();pregunta('¿Eliminar la categoría «'+s.titulo+'»? Se borran también los platos que agregaste en ella. Se puede deshacer.','Eliminar').then(y=>{if(y)op({op:'catEliminar',id:sid})})}})}
+ if(a==='pok'||a==='pno'){const id=Number(b.dataset.id),ok=a==='pok',enviar=()=>api('/api/portal/ok',{method:'POST',body:JSON.stringify({pedido:id,accion:ok?'ok':'desconozco'})}).then(async()=>{await cargarConf();pintar();toast(ok?'Listo, confirmaste el pedido':'Avisamos a Marian que no fue tuyo')}).catch(e=>toast(e.message||'No se pudo registrar'));return ok?enviar():pregunta('¿Confirmás que NO hiciste este pedido? Se lo avisamos a Marian y queda rechazado.','Sí, no fui yo').then(y=>{if(y)enviar()})}
  if(a==='plegar'){const s=b.dataset.s;catAb=catAb===s?null:s;return pintar()}
  if(a==='gratto'){window.open('https://gratto.marianacaci.com/s/#t='+encodeURIComponent(tok),'_blank','noopener');return}
  if(a==='marir'){const w=window.open('','_blank');return abrirMarian(w)}

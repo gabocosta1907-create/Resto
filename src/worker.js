@@ -734,6 +734,21 @@ const app={
         await env.ESTADO.put(ck,String(n+1),{expirationTtl:172800});
         return J({ok:true,url:PORTAL(env)+r.j.ruta});
       }
+      if(q.rol==='comercio'&&req.method==='GET'&&p==='/api/portal/confirmaciones'){
+        // Pedidos enviados con el mail de este comercio que Marian ya confirmó y esperan su Ok (vuelta de seguridad).
+        const mail=env.RESTO_SVC_KEY?await env.ESTADO.get('pm:'+slug):null;if(!mail)return J({pedidos:[]});
+        const r=await portal(env,'/api/svc/confirmaciones',{email:mail});
+        return J({pedidos:r.ok&&Array.isArray(r.j.pedidos)?r.j.pedidos:[]});
+      }
+      if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/portal/ok'){
+        const mail=env.RESTO_SVC_KEY?await env.ESTADO.get('pm:'+slug):null;if(!mail)return J({error:'esta carta no está vinculada a un comercio del portal'},403);
+        let b;try{b=await req.json()}catch(e){return J({error:'pedido inválido'},400)}
+        const accion=b&&b.accion==='desconozco'?'desconozco':b&&b.accion==='ok'?'ok':null,pedido=Math.floor(Number(b&&b.pedido));
+        if(!accion||!(pedido>0))return J({error:'pedido inválido'},400);
+        const r=await portal(env,'/api/svc/ok',{email:mail,pedido,accion});
+        if(!r.ok)return J({error:r.j&&r.j.error||'no pude registrar tu respuesta; probá de nuevo'},r.status===404?404:502);
+        return J({ok:true,accion});
+      }
       if(req.method==='POST'&&p==='/api/reposicion'){
         if(!env.RESTO_SVC_KEY||!(await agOn(env,slug)))return J({error:'el pedido a Marian no está activado para esta carta'},403);
         const mail=await env.ESTADO.get('pm:'+slug);if(!mail)return J({error:'esta carta no está vinculada a un comercio del portal'},403);
