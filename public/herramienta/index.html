@@ -38,7 +38,7 @@ main{max-width:620px;margin:0 auto;padding:8px 16px 90px}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .dlg.on{display:flex}.dlg .c{max-height:85vh;overflow:auto;background:#fff;width:100%;max-width:620px;border-radius:18px 18px 0 0;padding:20px 16px 24px}
 .dlg h3{margin:0 0 12px;font-size:18px}.dlg input,.dlg textarea{width:100%;font:16px system-ui;padding:12px;border:1px solid var(--line);border-radius:10px;margin:0 0 10px}
-.dlg .row{display:flex;gap:8px}.dlg .row button{flex:1}.dlg .go{background:#2B2B2B;color:#fff;border-color:#2B2B2B}
+.dlg .ct{display:flex;align-items:center;gap:8px;margin:0 0 12px}.dlg .ct h3{flex:1;margin:0}.dlg .ct .arr{flex:none;width:48px;height:48px;padding:0;font-size:26px;line-height:1;font-weight:700}.dlg .row{display:flex;gap:8px}.dlg .row button{flex:1}.dlg .go{background:#2B2B2B;color:#fff;border-color:#2B2B2B}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2B2B2B;color:#fff;padding:12px 18px;border-radius:12px;max-width:90%;z-index:10;display:none;font-size:15px}
 .err{color:var(--no)}.cent{padding:60px 20px;text-align:center}
 .ag{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
@@ -76,7 +76,7 @@ async function cargar(){est=await (await fetch('/api/estado/'+who.slug,{cache:'n
 function secs(){const C=est.cats||{},M=C.mod||{},O=C.orden||[],L=[...base.secciones.map(s=>({...s,titulo:(M[s.id]&&M[s.id].titulo)||s.titulo,oculta:M[s.id]&&M[s.id].oculta!==undefined?!!M[s.id].oculta:!!s.oculta,nueva:false})),...(C.altas||[]).map(a=>({id:a.id,titulo:(M[a.id]&&M[a.id].titulo)||a.titulo,oculta:!!(M[a.id]&&M[a.id].oculta),items:[],nueva:true}))],pos=new Map(L.map((s,i)=>[s.id,O.indexOf(s.id)<0?1e6+i:O.indexOf(s.id)]));return L.sort((a,b)=>pos.get(a.id)-pos.get(b.id))}
 function lista(s){const e=est;const its=(s.items||[]).filter(i=>!(e.bajas||[]).includes(i.id)).map(i=>{const o=(e.items||{})[i.id]||{};return {id:i.id,n:o.nombre||i.nombre,d:o.desc!==undefined?o.desc:i.desc,p:o.precio!=null?o.precio:i.precio,v:(i.variantes||[]).map(v=>({n:v.n,p:o.vp&&o.vp[v.n]!=null?o.vp[v.n]:v.p})),off:!!o.off}});
  (e.altas||[]).filter(a=>a.seccion===s.id).forEach(a=>its.push({id:a.id,n:a.nombre,d:a.desc,p:a.precio,v:[],off:false,nuevo:true}));return its}
-const panelAb=new Set(['susp']),catAbs=new Set();
+const panelAb=new Set(['susp']);let catAb=null;
 const hoy=()=>new Date().toISOString().slice(0,10);
 let hist=[];const HK=()=>'resto_hist_'+who.slug;
 try{hist=(JSON.parse(localStorage.getItem(HK())||'[]')||[]).filter(x=>x.d===hoy())}catch(e){}
@@ -88,7 +88,7 @@ function pintar(){
  let h=`<header><b>${esc(base.resto.nombre||'Mi carta')}</b><button id="und">Deshacer</button></header><main>`;
  h+=pn('susp','Suspendidos',SU.length,SU.length>0,SU.length?SU.map(x=>`<div class="sus" data-id="${esc(x.id)}"><div><b>${esc(x.n)}</b><small>${esc(x.s)}</small></div><button data-a="reactivar">Reactivar</button></div>`).join(''):'<div class="vac">No hay nada suspendido. Todo está disponible en la carta.</div>');
  let cart='';
- secs().forEach(s=>{const L=lista(s),on=catAbs.has(s.id);
+ secs().forEach(s=>{const L=lista(s),on=catAb===s.id;
   cart+=`<div class="cat${on?' on':''}${s.oculta?' ocu':''}"><button class="tg" data-a="plegar" data-s="${esc(s.id)}" aria-expanded="${on}"><i></i><span>${esc(s.titulo)} <small>${s.oculta?'oculta':L.length}</small></span></button>${s.oculta?'':`<button class="ad" data-a="agregar" data-s="${esc(s.id)}">+ Agregar</button>`}<button class="ad op" data-a="catmenu" data-s="${esc(s.id)}" aria-label="Opciones de ${esc(s.titulo)}">⋯</button></div>`;
   if(on){cart+='<div class="cb">';L.forEach(i=>{cart+=`<div class="it${i.off?' off':''}" data-id="${esc(i.id)}"><div><div class="n">${esc(i.n)}</div>${i.off?'<div class="tag">SUSPENDIDO · se ve agotado en la carta</div>':''}</div><button class="sw" data-a="${i.off?'reactivar':'suspender'}">${i.off?'Reactivar':'Suspender'}</button>
    <div class="s">${i.v.length?i.v.map(v=>esc(v.n)+' '+fmt(v.p)).join(' · '):(i.p!=null?fmt(i.p):'')}</div>
@@ -109,7 +109,7 @@ function pregunta(msg,si){return new Promise(res=>{const o=document.createElemen
  p.textContent=msg;bt.className='bt';n.textContent='Cancelar';a.textContent=si||'Aceptar';a.className='ok';bt.append(n,a);d.append(p,bt);o.append(d);document.body.append(o);
  const f=v=>{document.removeEventListener('keydown',k,true);o.remove();res(v)};const k=e=>{if(e.key==='Escape'){e.preventDefault();f(false)}};
  document.addEventListener('keydown',k,true);n.onclick=()=>f(false);a.onclick=()=>f(true);o.onclick=e=>{if(e.target===o)f(false)};n.focus()})}
-const dlg=(html,on)=>{$('#dc').innerHTML=html;$('#dlg').classList.add('on');on&&on();const c=()=>$('#dlg').classList.remove('on');$('#dc').querySelectorAll('[data-x]').forEach(b=>b.onclick=c);return c};
+const dlg=(html,on)=>{$('#dlg').onclick=null;$('#dc').innerHTML=html;$('#dlg').classList.add('on');on&&on();const c=()=>$('#dlg').classList.remove('on');$('#dc').querySelectorAll('[data-x]').forEach(b=>b.onclick=c);return c};
 async function op(b){try{const r=await api('/api/op',{method:'POST',body:JSON.stringify(b)});est=r.estado;pintar();toast(r.msg)}catch(e){toast('No se pudo: '+e.message)}}
 const buscar=id=>{for(const s of secs()){const x=lista(s).find(i=>i.id===id);if(x)return x}};
 app.addEventListener('click',async e=>{
@@ -119,12 +119,13 @@ app.addEventListener('click',async e=>{
  if(a==='quitar')return dlg(`<h3>¿Quitar «${esc(it.n)}» de la carta?</h3><p>Se puede deshacer desde el botón Deshacer.</p><div class="row"><button data-x>Cancelar</button><button class="go" id="ok">Quitar</button></div>`,()=>$('#ok').onclick=()=>{$('#dlg').classList.remove('on');op({op:'quitar',id})});
  if(a==='catnueva')return dlg(`<h3>Nueva categoría</h3><input id="cn" placeholder="Nombre, ej. Promos" maxlength="60"><div class="row"><button data-x>Cancelar</button><button class="go" id="ok">Crear</button></div>`,()=>{$('#cn').focus();$('#ok').onclick=()=>{const t=$('#cn').value.trim();if(!t)return toast('Escribí el nombre');$('#dlg').classList.remove('on');panelAb.add('carta');op({op:'catCrear',titulo:t})}});
  if(a==='catmenu'){const s=secs().find(x=>x.id===b.dataset.s);if(!s)return;const sid=s.id,cerrar=()=>$('#dlg').classList.remove('on');
-  return dlg(`<h3>${esc(s.titulo)}</h3><label style="display:block;font-size:14px;margin:0 0 4px">Nombre de la categoría</label><input id="cn" value="${esc(s.titulo)}" maxlength="60"><div class="row"><button data-x>Cerrar</button><button class="go" id="ok">Guardar nombre</button></div><div class="row" style="margin-top:14px"><button id="cu">↑ Subir</button><button id="cd">↓ Bajar</button><button id="co">${s.oculta?'Mostrar':'Ocultar'}</button>${s.nueva?'<button class="q" id="ce">Eliminar</button>':''}</div><p style="font-size:13px;opacity:.7;margin-top:10px">${s.nueva?'Eliminar borra la categoría y los platos que agregaste en ella.':'Las categorías originales no se eliminan: ocultarlas las saca de la carta y se pueden volver a mostrar.'}</p>`,()=>{
+  return dlg(`<div class="ct"><h3>${esc(s.titulo)}</h3><button class="arr" id="cu" aria-label="Subir" title="Subir">↑</button><button class="arr" id="cd" aria-label="Bajar" title="Bajar">↓</button></div><label style="display:block;font-size:14px;margin:0 0 4px">Nombre de la categoría</label><input id="cn" value="${esc(s.titulo)}" maxlength="60"><div class="row"><button class="go" id="ok">Guardar nombre</button><button id="co">${s.oculta?'Mostrar':'Ocultar'}</button>${s.nueva?'<button class="q" id="ce">Eliminar</button>':''}</div><p style="font-size:13px;opacity:.7;margin-top:10px">${s.nueva?'Eliminar borra la categoría y los platos que agregaste en ella.':'Las categorías originales no se eliminan: ocultarlas las saca de la carta y se pueden volver a mostrar.'}</p>`,()=>{
+   $('#dlg').onclick=e=>{if(e.target.id==='dlg')cerrar()};
    $('#ok').onclick=()=>{const t=$('#cn').value.trim();if(!t)return toast('El nombre no puede quedar vacío');if(t===s.titulo)return toast('No hay cambios');cerrar();op({op:'catRenombrar',id:sid,titulo:t})};
    $('#cu').onclick=()=>{cerrar();op({op:'catMover',id:sid,dir:-1})};$('#cd').onclick=()=>{cerrar();op({op:'catMover',id:sid,dir:1})};
    $('#co').onclick=()=>{cerrar();op({op:s.oculta?'catMostrar':'catOcultar',id:sid})};
    if($('#ce'))$('#ce').onclick=()=>{cerrar();pregunta('¿Eliminar la categoría «'+s.titulo+'»? Se borran también los platos que agregaste en ella. Se puede deshacer.','Eliminar').then(y=>{if(y)op({op:'catEliminar',id:sid})})}})}
- if(a==='plegar'){const s=b.dataset.s;catAbs.has(s)?catAbs.delete(s):catAbs.add(s);return pintar()}
+ if(a==='plegar'){const s=b.dataset.s;catAb=catAb===s?null:s;return pintar()}
  if(a==='gratto'){window.open('https://gratto.marianacaci.com/s/#t='+encodeURIComponent(tok),'_blank','noopener');return}
  if(a==='marir'){const w=window.open('','_blank');return abrirMarian(w)}
  if(a==='marsol'){const m=($('#mm')||{}).value||'';return api('/api/portal/solicitar',{method:'POST',body:JSON.stringify({email:m})}).then(r=>{who.marian={estado:r.estado==='vinculado'?'vinculado':'pendiente',mail:r.mail};pintar();toast(r.estado==='vinculado'?'Listo, ya tenés acceso al portal.':'Listo. Lo confirma nuestro equipo.')}).catch(e=>toast(e.message))}
