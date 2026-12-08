@@ -121,7 +121,10 @@ function layout(){H.forEach((h,i)=>{const e=h.el;e.classList.remove('mov');e.sty
  else{e.style.transform=i<cur?'translateX(-100%)':'none';e.style.visibility='hidden';e.style.zIndex=i<cur?i:N-i}
  e.inert=i!==cur;e.setAttribute('aria-hidden',i===cur?'false':'true')})}
 function settleNow(){if(endFn){const f=endFn;endFn=null;clearTimeout(tm);f()}}
-function after(prev){const h=H[cur];if(typeof prev==='number'&&prev>=0&&prev!==cur&&window.__hintSwiped)window.__hintSwiped();setTimeout(()=>window.__hintCheck&&window.__hintCheck(),700);
+const igEl=document.querySelector('.ig');
+function posIg(){if(!igEl)return;const h=H[cur]&&H[cur].el,t=h&&h.querySelector('.tit'),pr=igEl.offsetParent;if(!t||!pr){igEl.style.top='';return}const tr=t.getBoundingClientRect(),br=pr.getBoundingClientRect();igEl.style.top=Math.round(tr.top-br.top+tr.height/2-igEl.offsetHeight/2)+'px'}
+addEventListener('resize',posIg);document.fonts&&document.fonts.ready&&document.fonts.ready.then(posIg);
+function after(prev){posIg();const h=H[cur];if(typeof prev==='number'&&prev>=0&&prev!==cur&&window.__hintSwiped)window.__hintSwiped();setTimeout(()=>window.__hintCheck&&window.__hintCheck(),700);
  $$('a',tira).forEach((a,i)=>i===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
  $$('a',full).forEach((a,i)=>i===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
  const a=tira.children[cur];if(a)tira.scrollTo({left:a.offsetLeft-(tira.clientWidth-a.offsetWidth)/2,behavior:reduce.matches?'auto':'smooth'});
