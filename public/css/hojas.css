@@ -156,3 +156,7 @@ html.ptv,html.ptv body{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.pt.sale{transform:none;opacity:0;transition:opacity .3s ease}}
 /* Paleta v2 (tema.paleta=2, la fija el Agente): precios en el color de acento y botones llenos con los colores de «Botones» y «Texto botón». Las cartas anteriores no cambian. */
 .col2 .it .p{color:var(--ac)}.col2 .btn-v,.col2 .mozo{background:var(--cab);color:var(--cabtx)}
+.col2 .indice{background:color-mix(in srgb,var(--bg) 93%,var(--tx))}
+/* Instagram: botón flotante arriba a la derecha; solo si el comercio cargó su cuenta */
+.ig{position:absolute;right:12px;top:calc(var(--hh) + 10px);z-index:5;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--tx);border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);text-decoration:none}
+.ig:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
