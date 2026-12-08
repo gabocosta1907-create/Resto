@@ -109,11 +109,11 @@ body:not(.rg) #rgBar{display:none}
   <section class="left" aria-label="Fotos de la carta">
     <div>
       <label class="lbl" for="local">NOMBRE DEL LOCAL</label>
-      <input class="field" id="local" placeholder="Por ejemplo: Café del Centro">
+      <input class="field" id="local" autocomplete="off" placeholder="Por ejemplo: Café del Centro">
     </div>
     <div>
       <label class="lbl" for="mapa">LINK DE GOOGLE MAPS (OPCIONAL)</label>
-      <input class="field" id="mapa" inputmode="url" placeholder="https://www.google.com/maps/place/…">
+      <input class="field" id="mapa" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://www.google.com/maps/place/…">
       <div id="mapaMsg" style="font-size:12px;margin-top:4px;opacity:.75">Lo pegás vos: el Agente no lo busca ni lo inventa. Activa el botón «Dejar mi reseña» en la carta.</div>
       <label class="lbl" for="tono" style="display:none">TONO DE LA CARTA</label>
       <select class="field" id="tono" style="display:none"><option value="claro">Claro (fondo claro)</option><option value="oscuro">Oscuro (fondo oscuro)</option></select>
