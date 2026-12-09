@@ -305,11 +305,12 @@ async function equipo(env,req,p,q){
     const out=[],vistos=new Set();
     const nom=async(s,n)=>{try{const c=await env.ESTADO.get(`cv:${s}:${n}`,'json');return c&&c.resto&&c.resto.nombre||null}catch(e){return null}};
     const [anK,cnK]=await Promise.all([env.ESTADO.list({prefix:'anu:'}),env.ESTADO.list({prefix:'cn:'})]);
-    const anR=await Promise.all(anK.keys.map(async k=>{const s=k.name.slice(4);const an=await env.ESTADO.get(k.name,'json');if(!an||!SLUG.test(s))return null;return {slug:s,estado:'anulada',n:an.pub&&an.pub.n,nombre:await nom(s,an.pub&&an.pub.n),t:an.t||null}}));
+    const hj=await hojasDe(env).catch(()=>[]);
+    const anR=await Promise.all(anK.keys.map(async k=>{const s=k.name.slice(4);const an=await env.ESTADO.get(k.name,'json');if(!an||!SLUG.test(s))return null;const [pm,pq]=await Promise.all([env.ESTADO.get('pm:'+s),env.ESTADO.get('pmq:'+s)]);return {slug:s,estado:'anulada',n:an.pub&&an.pub.n,nombre:await nom(s,an.pub&&an.pub.n),t:an.t||null,marian:pm||(pq?'solicitud pendiente':null),hojas:hj.filter(h=>h.slug===s).length}}));
     for(const r of anR)if(r){vistos.add(r.slug);out.push(r)}
     const bR=await Promise.all(cnK.keys.map(async k=>{const s=k.name.slice(3);if(vistos.has(s)||!SLUG.test(s))return null;
       const [pb,ct]=await Promise.all([env.ESTADO.get('pub:'+s),env.ESTADO.get('ct:'+s)]);if(pb||ct)return null;
-      const [n,ow]=await Promise.all([env.ESTADO.get(k.name,'json'),own(s)]);return {slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null}}));
+      const [n,ow]=await Promise.all([env.ESTADO.get(k.name,'json'),own(s)]);const [pm,pq]=await Promise.all([env.ESTADO.get('pm:'+s),env.ESTADO.get('pmq:'+s)]);return {slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null,marian:pm||(pq?'solicitud pendiente':null),hojas:hj.filter(h=>h.slug===s).length}}));
     for(const r of bR)if(r)out.push(r);
     return J(out);
   }
