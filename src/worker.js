@@ -43,6 +43,15 @@ const MAPA=/^https:\/\/(www\.google\.com\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|
 const ID=/^[a-z0-9][a-z0-9_-]{0,119}$/;
 const RATIO=/^\d{1,2}(\.\d+)?\/\d{1,2}(\.\d+)?$/;
 const aleatorio=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// Una sola vista previa en espera por carta: al crear una nueva se descarta la anterior. Se conservan la versión publicada, la anterior (para revertir) y el borrador vigente.
+// El borrador queda en bd:<slug> con su link privado, sin vencimiento, hasta que se publica o se descarta.
+async function nuevoBorrador(env,slug,n){
+  const pb=await env.ESTADO.get('pub:'+slug,'json'),ant=await env.ESTADO.get('bd:'+slug,'json');
+  const tok=aleatorio(16);await env.ESTADO.put('pv:'+tok,JSON.stringify({slug,n}));await env.ESTADO.put('bd:'+slug,JSON.stringify({n,tok,t:new Date().toISOString()}));
+  if(ant&&ant.tok)await env.ESTADO.delete('pv:'+ant.tok);
+  const keep=new Set([n,pb&&pb.n,pb&&pb.prev].filter(x=>x));
+  for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){const v=Number(k.name.split(':').pop());if(!keep.has(v))await env.ESTADO.delete(k.name)}
+  return tok}
 const urlOk=u=>typeof u==='string'&&u.length<500&&(/^https:\/\/[^\s"'<>]+$/.test(u)||/^\/img\/[\w./-]+$/.test(u));
 const precioOk=p=>p==null||p===''||(typeof p==='number'&&p>=0&&p<1e8)||(typeof p==='string'&&p.length<=30);
 
@@ -191,7 +200,7 @@ async function equipo(env,req,p,q){
     const out=[];const hj={};for(const h of await hojasDe(env))if(h.slug)(hj[h.slug]=hj[h.slug]||[]).push({c:h.codigo,t:h.tipo,d:h.desde});
     for(const s of sl){if(!SLUG.test(s))continue;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))continue;const pb=pubs[s];let c=null;
       try{c=pb?await env.ESTADO.get(`cv:${s}:${pb.n}`,'json'):await carta(env,req,s)}catch(x){}
-      out.push({slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:await agOn(env,s),gratto:!!(((await env.ESTADO.get('gr:'+s,'json'))||{}).on),imagenes:((await env.ESTADO.get('im:'+s,'json'))||{}).modo||'off',marian:!!(await env.ESTADO.get('pm:'+s)),marianMail:A.admin?(await env.ESTADO.get('pm:'+s))||null:undefined,pendiente:((await env.ESTADO.get('pmq:'+s,'json'))||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null})}
+      const bd=pb?await env.ESTADO.get('bd:'+s,'json'):null;out.push({slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bd&&bd.n!==pb.n&&(await env.ESTADO.get(`cv:${s}:${bd.n}`))?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:await agOn(env,s),gratto:!!(((await env.ESTADO.get('gr:'+s,'json'))||{}).on),imagenes:((await env.ESTADO.get('im:'+s,'json'))||{}).modo||'off',marian:!!(await env.ESTADO.get('pm:'+s)),marianMail:A.admin?(await env.ESTADO.get('pm:'+s))||null:undefined,pendiente:((await env.ESTADO.get('pmq:'+s,'json'))||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null})}
     return J(out);
   }
   if(req.method==='POST'&&p==='/api/equipo/borrador'){
@@ -204,7 +213,7 @@ async function equipo(env,req,p,q){
     await env.ESTADO.put('cn:'+slug,JSON.stringify(n));await env.ESTADO.put(`cv:${slug}:${n}`,JSON.stringify(L.o));
     if(!A.admin&&!(await own(slug)))await env.ESTADO.put('own:'+slug,JSON.stringify({op:A.id,nombre:A.nombre,hist:[{op:A.id,t:new Date().toISOString()}]}));
     await bit(env,A,'carta.borrador',slug,{n});
-    const tok=aleatorio(16);await env.ESTADO.put('pv:'+tok,JSON.stringify({slug,n}),{expirationTtl:604800});
+    const tok=await nuevoBorrador(env,slug,n);
     return J({ok:true,n,vista:`/p/${tok}/`,avisos:L.av,platos:L.ni,secciones:L.o.secciones.length});
   }
   // Reeditar SOLO la gráfica de una carta publicada: el servidor parte de la versión vigente y reemplaza únicamente los campos gráficos
@@ -226,7 +235,7 @@ async function equipo(env,req,p,q){
     const n=((await env.ESTADO.get('cn:'+slug,'json'))||0)+1;
     await env.ESTADO.put('cn:'+slug,JSON.stringify(n));await env.ESTADO.put(`cv:${slug}:${n}`,JSON.stringify(L.o));
     await bit(env,A,'carta.regrafica',slug,{n,base:pb.n});
-    const tok=aleatorio(16);await env.ESTADO.put('pv:'+tok,JSON.stringify({slug,n}),{expirationTtl:604800});
+    const tok=await nuevoBorrador(env,slug,n);
     return J({ok:true,n,vista:`/p/${tok}/`,avisos:L.av,platos:L.ni,secciones:L.o.secciones.length});
   }
   if(req.method==='POST'&&p==='/api/equipo/publicar'){
@@ -239,11 +248,24 @@ async function equipo(env,req,p,q){
       const bs=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');const d=bs?difContenido(bs,c):['no encuentro la versión vigente'];
       if(d.length)return J({error:'Esta gráfica no coincide con el contenido vigente y no se publica.',diferencias:d.slice(0,10)},409)}
     await env.ESTADO.put('pub:'+slug,JSON.stringify({n,prev:pb?pb.n:null,t:new Date().toISOString()}));
+    {const bd=await env.ESTADO.get('bd:'+slug,'json');if(bd){if(bd.tok)await env.ESTADO.delete('pv:'+bd.tok);await env.ESTADO.delete('bd:'+slug)}
+     const keep=new Set([n,pb&&pb.n]);for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){if(!keep.has(Number(k.name.split(':').pop())))await env.ESTADO.delete(k.name)}}
     await bit(env,A,'carta.publicar',slug,{n});
     const nuevo=!(await env.ESTADO.get('ct:'+slug));
     // Si el operador pidió Gratto al crear la carta, queda activado desde el primer momento (el supervisor entra con el mismo QR).
     if(b.gratto===true)await activarGratto(slug,true);
     return J({ok:true,url:'/'+slug+'/',herramienta:nuevo?await link(slug):null,gratto:b.gratto===true});
+  }
+  if(req.method==='POST'&&p==='/api/equipo/descartar'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    const pb=await env.ESTADO.get('pub:'+slug,'json'),bd=await env.ESTADO.get('bd:'+slug,'json');
+    if(!pb)return J({error:'esa carta no está publicada: para un borrador nunca publicado usá «Eliminar»'},409);
+    if(!bd||bd.n===pb.n)return J({error:'no hay vista previa en espera'},409);
+    if(bd.tok)await env.ESTADO.delete('pv:'+bd.tok);await env.ESTADO.delete('bd:'+slug);
+    if(bd.n!==pb.prev)await env.ESTADO.delete(`cv:${slug}:${bd.n}`);
+    await bit(env,A,'carta.descartar',slug,{n:bd.n});
+    return J({ok:true});
   }
   if(req.method==='POST'&&p==='/api/equipo/revertir'){
     if(!A.admin)return SOLOADM;
@@ -303,7 +325,7 @@ async function equipo(env,req,p,q){
     const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;let borr=0;
     for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){await env.ESTADO.delete(k.name);borr++}
     for(const k of (await env.ESTADO.list({prefix:'pv:'})).keys){const v=await env.ESTADO.get(k.name,'json');if(v&&v.slug===slug)await env.ESTADO.delete(k.name)}
-    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:'])await env.ESTADO.delete(k+slug);
+    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:','bd:'])await env.ESTADO.delete(k+slug);
     await bit(env,A,'carta.eliminar',slug,{versiones:borr,n,todo:b.todo===true,hojas:lib});
     return J({ok:true,versiones:borr,hojasLiberadas:lib.length});
   }
