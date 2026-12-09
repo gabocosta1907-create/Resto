@@ -197,10 +197,13 @@ async function equipo(env,req,p,q){
     // Comercios: cartas publicadas desde Equipo + cartas fijas con herramienta entregada (ct:).
     const pubs={};for(const k of (await env.ESTADO.list({prefix:'pub:'})).keys)pubs[k.name.slice(4)]=await env.ESTADO.get(k.name,'json');
     const sl=new Set(Object.keys(pubs));for(const k of (await env.ESTADO.list({prefix:'ct:'})).keys)sl.add(k.name.slice(3));
-    const out=[];const hj={};for(const h of await hojasDe(env))if(h.slug)(hj[h.slug]=hj[h.slug]||[]).push({c:h.codigo,t:h.tipo,d:h.desde});
-    for(const s of sl){if(!SLUG.test(s))continue;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))continue;const pb=pubs[s];let c=null;
-      try{c=pb?await env.ESTADO.get(`cv:${s}:${pb.n}`,'json'):await carta(env,req,s)}catch(x){}
-      const bd=pb?await env.ESTADO.get('bd:'+s,'json'):null;out.push({slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bd&&bd.n!==pb.n&&(await env.ESTADO.get(`cv:${s}:${bd.n}`))?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:await agOn(env,s),gratto:!!(((await env.ESTADO.get('gr:'+s,'json'))||{}).on),imagenes:((await env.ESTADO.get('im:'+s,'json'))||{}).modo||'off',marian:!!(await env.ESTADO.get('pm:'+s)),marianMail:A.admin?(await env.ESTADO.get('pm:'+s))||null:undefined,pendiente:((await env.ESTADO.get('pmq:'+s,'json'))||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null})}
+    const hj={};for(const h of await hojasDe(env))if(h.slug)(hj[h.slug]=hj[h.slug]||[]).push({c:h.codigo,t:h.tipo,d:h.desde});
+    const G=(k,t)=>env.ESTADO.get(k,t);
+    const res=await Promise.all([...sl].map(async s=>{if(!SLUG.test(s))return null;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))return null;const pb=pubs[s];
+      const [c,asis,gr,im,pm,pmq,bd]=await Promise.all([(pb?G(`cv:${s}:${pb.n}`,'json'):carta(env,req,s)).catch(()=>null),agOn(env,s),G('gr:'+s,'json'),G('im:'+s,'json'),G('pm:'+s),G('pmq:'+s,'json'),pb?G('bd:'+s,'json'):null]);
+      const bv=bd&&pb&&bd.n!==pb.n?await G(`cv:${s}:${bd.n}`):null;
+      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:A.admin?pm||null:undefined,pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
+    const out=res.filter(Boolean);
     return J(out);
   }
   if(req.method==='POST'&&p==='/api/equipo/borrador'){
@@ -297,12 +300,13 @@ async function equipo(env,req,p,q){
     if(!A.admin)return SOLOADM;
     const out=[],vistos=new Set();
     const nom=async(s,n)=>{try{const c=await env.ESTADO.get(`cv:${s}:${n}`,'json');return c&&c.resto&&c.resto.nombre||null}catch(e){return null}};
-    for(const k of (await env.ESTADO.list({prefix:'anu:'})).keys){const s=k.name.slice(4);const an=await env.ESTADO.get(k.name,'json');if(!an||!SLUG.test(s))continue;vistos.add(s);
-      out.push({slug:s,estado:'anulada',n:an.pub&&an.pub.n,nombre:await nom(s,an.pub&&an.pub.n),t:an.t||null})}
-    for(const k of (await env.ESTADO.list({prefix:'cn:'})).keys){const s=k.name.slice(3);if(vistos.has(s)||!SLUG.test(s))continue;
-      if(await env.ESTADO.get('pub:'+s)||await env.ESTADO.get('ct:'+s))continue;
-      const n=await env.ESTADO.get(k.name,'json');const ow=await own(s);
-      out.push({slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null})}
+    const [anK,cnK]=await Promise.all([env.ESTADO.list({prefix:'anu:'}),env.ESTADO.list({prefix:'cn:'})]);
+    const anR=await Promise.all(anK.keys.map(async k=>{const s=k.name.slice(4);const an=await env.ESTADO.get(k.name,'json');if(!an||!SLUG.test(s))return null;return {slug:s,estado:'anulada',n:an.pub&&an.pub.n,nombre:await nom(s,an.pub&&an.pub.n),t:an.t||null}}));
+    for(const r of anR)if(r){vistos.add(r.slug);out.push(r)}
+    const bR=await Promise.all(cnK.keys.map(async k=>{const s=k.name.slice(3);if(vistos.has(s)||!SLUG.test(s))return null;
+      const [pb,ct]=await Promise.all([env.ESTADO.get('pub:'+s),env.ESTADO.get('ct:'+s)]);if(pb||ct)return null;
+      const [n,ow]=await Promise.all([env.ESTADO.get(k.name,'json'),own(s)]);return {slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null}}));
+    for(const r of bR)if(r)out.push(r);
     return J(out);
   }
   if(req.method==='POST'&&p==='/api/equipo/eliminar'){
@@ -459,8 +463,10 @@ async function equipo(env,req,p,q){
   if(p==='/api/equipo/operadores'||p==='/api/equipo/operadores/revocar'||p==='/api/equipo/operadores/acceso'||p==='/api/equipo/operadores/estado'||p==='/api/equipo/operadores/cupo'||p==='/api/equipo/reasignar'||p==='/api/equipo/bitacora'){
     if(!A.admin)return SOLOADM;
     if(p==='/api/equipo/operadores'&&req.method==='GET'){
-      const cuenta={};for(const k of (await env.ESTADO.list({prefix:'own:'})).keys){const o=await env.ESTADO.get(k.name,'json');if(o&&o.op)cuenta[o.op]=(cuenta[o.op]||0)+1}
-      const hj=await hojasDe(env),out=[];for(const k of (await env.ESTADO.list({prefix:'op:'})).keys){const o=await env.ESTADO.get(k.name,'json');if(o){const mias=hj.filter(h=>h.op===o.id);out.push({id:o.id,nombre:o.nombre,activo:!!o.activo,bloqueado:!!o.bloq,creado:o.creado,ult:o.ult||null,comercios:cuenta[o.id]||0,cupo:Number(o.cupo)||0,hojasLibres:mias.filter(h=>!h.slug).length,hojasTotal:mias.length})}}
+      const [ownK,opK,hj]=await Promise.all([env.ESTADO.list({prefix:'own:'}),env.ESTADO.list({prefix:'op:'}),hojasDe(env)]);
+      const [ownV,opV]=await Promise.all([Promise.all(ownK.keys.map(k=>env.ESTADO.get(k.name,'json'))),Promise.all(opK.keys.map(k=>env.ESTADO.get(k.name,'json')))]);
+      const cuenta={};for(const o of ownV)if(o&&o.op)cuenta[o.op]=(cuenta[o.op]||0)+1;
+      const out=[];for(const o of opV){if(o){const mias=hj.filter(h=>h.op===o.id);out.push({id:o.id,nombre:o.nombre,activo:!!o.activo,bloqueado:!!o.bloq,creado:o.creado,ult:o.ult||null,comercios:cuenta[o.id]||0,cupo:Number(o.cupo)||0,hojasLibres:mias.filter(h=>!h.slug).length,hojasTotal:mias.length})}}
       return J(out);
     }
     if(p==='/api/equipo/operadores'&&req.method==='POST'){
@@ -683,7 +689,7 @@ async function etiqueta(env,p){
   const k=h.tipo==='mesas'&&m[2]?Number(m[2]):0,mesa=k>=h.desde&&k<h.desde+HOJA_N?k:0;
   return new Response(null,{status:302,headers:{location:'/'+h.slug+'/'+(mesa?'?m='+mesa:''),'cache-control':'no-store'}});
 }
-async function hojasDe(env){const o=[];for(const k of (await env.ESTADO.list({prefix:'et:'})).keys){const h=await env.ESTADO.get(k.name,'json');if(h)o.push({codigo:k.name.slice(3),tipo:h.tipo,desde:h.desde||null,slug:h.slug||null,op:h.op||null,t:h.t||null})}return o}
+async function hojasDe(env){const ks=(await env.ESTADO.list({prefix:'et:'})).keys;const hs=await Promise.all(ks.map(k=>env.ESTADO.get(k.name,'json')));const o=[];ks.forEach((k,i)=>{const h=hs[i];if(h)o.push({codigo:k.name.slice(3),tipo:h.tipo,desde:h.desde||null,slug:h.slug||null,op:h.op||null,t:h.t||null})});return o}
 
 const app={
   async fetch(req,env){

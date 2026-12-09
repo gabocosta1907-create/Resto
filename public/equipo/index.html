@@ -98,23 +98,30 @@ $('#salir').onclick=async()=>{if(await pregunta('¿Salir de la administración? 
 
 // ───────── Estado y pestañas ─────────
 const S={tab:'ops',ops:[],com:[],hojas:[],filtroOp:'',filtro:'todos',nuevo:null,fEti:'libres',fEtiOp:'',cajaEti:null};
-async function cargar(){const [o,c,h,d]=await Promise.all([api('/api/equipo/operadores'),api('/api/equipo/cartas'),api('/api/equipo/hojas'),api('/api/equipo/descartables').catch(()=>[])]);S.ops=o;S.com=c;S.hojas=h;S.desc=d;ajustarBajas()}
+// Cada pestaña pide solo lo suyo; lo ya cargado se reutiliza hasta que una acción lo invalida (recargar).
+const NECESITA={ops:['ops'],com:['ops','com','desc'],eti:['ops','hojas']};
+const CARGA={ops:()=>api('/api/equipo/operadores'),com:()=>api('/api/equipo/cartas'),hojas:()=>api('/api/equipo/hojas'),desc:()=>api('/api/equipo/descartables').catch(()=>[])};
+const faltaCargar=()=>NECESITA[S.tab].some(k=>!(S.ok||{})[k]);
+async function cargar(forzar){if(forzar)S.ok={};S.ok=S.ok||{};const ks=NECESITA[S.tab].filter(k=>!S.ok[k]);
+ const r=await Promise.all(ks.map(k=>CARGA[k]()));ks.forEach((k,i)=>{S[k]=r[i];S.ok[k]=true});ajustarBajas()}
 // Las listas de Cloudflare KV tardan hasta un par de minutos en reflejar un alta o una baja: mientras tanto se muestra lo que acabás de hacer.
 function ajustarBajas(){const H=S.hecho=S.hecho||{},now=Date.now();for(const k in H)if(now-H[k].t>240000)delete H[k];
- S.com=S.com.filter(c=>!(H[c.slug]&&(H[c.slug].acc==='anu'||H[c.slug].acc==='eli')));
- S.desc=(S.desc||[]).filter(d=>!(H[d.slug]&&(H[d.slug].acc==='eli'||H[d.slug].acc==='res')));
- for(const k in H)if(H[k].acc==='anu'&&!S.desc.some(d=>d.slug===k))S.desc.push({slug:k,estado:'anulada',nombre:H[k].nombre,n:H[k].n})}
+ if((S.ok||{}).com)S.com=S.com.filter(c=>!(H[c.slug]&&(H[c.slug].acc==='anu'||H[c.slug].acc==='eli')));
+ if((S.ok||{}).desc){S.desc=(S.desc||[]).filter(d=>!(H[d.slug]&&(H[d.slug].acc==='eli'||H[d.slug].acc==='res')));
+ for(const k in H)if(H[k].acc==='anu'&&!S.desc.some(d=>d.slug===k))S.desc.push({slug:k,estado:'anulada',nombre:H[k].nombre,n:H[k].n})}}
 async function iniciar(){
  try{const y=await api('/api/yo');if(y.rol!=='equipo')throw new Error('x')}catch(e){return entrar(tok?'Esa clave ya no es válida. Ingresala de nuevo.':'')}
  $('#salir').hidden=false;$('#quien').textContent='Sesión: administrador';
- try{await cargar()}catch(e){M.innerHTML=`<div class="card er">${esc(e.message)}</div>`;return}
+  try{await cargar(false)}catch(e){M.innerHTML=`<div class="card er">${esc(e.message)}</div>`;return}
  pintar()}
-function pintar(){
- const pend=S.com.filter(c=>c.pendiente).length;
+function pintar(cargando){
+ const pend=(S.ok||{}).com?S.com.filter(c=>c.pendiente).length:0;
  M.innerHTML=`<nav><button data-t="ops" class="${S.tab==='ops'?'on':''}">Operadores</button><button data-t="com" class="${S.tab==='com'?'on':''}">Comercios${pend?`<span class="n">${pend}</span>`:''}</button><button data-t="eti" class="${S.tab==='eti'?'on':''}">Etiquetas</button></nav><div id="vista"></div>`;
- M.querySelector('nav').onclick=e=>{const t=e.target.closest('button');if(t){S.tab=t.dataset.t;recargar()}};
+ M.querySelector('nav').onclick=e=>{const t=e.target.closest('button');if(t)ir(t.dataset.t)};
+ if(cargando){$('#vista').innerHTML='<p class="mut" style="padding:18px">Cargando…</p>';return}
  (S.tab==='ops'?vistaOps:S.tab==='eti'?vistaEti:vistaCom)()}
-async function recargar(){try{await cargar()}catch(e){toast(e.message,true)}pintar()}
+async function recargar(){try{await cargar(true)}catch(e){toast(e.message,true)}pintar()}
+async function ir(tab){S.tab=tab;if(faltaCargar())pintar(true);try{await cargar(false)}catch(e){toast(e.message,true)}pintar()}
 
 // ───────── Operadores ─────────
 function estadoOp(o){return !o.activo?'<span class="pill no">Dado de baja</span>':o.bloqueado?'<span class="pill av">Bloqueado</span>':'<span class="pill ok">Activo</span>'}
@@ -138,7 +145,7 @@ function vistaOps(){
    if(await run(cp,()=>api('/api/equipo/operadores/cupo',{id,cupo:Number(v)}),Number(v)?(o.nombre+' puede tener hasta '+v+' hoja(s) sin usar.'):(o.nombre+' ya no puede crear hojas.')))await recargar();return}
   const t=e.target.closest('button[data-v],button[data-q],button[data-b],button[data-r],button[data-x]');if(!t)return;
   const id=t.dataset.v||t.dataset.q||t.dataset.b||t.dataset.r||t.dataset.x,o=S.ops.find(x=>x.id===id);if(!o)return;
-  if(t.dataset.v){S.filtroOp=id;S.filtro='todos';S.tab='com';return pintar()}
+  if(t.dataset.v){S.filtroOp=id;S.filtro='todos';return ir('com')}
   if(t.dataset.q){if(!await pregunta('Esto reemplaza la clave de '+o.nombre+': el QR anterior deja de funcionar. Sus comercios no cambian. ¿Generar un QR nuevo?'))return;
    const j=await run(t,()=>api('/api/equipo/operadores/acceso',{id}),'QR nuevo generado.');if(j){S.nuevo={t:'QR nuevo',n:j.nombre,c:j.clave};await recargar();window.scrollTo(0,0)}return}
   if(t.dataset.b){if(!await pregunta('¿Bloquear a '+o.nombre+'? No podrá usar el Agente hasta que lo reactives. Conserva su clave y sus comercios.'))return;
