@@ -219,7 +219,7 @@ async function equipo(env,req,p,q){
     const res=await Promise.all([...sl].map(async s=>{if(!SLUG.test(s))return null;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))return null;const pb=pubs[s];
       const [c,asis,gr,im,pm,pmq,bd,wa]=await Promise.all([(pb?G(`cv:${s}:${pb.n}`,'json'):carta(env,req,s)).catch(()=>null),agOn(env,s),G('gr:'+s,'json'),G('im:'+s,'json'),G('pm:'+s),G('pmq:'+s,'json'),pb?G('bd:'+s,'json'):null,G('wa:'+s)]);
       const bv=bd&&pb&&bd.n!==pb.n?await G(`cv:${s}:${bd.n}`):null;
-      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:pm||null,whatsapp:wa||null,pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
+      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:pm||null,whatsapp:(()=>{if(!wa)return null;try{const o=JSON.parse(wa);return o&&typeof o==='object'?o:{n:String(o),nombre:'',rol:''}}catch(e){return null}})(),pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
     const out=res.filter(Boolean);
     return J(out);
   }
@@ -368,9 +368,12 @@ async function equipo(env,req,p,q){
     if(!(await puede(slug)))return NOES;
     const d=String(b.whatsapp==null?'':b.whatsapp).replace(/\D/g,'');
     if(d&&(d.length<8||d.length>15))return J({error:'el número tiene que tener entre 8 y 15 dígitos, con código de país (ej: 54 9 11 1234 5678)'},422);
-    if(d)await env.ESTADO.put('wa:'+slug,d);else await env.ESTADO.delete('wa:'+slug);
+    const nom=String(b.nombre||'').trim().slice(0,60),rol=String(b.rol||'').trim().toLowerCase();
+    if(d&&!['dueño','encargado','contacto'].includes(rol))return J({error:'elegí el rol: dueño, encargado o contacto'},422);
+    const w=d?{n:d,nombre:nom,rol}:null;
+    if(w)await env.ESTADO.put('wa:'+slug,JSON.stringify(w));else await env.ESTADO.delete('wa:'+slug);
     await bit(env,A,d?'contacto.whatsapp':'contacto.quitar',slug);
-    return J({ok:true,slug,whatsapp:d||null});
+    return J({ok:true,slug,whatsapp:w});
   }
   if(req.method==='POST'&&p==='/api/equipo/portal/resolver'){
     if(!A.admin)return SOLOADM;
