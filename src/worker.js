@@ -323,7 +323,7 @@ async function equipo(env,req,p,q){
     for(const r of anR)if(r){vistos.add(r.slug);out.push(r)}
     const bR=await Promise.all(cnK.keys.map(async k=>{const s=k.name.slice(3);if(vistos.has(s)||!SLUG.test(s))return null;
       const [pb,ct]=await Promise.all([env.ESTADO.get('pub:'+s),env.ESTADO.get('ct:'+s)]);if(pb||ct)return null;
-      const [n,ow]=await Promise.all([env.ESTADO.get(k.name,'json'),own(s)]);const [pm,pq]=await Promise.all([env.ESTADO.get('pm:'+s),env.ESTADO.get('pmq:'+s)]);return {slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null,marian:pm||(pq?'solicitud pendiente':null),hojas:hj.filter(h=>h.slug===s).length}}));
+      const [n,ow]=await Promise.all([env.ESTADO.get(k.name,'json'),own(s)]);const [pm,pq]=await Promise.all([env.ESTADO.get('pm:'+s),env.ESTADO.get('pmq:'+s)]);return {slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null,opId:ow&&ow.op||null,marian:pm||(pq?'solicitud pendiente':null),hojas:hj.filter(h=>h.slug===s).length}}));
     for(const r of bR)if(r)out.push(r);
     // El operador ve solo lo suyo; el administrador, todo. Cada borrador trae su vista previa si la tiene registrada.
     const mios=[];for(const r of out){if(!A.admin){const ow=await own(r.slug);if(!(ow&&ow.op===A.id))continue}
