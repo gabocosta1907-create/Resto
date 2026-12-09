@@ -935,7 +935,7 @@ $('pubPrev').addEventListener('click',async function(){
 renderFotos();if(loadDraft())render();
 try{var _re=JSON.parse(localStorage.getItem('agente-reedit')||'null');if(_re&&_re.slug&&S.secs.length){S.reedit=_re;document.body.classList.add('rg');document.title='Reeditar gráfica';
   var _h=document.querySelector('.top h1');if(_h)_h.textContent='Reeditar la gráfica';var _e=document.querySelector('.top .eyebrow');if(_e)_e.textContent='AGENTE DE CARTAS · SOLO ESTILO';
-  $('rgT').textContent='Gráfica de «'+(_re.nombre||S.local||_re.slug)+'» · /'+_re.slug+'/';$('rgBar').hidden=false;
+  $('rgT').textContent='Gráfica de «'+(_re.nombre||S.local||_re.slug)+'» · /'+_re.slug+'/'+(_re.pend?' · parte de la vista previa en espera':'');$('rgBar').hidden=false;
   var _d=document.querySelector('#pubDlg h2');if(_d)_d.textContent='Reeditar la gráfica';
   var _ab=function(){var b=$('btnPub');b.disabled=false;b.click()};$('rgAbrir').addEventListener('click',_ab);
   $('rgSalir').addEventListener('click',function(){['agente-reedit','agente-cartas-draft','agente-id'].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});location.reload()});
@@ -1107,7 +1107,7 @@ $('comLst').onclick=async function(e){var t=e.target.closest('[data-a]');if(!t)r
    if(R.portada&&R.portada.textura){id.tx=R.portada.textura;id.pc=hx(R.portada.color)?R.portada.color:(hx(T.cabecera)?T.cabecera:null)}
    localStorage.setItem('agente-cartas-draft',JSON.stringify(dr));
    if(id.pal||id.logo||id.tipo)localStorage.setItem('agente-id',JSON.stringify(id));else localStorage.removeItem('agente-id');
-   localStorage.setItem('agente-reedit',JSON.stringify({slug:sl,n:j.n,fondo:hx(T.fondo)?T.fondo:null,nombre:R.nombre||''}));
+   localStorage.setItem('agente-reedit',JSON.stringify({slug:sl,n:j.n,fondo:hx(T.fondo)?T.fondo:null,nombre:R.nombre||'',pend:!!j.pendiente}));
    location.reload()}
   catch(x){err(x)}t.disabled=false});
  if(a==='imagenes'){var im=$('im-'+sl).value;return run(t,function(){return api('/api/equipo/imagenes',{slug:sl,modo:im})},im==='off'?'Fotos apagadas':im==='operador'?'Fotos: solo las carga el operador':'Fotos: el comercio puede cargarlas')}

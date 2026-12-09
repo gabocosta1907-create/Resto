@@ -181,6 +181,9 @@ async function equipo(env,req,p,q){
     const pb=await env.ESTADO.get('pub:'+slug,'json');
     if(!pb)return J({error:'esa carta no se publicó desde el Agente: no se puede reeditar'},404);
     const c=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');if(!c)return J({error:'no encuentro la versión publicada'},404);
+    // Si hay una vista previa de gráfica en espera, la reedición parte de ella (no de lo publicado): así no se pierde el diseño ya trabajado.
+    const bd=await env.ESTADO.get('bd:'+slug,'json'),cb=bd&&bd.n!==pb.n?await env.ESTADO.get(`cv:${slug}:${bd.n}`,'json'):null;
+    if(cb&&cb._graf){await bit(env,A,'carta.reeditar',slug,{n:bd.n,pendiente:true});return J({ok:true,n:bd.n,pendiente:true,carta:cb})}
     await bit(env,A,'carta.reeditar',slug,{n:pb.n});
     return J({ok:true,n:pb.n,carta:c});
   }
@@ -227,7 +230,8 @@ async function equipo(env,req,p,q){
     const pb=await env.ESTADO.get('pub:'+slug,'json');if(!pb)return J({error:'esa carta no está publicada'},409);
     const base=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');if(!base)return J({error:'no encuentro la versión publicada'},404);
     const g=b.grafica&&typeof b.grafica==='object'?b.grafica:{},G=g.resto&&typeof g.resto==='object'?g.resto:{};
-    const q=JSON.parse(JSON.stringify(base));q.resto=q.resto||{};
+    const bd0=await env.ESTADO.get('bd:'+slug,'json'),pend=bd0&&bd0.n!==pb.n?await env.ESTADO.get(`cv:${slug}:${bd0.n}`,'json'):null;   // las fotos de cabecera ya elegidas en la vista previa en espera se conservan
+    const q=JSON.parse(JSON.stringify(pend&&pend._graf&&pend._graf.base===pb.n?pend:base));q.resto=q.resto||{};
     for(const k of['tema','logo','logoAlto','leyenda','portada','instagram'])delete q.resto[k];if(G.instagram)q.resto.instagram=G.instagram;if(G.listado==='visual'||G.listado==='conciso')q.resto.listado=G.listado;
     q.resto.tema=G.tema;for(const k of['logo','logoAlto','leyenda','portada'])if(G[k]!==undefined)q.resto[k]=G[k];
     if(g.heros&&typeof g.heros==='object')for(const sc of q.secciones||[])if(Object.prototype.hasOwnProperty.call(g.heros,sc.id)){const f=g.heros[sc.id];if(f&&typeof f==='object'&&f.src)sc.foto=f;else delete sc.foto}
