@@ -217,9 +217,9 @@ async function equipo(env,req,p,q){
     const hj={};for(const h of await hojasDe(env))if(h.slug)(hj[h.slug]=hj[h.slug]||[]).push({c:h.codigo,t:h.tipo,d:h.desde});
     const G=(k,t)=>env.ESTADO.get(k,t);
     const res=await Promise.all([...sl].map(async s=>{if(!SLUG.test(s))return null;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))return null;const pb=pubs[s];
-      const [c,asis,gr,im,pm,pmq,bd]=await Promise.all([(pb?G(`cv:${s}:${pb.n}`,'json'):carta(env,req,s)).catch(()=>null),agOn(env,s),G('gr:'+s,'json'),G('im:'+s,'json'),G('pm:'+s),G('pmq:'+s,'json'),pb?G('bd:'+s,'json'):null]);
+      const [c,asis,gr,im,pm,pmq,bd,wa]=await Promise.all([(pb?G(`cv:${s}:${pb.n}`,'json'):carta(env,req,s)).catch(()=>null),agOn(env,s),G('gr:'+s,'json'),G('im:'+s,'json'),G('pm:'+s),G('pmq:'+s,'json'),pb?G('bd:'+s,'json'):null,G('wa:'+s)]);
       const bv=bd&&pb&&bd.n!==pb.n?await G(`cv:${s}:${bd.n}`):null;
-      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:A.admin?pm||null:undefined,pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
+      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:pm||null,whatsapp:wa||null,pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
     const out=res.filter(Boolean);
     return J(out);
   }
@@ -351,7 +351,7 @@ async function equipo(env,req,p,q){
     const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;let borr=0;
     for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){await env.ESTADO.delete(k.name);borr++}
     for(const k of (await env.ESTADO.list({prefix:'pv:'})).keys){const v=await env.ESTADO.get(k.name,'json');if(v&&v.slug===slug)await env.ESTADO.delete(k.name)}
-    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:','bd:'])await env.ESTADO.delete(k+slug);
+    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:','bd:','wa:'])await env.ESTADO.delete(k+slug);
     await bit(env,A,'carta.eliminar',slug,{versiones:borr,n,todo:b.todo===true,hojas:lib});
     return J({ok:true,versiones:borr,hojasLiberadas:lib.length});
   }
@@ -361,6 +361,16 @@ async function equipo(env,req,p,q){
     if(b.on===true)await env.ESTADO.delete('agoff:'+slug);else if(b.on===false)await env.ESTADO.put('agoff:'+slug,'1');else return J({error:'falta on true/false'},400);
     await bit(env,A,b.on?'asistente.habilitar':'asistente.cortar',slug);
     return J({ok:true,slug,on:b.on,clave:!!env.ANTHROPIC_API_KEY});
+  }
+  // WhatsApp del comercio: lo carga a mano el operador (o el administrador). Es un dato de contacto sin verificar.
+  if(req.method==='POST'&&p==='/api/equipo/contacto'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    const d=String(b.whatsapp==null?'':b.whatsapp).replace(/\D/g,'');
+    if(d&&(d.length<8||d.length>15))return J({error:'el número tiene que tener entre 8 y 15 dígitos, con código de país (ej: 54 9 11 1234 5678)'},422);
+    if(d)await env.ESTADO.put('wa:'+slug,d);else await env.ESTADO.delete('wa:'+slug);
+    await bit(env,A,d?'contacto.whatsapp':'contacto.quitar',slug);
+    return J({ok:true,slug,whatsapp:d||null});
   }
   if(req.method==='POST'&&p==='/api/equipo/portal/resolver'){
     if(!A.admin)return SOLOADM;

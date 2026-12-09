@@ -20,7 +20,7 @@ async function actorDe(req, env) {
   return null;
 }
 const GETOK = ['/api/equipo/cartas','/api/equipo/operadores','/api/equipo/bitacora','/api/equipo/hojas','/api/equipo/descartables'];
-const POSTOK = ['/api/equipo/borrador','/api/equipo/publicar','/api/equipo/token','/api/equipo/portal','/api/equipo/portal/resolver','/api/equipo/agente','/api/equipo/gratto','/api/equipo/carta','/api/equipo/imagenes','/api/equipo/operadores','/api/equipo/operadores/revocar','/api/equipo/reasignar','/api/equipo/hojas','/api/equipo/hojas/asociar','/api/equipo/hojas/liberar','/api/equipo/regrafica','/api/equipo/descartar','/api/equipo/vista'];
+const POSTOK = ['/api/equipo/borrador','/api/equipo/publicar','/api/equipo/token','/api/equipo/portal','/api/equipo/portal/resolver','/api/equipo/agente','/api/equipo/gratto','/api/equipo/carta','/api/equipo/imagenes','/api/equipo/operadores','/api/equipo/operadores/revocar','/api/equipo/reasignar','/api/equipo/hojas','/api/equipo/hojas/asociar','/api/equipo/hojas/liberar','/api/equipo/regrafica','/api/equipo/descartar','/api/equipo/vista','/api/equipo/contacto'];
 async function proxyResto(req, env, u, J) {
   const P = u.pathname;
   if (!P.startsWith('/api/resto/')) return null;
