@@ -175,10 +175,24 @@ async function equipo(env,req,p,q){
     return J({ok:true,slug,gratto:b.on});
   }
   // Reeditar la gráfica: devuelve la carta publicada para abrirla en el Agente (no relee nada; mismos platos e ids).
+  // Vista previa de un borrador nunca publicado (la última versión): devuelve la registrada o crea una.
+  if(req.method==='POST'&&p==='/api/equipo/vista'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    if(await env.ESTADO.get('pub:'+slug))return J({error:'esa carta ya está publicada'},409);
+    const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;if(!n||!(await env.ESTADO.get(`cv:${slug}:${n}`)))return J({error:'no encuentro el borrador'},404);
+    const bd=await env.ESTADO.get('bd:'+slug,'json');
+    if(bd&&bd.n===n&&bd.tok&&await env.ESTADO.get('pv:'+bd.tok))return J({ok:true,n,vista:`/p/${bd.tok}/`});
+    return J({ok:true,n,vista:`/p/${await nuevoBorrador(env,slug,n)}/`});
+  }
   if(req.method==='POST'&&p==='/api/equipo/carta'){
     if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
     if(!(await puede(slug)))return NOES;
     const pb=await env.ESTADO.get('pub:'+slug,'json');
+    if(!pb&&b.borrador===true){// retomar un borrador nunca publicado: devuelve su última versión
+      const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0,c=n?await env.ESTADO.get(`cv:${slug}:${n}`,'json'):null;
+      if(!c)return J({error:'no encuentro el borrador'},404);
+      await bit(env,A,'carta.retomar',slug,{n});return J({ok:true,n,borrador:true,carta:c})}
     if(!pb)return J({error:'esa carta no se publicó desde el Agente: no se puede reeditar'},404);
     const c=await env.ESTADO.get(`cv:${slug}:${pb.n}`,'json');if(!c)return J({error:'no encuentro la versión publicada'},404);
     // Si hay una vista previa de gráfica en espera, la reedición parte de ella (no de lo publicado): así no se pierde el diseño ya trabajado.
@@ -301,7 +315,6 @@ async function equipo(env,req,p,q){
     return J({ok:true});
   }
   if(req.method==='GET'&&p==='/api/equipo/descartables'){
-    if(!A.admin)return SOLOADM;
     const out=[],vistos=new Set();
     const nom=async(s,n)=>{try{const c=await env.ESTADO.get(`cv:${s}:${n}`,'json');return c&&c.resto&&c.resto.nombre||null}catch(e){return null}};
     const [anK,cnK]=await Promise.all([env.ESTADO.list({prefix:'anu:'}),env.ESTADO.list({prefix:'cn:'})]);
@@ -312,7 +325,11 @@ async function equipo(env,req,p,q){
       const [pb,ct]=await Promise.all([env.ESTADO.get('pub:'+s),env.ESTADO.get('ct:'+s)]);if(pb||ct)return null;
       const [n,ow]=await Promise.all([env.ESTADO.get(k.name,'json'),own(s)]);const [pm,pq]=await Promise.all([env.ESTADO.get('pm:'+s),env.ESTADO.get('pmq:'+s)]);return {slug:s,estado:'borrador',n,nombre:await nom(s,n),op:ow&&ow.nombre||null,marian:pm||(pq?'solicitud pendiente':null),hojas:hj.filter(h=>h.slug===s).length}}));
     for(const r of bR)if(r)out.push(r);
-    return J(out);
+    // El operador ve solo lo suyo; el administrador, todo. Cada borrador trae su vista previa si la tiene registrada.
+    const mios=[];for(const r of out){if(!A.admin){const ow=await own(r.slug);if(!(ow&&ow.op===A.id))continue}
+      if(r.estado==='borrador'){const bd=await env.ESTADO.get('bd:'+r.slug,'json');if(bd&&bd.tok&&bd.n===r.n)r.vista=`/p/${bd.tok}/`}
+      if(!A.admin){delete r.marian;delete r.hojas}mios.push(r)}
+    return J(mios);
   }
   if(req.method==='POST'&&p==='/api/equipo/eliminar'){
     if(!A.admin)return SOLOADM;if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
