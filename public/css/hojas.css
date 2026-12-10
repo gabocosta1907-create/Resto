@@ -162,3 +162,6 @@ html.ptv,html.ptv body{overflow:hidden}
 .ig:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .ig svg{width:27px;height:27px;display:block}
 .ig span{font:700 14px/1 var(--fb);letter-spacing:.01em;white-space:nowrap}
+
+/* reel: video corto, mudo y en bucle, opcional por sección (sección.reel = {src,poster,titulo}) */
+.reel{display:flex;align-items:center;gap:14px;margin:12px 0 4px;padding:10px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:4px}.reel video{width:92px;height:auto;border-radius:3px;background:var(--pi);flex:none;touch-action:pan-y}.reel .rt{margin:0;font-size:calc(14px + var(--mas,0px));opacity:.8}
