@@ -166,5 +166,5 @@ html.ptv,html.ptv body{overflow:hidden}
 /* reel: video corto, mudo y en bucle, opcional por sección (sección.reel = {src,poster,titulo}) */
 .reel{display:flex;align-items:center;gap:14px;margin:12px 0 4px;padding:10px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:4px}.reel video{width:92px;height:auto;border-radius:3px;background:var(--pi);flex:none;touch-action:pan-y}.reel .rt{margin:0;font-size:calc(14px + var(--mas,0px));opacity:.8}
 
-/* pantalla: video vertical a todo el ancho al final de la lista (sección.reels = [{src,poster,titulo,ratio}]) */
-.pant{position:relative;margin:26px -22px 0;aspect-ratio:var(--r,9/16);max-height:100svh;background:#000;overflow:hidden;touch-action:pan-y}.pant video{display:block;width:100%;height:100%;object-fit:cover}.pant figcaption{position:absolute;left:14px;right:14px;bottom:14px;color:#fff;font:600 14px/1.25 var(--fb);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+/* reels: video corto cuadrado, centrado, intercalado en la lista (sección.reels = [{src,poster,titulo,foco}]) */
+.pant{position:relative;margin:20px auto;width:min(74%,280px);aspect-ratio:1/1;background:#000;overflow:hidden;border-radius:4px;touch-action:pan-y}.pant video{display:block;width:100%;height:100%;object-fit:cover}.pant figcaption{position:absolute;left:10px;right:10px;bottom:10px;color:#fff;font:600 13px/1.25 var(--fb);text-shadow:0 1px 8px rgba(0,0,0,.7)}
