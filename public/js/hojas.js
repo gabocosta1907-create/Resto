@@ -167,7 +167,7 @@ function showCat(i,{animate=true,drag=false,focus=false}={}){if(i===cur)return;{
 
 // ── gesto horizontal (el vertical lo resuelve el navegador: touch-action: pan-y) ──
 let dg=null;
-function dragTo(dx){const c=H[cur].el,n=H[cur+1]&&H[cur+1].el,p=H[cur-1]&&H[cur-1].el;
+function dragTo(dx){const c=H[cur].el,n=H[cur+1]&&H[cur+1].el,p=H[cur-1]&&H[cur-1].el;if(n&&n.scrollTop)n.scrollTop=0;if(p&&p.scrollTop)p.scrollTop=0;
  [n,p].forEach(e=>{if(e){e.style.visibility='hidden';e.classList.remove('mov')}});c.classList.remove('mov');c.style.transition='none';c.style.willChange='transform';
  if(dx<0&&n){n.style.transition='none';n.style.transform='none';n.style.visibility='visible';n.style.zIndex=N;c.style.zIndex=N+1;c.style.transform=`translateX(${dx}px)`;c.classList.add('mov')}
  else if(dx>0&&p){p.style.transition='none';p.style.willChange='transform';p.style.visibility='visible';p.style.zIndex=N+2;p.style.transform=`translateX(${-W()+dx}px)`;c.style.transform='none';p.classList.add('mov')}
@@ -224,8 +224,9 @@ function apply({animate=true,focus=false}={}){
  const want=url(H[i].id,item);if(location.hash!==want)history.replaceState(history.state,'',want);
  closeFull();
  const ov=item&&DET(item);
+ const habia=overlayItem!=null;
  if(!ov)closeCapa();
- if(i!==cur)showCat(i,{animate,focus});else if(!item&&H[i].el)H[i].el.scrollTo({top:0,behavior:RM?'auto':'smooth'});
+ if(i!==cur)showCat(i,{animate,focus});else if(!item&&!habia&&H[i].el)H[i].el.scrollTo({top:0,behavior:RM?'auto':'smooth'});
  if(ov)openCapa(item);
  else if(item){const f=()=>reveal(item);if(endFn)pendingReveal=f;else f()}}
 function nav(cat,item,{focus=false}={}){const want=url(cat,item);if(location.hash===want)return;
