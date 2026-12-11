@@ -161,7 +161,7 @@ function spring(){settleNow();const c=H[cur].el,p=H[cur-1]&&H[cur-1].el,dur=redu
  c.style.transition=`transform ${dur}ms var(--ease)`;c.style.transform='none';
  if(p&&p.style.visibility==='visible'){p.style.transition=`transform ${dur}ms var(--ease)`;p.style.transform='translateX(-100%)'}
  endFn=done;tm=setTimeout(done,dur+100)}
-function showCat(i,{animate=true,drag=false,focus=false}={}){if(i===cur)return;focusAfter=focus;const prev=cur;
+function showCat(i,{animate=true,drag=false,focus=false}={}){if(i===cur)return;{const e=H[i]&&H[i].el;if(e)e.scrollTop=0}focusAfter=focus;const prev=cur;
  if(cur<0||!animate||reduce.matches){settleNow();cur=i;layout();after(prev);return}
  slide(i,drag)}
 
@@ -225,7 +225,7 @@ function apply({animate=true,focus=false}={}){
  closeFull();
  const ov=item&&DET(item);
  if(!ov)closeCapa();
- if(i!==cur)showCat(i,{animate,focus});
+ if(i!==cur)showCat(i,{animate,focus});else if(!item&&H[i].el)H[i].el.scrollTo({top:0,behavior:RM?'auto':'smooth'});
  if(ov)openCapa(item);
  else if(item){const f=()=>reveal(item);if(endFn)pendingReveal=f;else f()}}
 function nav(cat,item,{focus=false}={}){const want=url(cat,item);if(location.hash===want)return;
