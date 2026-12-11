@@ -170,3 +170,8 @@ html.ptv,html.ptv body{overflow:hidden}
 .pant{position:relative;margin:20px auto;width:min(74%,280px);aspect-ratio:1/1;background:#000;overflow:hidden;border-radius:4px;touch-action:pan-y}.pant video{display:block;width:100%;height:100%;object-fit:cover}.pant figcaption{position:absolute;left:10px;right:10px;bottom:10px;color:#fff;font:600 13px/1.25 var(--fb);text-shadow:0 1px 8px rgba(0,0,0,.7)}
 /* finales: video a pantalla completa al final de la categoría (sección.finales = [{src,poster,titulo,k}], k = ancho/alto) */
 .pantf{position:relative;margin:28px 0 0 50%;transform:translateX(-50%);width:min(calc(100% + 44px),calc(100svh*var(--k,.5625)));aspect-ratio:var(--k,.5625);background:#000;overflow:hidden;touch-action:pan-y}.pantf video{display:block;width:100%;height:100%;object-fit:cover}.pantf figcaption{position:absolute;left:14px;right:14px;bottom:14px;color:#fff;font:600 14px/1.25 var(--fb);text-shadow:0 1px 8px rgba(0,0,0,.7)}
+
+.capa .foto.ent{width:min(100%,calc(60svh*var(--rn,.75)))}
+.capa .foto.ent img{object-fit:contain}
+.hoja.cierre{overflow:hidden;background:#000}
+.pantf.pantc{position:absolute;inset:0;margin:0;transform:none;width:100%;height:100%;aspect-ratio:auto}
