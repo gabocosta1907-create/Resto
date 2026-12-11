@@ -795,7 +795,8 @@ const app={
         const r=await portal(env,'/api/svc/acceso',{email:mail});
         if(!r.ok||!r.j.ruta)return J({error:'no pude abrir Marian ahora; probá de nuevo'},502);
         await env.ESTADO.put(ck,String(n+1),{expirationTtl:172800});
-        return J({ok:true,url:PORTAL(env)+r.j.ruta});
+        // Desde la herramienta se entra al Home del portal, no directo a armar el pedido.
+        return J({ok:true,url:PORTAL(env)+String(r.j.ruta).replace('/b2b/pedido.html','/b2b/inicio.html')});
       }
       if(q.rol==='comercio'&&req.method==='GET'&&p==='/api/portal/confirmaciones'){
         // Pedidos enviados con el mail de este comercio que Marian ya confirmó y esperan su Ok (vuelta de seguridad).
