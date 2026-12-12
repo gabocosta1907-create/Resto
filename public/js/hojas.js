@@ -61,7 +61,7 @@ const num=i=>String(i+1).padStart(2,'0');
 
 const CON=R.listado==='conciso';
 // Pedido de mesa: solo si la carta lo habilita y la mesa viene identificada (?m=N desde el QR; ?demo para probar).
-let PED=null,PEDCTX=null,PEDON=false;
+let PED=null,PEDCTX=null,PEDON=false,PAUSA=false;
 {const qE=qs.get('e'),m=qs.get('m')||(qs.has('demo')?'3':null);if(m)try{sessionStorage.setItem('gratto_m',m)}catch(_){}
  const slug=dir.replace(/[^\w-]/g,'')||'carta';
  const servidor=qs.has('local')?'':(()=>{const q=qs.get('srv');return q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)?q:(R.servidor||'')})();
@@ -71,7 +71,7 @@ let PED=null,PEDCTX=null,PEDON=false;
  if(!mesa&&!qE)try{mesa=sessionStorage.getItem('gratto_m')}catch(_){}
  if(R.pedido&&mesa){PEDCTX={mesa:String(mesa).replace(/[^\w-]/g,'').slice(0,6),comercio:slug,demo:qs.has('demo'),servidor};
   // El carro (cantidades, "Mi pedido", enviar) solo aparece si el comercio lo tiene habilitado y activo. Si no se puede saber, no se ofrece.
-  if(PEDCTX.demo||qs.has('local')||!servidor&&!R.servidor)PEDON=true;else try{const c=await fetch(servidor+'/api/'+slug+'/config',{cache:'no-store'});PEDON=c.ok&&(await c.json()).pedido===true}catch(_){PEDON=false}}}
+  if(PEDCTX.demo||qs.has('local')||!servidor&&!R.servidor)PEDON=true;else try{const c=await fetch(servidor+'/api/'+slug+'/config',{cache:'no-store'});{const j=c.ok?await c.json():null;PEDON=!!j&&j.pedido===true;PAUSA=!!j&&j.pausa===true}}catch(_){PEDON=false}}}
 
 // Capa de estado del comercio (opt-in: resto.estado = slug). Suspensiones, precios, altas y bajas hechas con la herramienta de apoyo.
 if(R.estado)try{const r=await fetch('/api/estado/'+encodeURIComponent(R.estado),{cache:'no-cache'});if(r.ok){const e=await r.json();
@@ -114,7 +114,7 @@ app.innerHTML=`<header class="cab"><a class="marca" href="#/${esc(H[0].id)}" ari
 <main class="stage" id="stage"><div class="pila" id="pila">${H.map(sheetHTML).join('')}</div>
 <div class="capa" id="capa" role="dialog" aria-labelledby="capa-t" tabindex="-1"></div>
 <div class="full" id="full" role="dialog" aria-label="Índice de la carta" tabindex="-1"><div class="top"><span class="mini">Todas las categorías</span><button class="ib" data-closefull aria-label="Cerrar el índice">${chev('M6 6l12 12M18 6L6 18')}</button></div><ol class="lista">${H.map((h,i)=>h.cierre?'':`<li><a href="#/${esc(h.id)}"><span class="n">${num(i)}</span><span class="t">${esc(h.titulo)}</span></a></li>`).join('')}</ol></div>
-${/^[A-Za-z0-9._]{1,30}$/.test(R.instagram||'')?`<a class="ig" href="https://www.instagram.com/${esc(R.instagram)}/" target="_blank" rel="noopener" aria-label="Seguinos en Instagram: @${esc(R.instagram)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg><span>Seguinos!</span></a>`:''}${N>1?'<p class="hint" id="hint" aria-hidden="true">Deslizá para pasar de Hoja</p>':''}${R.mozo&&PEDCTX?`<button class="mozo" id="bmozo" aria-haspopup="dialog"><i class="mz-i" aria-hidden="true"></i><span id="mozot">Llamá a ${esc(R.mozo.nombre||'tu mozo')}</span></button><div class="pmozo" id="pmozo" role="dialog" aria-labelledby="pmozo-t" hidden><h3 id="pmozo-t"></h3><p></p><button class="rbtn" id="mozoc">Cancelar llamada</button><button class="lnk" id="mozos">Prefiero hablar con el supervisor</button></div>`:''}<div class="toast" id="toast" role="status"></div></main>
+${/^[A-Za-z0-9._]{1,30}$/.test(R.instagram||'')?`<a class="ig" href="https://www.instagram.com/${esc(R.instagram)}/" target="_blank" rel="noopener" aria-label="Seguinos en Instagram: @${esc(R.instagram)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg><span>Seguinos!</span></a>`:''}${N>1?'<p class="hint" id="hint" aria-hidden="true">Deslizá para pasar de Hoja</p>':''}${R.mozo&&PEDCTX&&!PAUSA?`<button class="mozo" id="bmozo" aria-haspopup="dialog"><i class="mz-i" aria-hidden="true"></i><span id="mozot">Llamá a ${esc(R.mozo.nombre||'tu mozo')}</span></button><div class="pmozo" id="pmozo" role="dialog" aria-labelledby="pmozo-t" hidden><h3 id="pmozo-t"></h3><p></p><button class="rbtn" id="mozoc">Cancelar llamada</button><button class="lnk" id="mozos">Prefiero hablar con el supervisor</button></div>`:''}<div class="toast" id="toast" role="status"></div></main>
 <nav class="indice" aria-label="Categorías de la carta"><div class="tira" id="tira">${H.filter(h=>!h.cierre).map(h=>`<a href="#/${esc(h.id)}">${esc(h.corto)}</a>`).join('')}</div></nav><div class="sr" id="live" aria-live="polite"></div>`;
 H.forEach(h=>h.el=$('#h-'+h.id));
 if(!RM&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&e.intersectionRatio>=.5){const p=v.play();p&&p.catch&&p.catch(()=>{})}else v.pause()}),{threshold:[0,.5]});$$('video',app).forEach(v=>{if(v.closest('.pant,.pantf'))io.observe(v)})}

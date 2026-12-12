@@ -167,7 +167,7 @@ async function equipo(env,req,p,q){
   const link=async s=>{const tok=aleatorio(32);const old=await env.ESTADO.get('ct:'+s);if(old)await env.ESTADO.delete('tok:'+old);const h=await sha(tok);await env.ESTADO.put('tok:'+h,JSON.stringify({slug:s,rol:'comercio'}));await env.ESTADO.put('ct:'+s,h);return '/herramienta/#t='+tok};
   // Gratto es una extensión del backoffice: el operador de la carta (o el administrador) lo activa al crearla o después.
   // La activación vive acá (gr:<slug>); Gratto le pregunta a Resto, y el supervisor entra con el mismo QR/link del backoffice.
-  const activarGratto=async(s,on)=>{await env.ESTADO.put('gr:'+s,JSON.stringify({on:!!on}));return{ok:true}};
+  const activarGratto=async(s,on)=>{const g0=await env.ESTADO.get('gr:'+s,'json');await env.ESTADO.put('gr:'+s,JSON.stringify(on?(g0&&g0.on?{on:true,pausa:!!g0.pausa}:{on:true,pausa:true}):{on:false}));return{ok:true}};
   if(req.method==='POST'&&p==='/api/equipo/gratto'){
     if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
     if(!(await puede(slug)))return NOES;
@@ -760,7 +760,7 @@ const app={
       // Gratto consulta acá (por conexión interna entre Workers): si está activado para una carta, y de qué carta es el token del backoffice que le llegó.
       if(req.method==='GET'&&p==='/api/gratto/estado'){const s=u.searchParams.get('slug')||'';const g=SLUG.test(s)&&await env.ESTADO.get('gr:'+s,'json');const ct=SLUG.test(s)&&await env.ESTADO.get('ct:'+s);
         // «gen» identifica el QR vigente del supervisor: si se regenera, cambia y Gratto anula lo que había creado bajo el anterior.
-        return J({on:!!(g&&g.on),gen:ct?(await sha('gen:'+ct)).slice(0,16):null},200,{'cache-control':'no-store'})}
+        return J({on:!!(g&&g.on),pausa:!!(g&&g.on&&g.pausa),gen:ct?(await sha('gen:'+ct)).slice(0,16):null},200,{'cache-control':'no-store'})}
       if(req.method==='GET'&&p==='/api/gratto/quien'){
         const t=(req.headers.get('authorization')||'').replace(/^Bearer /,'').trim();if(t.length<20)return J({error:'no'},404);
         const r=await env.ESTADO.get('tok:'+await sha(t),'json');if(!r||!SLUG.test(r.slug)||r.rol!=='comercio')return J({error:'no'},404);
@@ -778,11 +778,20 @@ const app={
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
         const gr=q.rol==='comercio'?await env.ESTADO.get('gr:'+slug,'json'):null;
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
       }
       // Puesta en marcha de pedidos por mesa: lo activa quien implementa el servicio (operador o administrador entrando como apoyo). Queda en la bitácora.
+      // Activar / desactivar (▶ / ⏸): el comercio empieza o suspende los llamados y pedidos de sus clientes. No corta al personal ni los QR (eso es la llave).
+      if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/gratto/operar'){
+        const g0=await env.ESTADO.get('gr:'+slug,'json');if(!(g0&&g0.on))return J({error:'Pedidos por mesa no está activado'},409);
+        let bo={};try{bo=await req.json()}catch(_){}
+        if(typeof bo.on!=='boolean')return J({error:'falta on true/false'},400);
+        await env.ESTADO.put('gr:'+slug,JSON.stringify({on:true,pausa:!bo.on}));
+        await bit(env,q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'},bo.on?'gratto.operar':'gratto.pausar',slug,q.apoyo?{por:'apoyo'}:{por:'comercio'});
+        return J({ok:true,operando:bo.on});
+      }
       if(q.rol==='comercio'&&q.apoyo&&req.method==='POST'&&p==='/api/gratto/activar'){
-        await env.ESTADO.put('gr:'+slug,JSON.stringify({on:true}));
+        {const g0=await env.ESTADO.get('gr:'+slug,'json');await env.ESTADO.put('gr:'+slug,JSON.stringify({on:true,pausa:g0&&g0.on?!!g0.pausa:true}))}
         await bit(env,{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op},'gratto.habilitar',slug,{por:'apoyo'});
         return J({ok:true,gratto:true});
       }
