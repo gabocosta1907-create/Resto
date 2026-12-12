@@ -188,7 +188,7 @@ async function equipo(env,req,p,q){
     await env.ESTADO.put('tok:'+await sha(tok),JSON.stringify({slug,rol:'comercio',apoyo:{op:A.id,nombre:A.nombre||A.id},gen:ct}),{expirationTtl:7200});
     await env.ESTADO.put(ck,String(n+1),{expirationTtl:172800});
     await bit(env,A,'apoyo.entrar',slug,{destino});
-    return J({ok:true,url:destino==='gratto'?'https://gratto.marianacaci.com/s/#t='+tok:'/herramienta/#t='+tok,vence:'2 horas'});
+    return J({ok:true,url:destino==='gratto'?'https://gratto.marianacaci.com/s/#t='+tok:'https://resto.marianacaci.com/herramienta/#t='+tok,vence:'2 horas'});
   }
   // Reeditar la gráfica: devuelve la carta publicada para abrirla en el Agente (no relee nada; mismos platos e ids).
   // Vista previa de un borrador nunca publicado (la última versión): devuelve la registrada o crea una.
@@ -778,7 +778,13 @@ const app={
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
         const gr=q.rol==='comercio'?await env.ESTADO.get('gr:'+slug,'json'):null;
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+      }
+      // Puesta en marcha de pedidos por mesa: lo activa quien implementa el servicio (operador o administrador entrando como apoyo). Queda en la bitácora.
+      if(q.rol==='comercio'&&q.apoyo&&req.method==='POST'&&p==='/api/gratto/activar'){
+        await env.ESTADO.put('gr:'+slug,JSON.stringify({on:true}));
+        await bit(env,{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op},'gratto.habilitar',slug,{por:'apoyo'});
+        return J({ok:true,gratto:true});
       }
       if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/portal/solicitar'){
         if(!env.RESTO_SVC_KEY)return J({error:'el pedido a Marian todavía no está disponible'},503);

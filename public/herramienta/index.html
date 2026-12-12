@@ -78,7 +78,7 @@ async function cargar(){est=await (await fetch('/api/estado/'+who.slug,{cache:'n
 function secs(){const C=est.cats||{},M=C.mod||{},O=C.orden||[],L=[...base.secciones.map(s=>({...s,titulo:(M[s.id]&&M[s.id].titulo)||s.titulo,oculta:M[s.id]&&M[s.id].oculta!==undefined?!!M[s.id].oculta:!!s.oculta,nueva:false})),...(C.altas||[]).map(a=>({id:a.id,titulo:(M[a.id]&&M[a.id].titulo)||a.titulo,oculta:!!(M[a.id]&&M[a.id].oculta),items:[],nueva:true}))],pos=new Map(L.map((s,i)=>[s.id,O.indexOf(s.id)<0?1e6+i:O.indexOf(s.id)]));return L.sort((a,b)=>pos.get(a.id)-pos.get(b.id))}
 function lista(s){const e=est;const its=(s.items||[]).filter(i=>!(e.bajas||[]).includes(i.id)).map(i=>{const o=(e.items||{})[i.id]||{};return {id:i.id,n:o.nombre||i.nombre,d:o.desc!==undefined?o.desc:i.desc,p:o.precio!=null?o.precio:i.precio,v:(i.variantes||[]).map(v=>({n:v.n,p:o.vp&&o.vp[v.n]!=null?o.vp[v.n]:v.p})),off:!!o.off}});
  (e.altas||[]).filter(a=>a.seccion===s.id).forEach(a=>its.push({id:a.id,n:a.nombre,d:a.desc,p:a.precio,v:[],off:false,nuevo:true}));return its}
-const panelAb=new Set(['susp']);let catAb=null;
+const panelAb=new Set(['susp']);if(who.apoyo)panelAb.add('puesta');let catAb=null;
 const hoy=()=>new Date().toISOString().slice(0,10);
 let hist=[];const HK=()=>'resto_hist_'+who.slug;
 try{hist=(JSON.parse(localStorage.getItem(HK())||'[]')||[]).filter(x=>x.d===hoy())}catch(e){}
@@ -99,6 +99,13 @@ function pintar(){
    <div class="acc"><button data-a="editar">Editar</button><button class="q" data-a="quitar">Quitar</button></div></div>`});cart+='</div>'}});
   h+=pn('carta','Carta',secs().filter(s=>!s.oculta).length+' categorías',false,cart,'<button class="ad ncb" data-a="catnueva" aria-label="Nueva categoría" title="Nueva categoría">+</button>');
  if(who.agente)h+=pn('hist','Conversación con el Agente',hist.length||'',false,hist.length?hist.map(x=>`<div class="hi ${x.k}"><small>${esc(x.h)}</small><p>${x.k==='yo'?'<b>Vos:</b> ':x.k==='ok'?'<b>Hecho:</b> ':'<b>Agente:</b> '}${esc(x.txt)}</p></div>`).join('')+'<button class="lim" data-a="limpiar">Borrar conversación</button>':'<div class="vac">Todavía no hablaste con el Agente hoy.</div>');
+
+ {const ap=!!who.apoyo,nh=who.hojas||0,on=!!who.gratto,paso=(ok,t,d)=>`<div style="display:flex;gap:10px;margin:12px 0;align-items:flex-start"><b style="flex:0 0 22px;height:22px;border-radius:50%;background:${ok?'#2F5D50':'#D9D3C6'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">${ok?'✓':''}</b><div style="flex:1"><b>${t}</b><div style="opacity:.8;margin-top:2px">${d}</div></div></div>`;
+ const g=paso(nh>0,'Etiquetas de mesa',nh>0?(nh===1?'1 hoja asociada a tu carta.':nh+' hojas asociadas a tu carta.'):'Todavía no hay hojas de etiquetas asociadas a tu carta. Las asocia tu operador.')
+ +paso(on,'Activar pedidos por mesa',on?'Está activo.':(ap?'<div class="row" style="margin-top:6px"><button class="go" data-a="gactivar">Activar pedidos por mesa</button></div>':'Lo activa tu operador, con tu acuerdo.'))
+ +(on?paso(false,'Personal, mesas y modo de pedido','Cargá a tu gente y numerá las mesas. Dos caminos:<div class="row" style="margin-top:6px"><button class="go" data-a="gratto">Cargarlo yo ahora</button><button class="go" data-a="gsup" style="background:#fff;color:#26231F;border:1.5px solid #B8B2A4">Lo hace el supervisor</button></div><div id="gsupN" hidden style="margin-top:8px;padding:8px 10px;background:#F3F1EA;border-radius:8px">El supervisor entra con el mismo link de esta herramienta y toca <b>Abrir Gratto</b>: ahí carga al personal y asigna las mesas.</div>')
+  +paso(false,'Prueba','Escaneá una etiqueta de mesa con tu celular, llamá al camarero y verificá que el aviso le llegue al mozo.'):'');
+ if(ap)h+=pn('puesta','Puesta en marcha: pedidos por mesa',on?(ap?'en configuración':'activo'):'por activar',!on,g)}
  if(who.gratto)h+=pn('gratto','Pedidos por mesa','activo',false,'<p style="margin:12px 0">Acá configurás a tu personal (mozos, cocina, cafetería), las etiquetas de cada mesa y si los clientes pueden pedir desde su celular.</p><div class="row"><button class="go" data-a="gratto">Abrir Gratto</button></div>');
  if(who.marian){const M=who.marian;
   const mc=M.estado==='vinculado'?`<p style="margin:12px 0">Está activo. Podés pedirle al asistente «abrime Marian» o tocar el botón.</p><div class="row"><button class="go" data-a="marir">Ir a Marian</button></div>`
@@ -131,6 +138,8 @@ app.addEventListener('click',async e=>{
    if($('#ce'))$('#ce').onclick=()=>{cerrar();pregunta('¿Eliminar la categoría «'+s.titulo+'»? Se borran también los platos que agregaste en ella. Se puede deshacer.','Eliminar').then(y=>{if(y)op({op:'catEliminar',id:sid})})}})}
  if(a==='pok'||a==='pno'){const id=Number(b.dataset.id),ok=a==='pok',enviar=()=>api('/api/portal/ok',{method:'POST',body:JSON.stringify({pedido:id,accion:ok?'ok':'desconozco'})}).then(async()=>{await cargarConf();pintar();toast(ok?'Listo, confirmaste el pedido':'Avisamos a Marian que no fue tuyo')}).catch(e=>toast(e.message||'No se pudo registrar'));return ok?enviar():pregunta('¿Confirmás que NO hiciste este pedido? Se lo avisamos a Marian y queda rechazado.','Sí, no fui yo').then(y=>{if(y)enviar()})}
  if(a==='plegar'){const s=b.dataset.s;catAb=catAb===s?null:s;return pintar()}
+ if(a==='gsup'){const n=$('#gsupN');if(n)n.hidden=!n.hidden;return}
+ if(a==='gactivar')return api('/api/gratto/activar',{method:'POST',body:'{}'}).then(()=>{who.gratto=true;pintar();toast('Pedidos por mesa activado')}).catch(e=>toast(e.message||'No se pudo activar'));
  if(a==='gratto'){window.open('https://gratto.marianacaci.com/s/#t='+encodeURIComponent(tok),'_blank','noopener');return}
  if(a==='marir'){const w=window.open('','_blank');return abrirMarian(w)}
  if(a==='marsol'){const m=($('#mm')||{}).value||'';return api('/api/portal/solicitar',{method:'POST',body:JSON.stringify({email:m})}).then(r=>{who.marian={estado:r.estado==='vinculado'?'vinculado':'pendiente',mail:r.mail};pintar();toast(r.estado==='vinculado'?'Listo, ya tenés acceso al portal.':'Listo. Lo confirma nuestro equipo.')}).catch(e=>toast(e.message))}
