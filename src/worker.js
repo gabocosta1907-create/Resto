@@ -29,6 +29,7 @@ async function quien(env,req){
   const a=req.headers.get('authorization')||'';const t=a.startsWith('Bearer ')?a.slice(7).trim():'';
   if(t.length<20){const k=String(req.headers.get('x-acceso')||'').trim();return k&&await adminDelAgente(env,k)?{slug:'equipo',rol:'equipo'}:null}
   const r=await env.ESTADO.get('tok:'+await sha(t),'json');
+  if(r&&r.apoyo&&(await env.ESTADO.get('ct:'+r.slug))!==r.gen)return null;// el apoyo vale solo mientras el acceso del comercio siga siendo el mismo
   return r&&r.slug&&SLUG.test(r.slug)?r:null;
 }
 
@@ -173,6 +174,21 @@ async function equipo(env,req,p,q){
     if(typeof b.on!=='boolean')return J({error:'falta on true/false'},400);
     await activarGratto(slug,b.on);await bit(env,A,b.on?'gratto.habilitar':'gratto.cortar',slug);
     return J({ok:true,slug,gratto:b.on});
+  }
+  // Entrar como apoyo: el operador (de la carta) o el administrador abre la herramienta o el Gratto del comercio con un acceso propio y corto,
+  // sin tocar ni anular el link del dueño. Queda en la bitácora. Vale 2 h y deja de valer si el dueño (o el equipo) cambia su acceso o se anula la carta.
+  if(req.method==='POST'&&p==='/api/equipo/apoyo'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    const destino=b.destino==='gratto'?'gratto':'herramienta';
+    const ct=await env.ESTADO.get('ct:'+slug);if(!ct)return J({error:'este comercio todavía no tiene herramienta entregada'},409);
+    if(destino==='gratto'){const g=await env.ESTADO.get('gr:'+slug,'json');if(!(g&&g.on))return J({error:'Gratto no está activado para este comercio'},409)}
+    const ck='apo:'+slug+':'+hoyAR(),n=Number(await env.ESTADO.get(ck))||0;if(n>=30)return J({error:'demasiadas entradas hoy; probá mañana'},429);
+    const tok=aleatorio(32);
+    await env.ESTADO.put('tok:'+await sha(tok),JSON.stringify({slug,rol:'comercio',apoyo:{op:A.id,nombre:A.nombre||A.id},gen:ct}),{expirationTtl:7200});
+    await env.ESTADO.put(ck,String(n+1),{expirationTtl:172800});
+    await bit(env,A,'apoyo.entrar',slug,{destino});
+    return J({ok:true,url:destino==='gratto'?'https://gratto.marianacaci.com/s/#t='+tok:'/herramienta/#t='+tok,vence:'2 horas'});
   }
   // Reeditar la gráfica: devuelve la carta publicada para abrirla en el Agente (no relee nada; mismos platos e ids).
   // Vista previa de un borrador nunca publicado (la última versión): devuelve la registrada o crea una.
@@ -748,6 +764,7 @@ const app={
       if(req.method==='GET'&&p==='/api/gratto/quien'){
         const t=(req.headers.get('authorization')||'').replace(/^Bearer /,'').trim();if(t.length<20)return J({error:'no'},404);
         const r=await env.ESTADO.get('tok:'+await sha(t),'json');if(!r||!SLUG.test(r.slug)||r.rol!=='comercio')return J({error:'no'},404);
+        if(r.apoyo&&(await env.ESTADO.get('ct:'+r.slug))!==r.gen)return J({error:'no'},404);
         const g=await env.ESTADO.get('gr:'+r.slug,'json');return J({slug:r.slug,on:!!(g&&g.on)},200,{'cache-control':'no-store'});
       }
       if(req.method==='GET'&&(m=p.match(/^\/api\/hoja\/([a-z2-9]{6})$/))){
@@ -761,7 +778,7 @@ const app={
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
         const gr=q.rol==='comercio'?await env.ESTADO.get('gr:'+slug,'json'):null;
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
       }
       if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/portal/solicitar'){
         if(!env.RESTO_SVC_KEY)return J({error:'el pedido a Marian todavía no está disponible'},503);
