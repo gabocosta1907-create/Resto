@@ -137,7 +137,11 @@ function pintar(){
 }
 function pintarMesas(){
   var ns=Object.keys(ES.mesas).filter(mia),otras=Object.keys(ES.mozos).filter(function(n){return mia(n)&&ns.indexOf(n)<0});ns=ns.concat(otras);
+  var ai=$('#amn'),av=ai?ai.value:'',af=!!ai&&document.activeElement===ai;
   var h='';
+  var pend=Object.keys(ES.mesas).filter(function(n){return ES.mesas[n].reacomodar});
+  if(pend.length)h+='<div class="bloque" style="margin:0 0 10px"><h4>Pendiente</h4><div class="tags">'+pend.map(function(n){return '<span class="tag a" data-p="'+n+'" style="cursor:pointer">Reacomodar mesa '+n+'</span>'}).join('')+'</div></div>';
+  h+='<div class="fila" style="margin:0 0 10px;gap:8px;align-items:center"><input id="amn" type="number" inputmode="numeric" min="1" max="99" placeholder="N.º de mesa" style="flex:1;min-width:0;padding:10px;border-radius:10px;border:1.5px solid #B8B2A4;font-size:16px"><button id="amb" style="flex:0 0 auto">Abrir mesa</button></div>';
   if(P.rol==='mozo')h+='<div class="tabs"><button data-v="1" class="'+(SOLO_MIAS?'on':'')+'">Mis mesas</button><button data-v="0" class="'+(SOLO_MIAS?'':'on')+'">Todas</button></div>';
   ns.sort(function(a,b){return urg(b)-urg(a)||a-b});
   if(!ns.length)h+='<div class="vacio">'+(SOLO_MIAS?'Todavía no tenés mesas asignadas.<br>Pedile al supervisor que te asigne las tuyas, o mirá «Todas».':'Todavía no hay movimiento en las mesas.')+'</div>';
@@ -147,11 +151,17 @@ function pintarMesas(){
     var listos=0;m.rondas.forEach(function(r){Object.keys(r.tramos).forEach(function(d){if(r.tramos[d].estado==='listo')listos++})});if(listos)tg+='<span class="tag">✔ '+listos+' para servir</span>';
     if(m.rondas.some(function(r){return r.estado==='cancelacion_solicitada'}))tg+='<span class="tag r">Pidió cancelar</span>';
     if(m.cuenta)tg+='<span class="tag g">Cuenta: '+({pedida:'pedida',cerrada:'cerrada',cobrada:'cobrada'})[m.cuenta.paso]+'</span>';
+    if(m.reacomodar)tg+='<span class="tag a">Por reacomodar</span>';
     if(!tg)tg='<span class="tag g">'+(m.ocupada?'Ocupada':'Libre')+'</span>';
     h+='<div class="mesa'+(u>=3?' urg':u>=1?' nov':'')+'" data-n="'+n+'"><h3>Mesa '+n+'<span class="mz">'+esc(ES.mozos[n]||'sin mozo')+'</span></h3><div class="tags">'+tg+'</div></div>';
   });
   RAIZ.innerHTML=h;
   RAIZ.querySelectorAll('.mesa').forEach(function(x){x.onclick=function(){ABIERTA=x.dataset.n;abrirDetalle()}});
+  RAIZ.querySelectorAll('[data-p]').forEach(function(x){x.onclick=function(){ABIERTA=x.dataset.p;abrirDetalle()}});
+  var ai2=$('#amn');if(ai2){ai2.value=av;if(af)ai2.focus()}
+  var ab=$('#amb');if(ab)ab.onclick=async function(){var n=parseInt($('#amn').value,10);if(!(n>=1&&n<=99)){toast('Escribí el número de mesa (1 a 99).');return}
+    var m0=ES.mesas[String(n)];if(!(m0&&m0.ocupada)){var j=await api('/mesa/'+n+'/personal',{op:'ocupar',valor:true});if(!j.ok){toast(j.status===403?'Eso no te corresponde a vos.':'No se pudo abrir la mesa. Probá de nuevo.');return}await traer()}
+    ABIERTA=String(n);abrirDetalle()};
   RAIZ.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){SOLO_MIAS=b.dataset.v==='1';pintar()}});
 }
 function vacia(){return {rondas:[],lineas:[],llamado:null,cuenta:null,ocupada:false}}
@@ -190,6 +200,7 @@ function pintarDetalle(){
     }
     h+='</div>';
   });
+  if(m.reacomodar)h+='<div class="bloque"><h4>Tarea pendiente</h4><p style="margin:4px 0 8px">Reacomodar la mesa para los próximos clientes.</p><div class="fila"><button data-a="lib">Ya la reacomodé</button></div></div>';
   h+='<div class="bloque"><h4>Cuenta</h4>'+cuentaUI(m)+'</div>';
   h+='<div class="barra"><button style="flex:1" id="tom">＋ Tomar pedido</button></div>';
   d.innerHTML=h;d.scrollTop=sc;
@@ -201,6 +212,7 @@ function pintarDetalle(){
     else if(a==='serv')hacer(n,{op:'servir',rondaId:r,destino:b.dataset.t},'Servido');
     else if(a==='corr')corregir(n,ro);
     else if(a==='cta')hacer(n,{op:'cuenta',paso:b.dataset.p},b.dataset.m);
+    else if(a==='lib')hacer(n,{op:'liberar'},'Mesa reacomodada');
   }});
 }
 function cuentaUI(m){
@@ -209,7 +221,7 @@ function cuentaUI(m){
   if(!c)return '<div class="fila">'+paso('pedida','Pidieron la cuenta','Cuenta pedida')+'</div>';
   if(c==='pedida')return '<div class="tags"><span class="tag a">Cuenta pedida</span></div><div class="fila">'+(P.rol==='supervisor'?paso('cerrada','Cuenta cerrada','Cuenta cerrada'):'<span class="vacio" style="padding:6px">Espera que el supervisor cierre la cuenta.</span>')+'</div>';
   if(c==='cerrada')return '<div class="tags"><span class="tag a">Cuenta cerrada</span></div><div class="fila">'+paso('cobrada','Cobrada','Cobrada')+'</div>';
-  if(c==='cobrada')return '<div class="tags"><span class="tag">Cobrada</span></div><div class="fila">'+paso('lista','Mesa libre','Mesa libre')+'</div>';
+  if(c==='cobrada')return '<div class="tags"><span class="tag">Cobrada</span></div>';
   return '';
 }
 
