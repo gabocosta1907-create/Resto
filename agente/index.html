@@ -1063,14 +1063,13 @@ function armar(b,txt,fn){if(!b.dataset.o)b.dataset.o=b.textContent;
  b.textContent='Confirmar: '+txt;b.dataset.arm=String(setTimeout(function(){b.dataset.arm='';b.textContent=b.dataset.o},8000))}
 function box(h){return '<div style="background:#FFF7E0;border:1px solid #E7CF86;border-radius:10px;padding:10px 12px;margin:6px 0">'+h+'</div>'}
 async function misHojas(){
- var r=await api('/api/equipo/hojas?resumen=1'),cupo=r.cupo||0,n=r.libres||0,L=r.hojas.filter(function(h){return !h.slug}),U='https://resto.marianacaci.com/equipo/etiquetas.html?h=';
- var cs=L.slice(0,20).map(function(h){return h.codigo}),puede=Math.max(cupo-n,0);
+ var r=await api('/api/equipo/hojas?resumen=1'),n=r.libres||0,L=r.hojas.filter(function(h){return !h.slug}),U='https://resto.marianacaci.com/equipo/etiquetas.html?h=';
+ var cs=L.slice(0,20).map(function(h){return h.codigo});
  var h='<details style="margin-bottom:8px"><summary><b>Mis hojas de etiquetas</b> ('+n+' sin asociar)</summary><div style="margin-top:6px">';
  h+='<div style="opacity:.8;margin-bottom:6px">Preparalas antes de visitar comercios: abrí «PDF / Imprimir», descargá el PDF y llevalo a imprimir (A4, tamaño real). En el comercio, al publicar la carta, escribís el código de la hoja.</div>';
  h+=L.length?L.map(function(x){return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:4px 0;border-top:1px solid rgba(0,0,0,.08)"><span>'+(x.tipo==='qr'?'Hoja de 12 etiquetas':x.tipo==='mesas'?'Hoja vieja (mesas '+x.desde+' a '+(x.desde+23)+')':'Hoja vieja (carta)')+' · hoja <b>'+E(x.codigo)+'</b></span><a href="'+U+E(x.codigo)+'" target="_blank" rel="noopener">PDF / Imprimir</a></div>'}).join(''):'<div style="opacity:.7">No tenés hojas sin asociar.</div>';
  if(cs.length>1)h+='<div style="margin-top:6px"><a href="'+U+cs.join(',')+'" target="_blank" rel="noopener">PDF / Imprimir las '+cs.length+' hojas juntas</a></div>';
- h+=cupo?'<div style="margin-top:8px;opacity:.85">Tu tope es de <b>'+cupo+'</b> hoja(s) sin asociar; tenés '+n+(puede?' y podés crear '+puede+' más.':'. Asociá alguna a un comercio para crear más.')+'</div>':'<div style="margin-top:8px;opacity:.85">El administrador todavía no te habilitó para crear hojas.</div>';
- if(puede)h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input class="field" id="mhCant" type="number" min="1" max="'+puede+'" value="1" title="cantidad de hojas" style="width:80px"><button class="btn" id="mhCrear" type="button">Crear hojas</button></div>';
+ h+='<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input class="field" id="mhCant" type="number" min="1" max="20" value="1" title="cantidad de hojas (hasta 20 por vez)" style="width:80px"><button class="btn" id="mhCrear" type="button">Crear hojas</button></div>';
  $('comAdm').innerHTML=h+'</div></details>'}
 async function adminHtml(opsPre){
  var ops=opsPre||await api('/api/equipo/operadores');S.ops=ops;var bh=await Promise.all([api('/api/equipo/bitacora?n=40'),api('/api/equipo/hojas')]),bt=bh[0],hjs=bh[1];var libres=hjs.filter(function(h){return !h.slug});

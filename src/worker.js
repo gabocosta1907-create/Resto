@@ -421,15 +421,11 @@ async function equipo(env,req,p,q){
   if(req.method==='POST'&&p==='/api/equipo/hojas'){
     const tipo='qr';// una sola clase de hoja: 12 etiquetas, cada una con su QR propio; la mesa la asigna Gratto
     const cant=Math.min(Math.max(parseInt(b.cantidad)||1,1),20),out=[];
-    // Administrador: crea sin límite y puede dejarlas a nombre de un operador. Operador: solo si el administrador le fijó un tope, y dentro de ese tope.
+    // Administrador: puede dejarlas a nombre de un operador. Operador: crea las que necesite (sin tope; hasta 20 por vez), siempre a su nombre.
     let dueno=null;
     if(A.admin){
       if(b.op){const od=OPID.test(String(b.op))?await env.ESTADO.get('op:'+b.op,'json'):null;if(!od||!od.activo)return J({error:'ese operador no existe o está dado de baja'},404);dueno=od.id}
     }else{
-      const od=await env.ESTADO.get('op:'+A.id,'json'),cupo=od?Number(od.cupo)||0:0;
-      if(cupo<1)return J({error:'el administrador todavía no te habilitó para crear hojas'},403);
-      const libres=(await hojasDe(env)).filter(h=>h.op===A.id&&!h.slug).length;
-      if(libres+cant>cupo)return J({error:'tu tope es de '+cupo+' hoja(s) sin usar y ya tenés '+libres+': podés crear '+Math.max(cupo-libres,0)+' más. Asociá las que tenés a un comercio o pedile al administrador que te amplíe el tope.'},409);
       dueno=A.id;
     }
     for(let i=0;i<cant;i++){
