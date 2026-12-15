@@ -50,12 +50,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:5px 4px;t
 <script>
 (function(){
 'use strict';
-var LK='gratto_sup',ST={tok:'',slug:'',mesas:{},ev:[],mozos:{},qrs:{},vista:'t',ojo:false,visto:{},abierta:null};
+var GK=window.name.indexOf('gk_')===0?'_'+window.name.slice(3):'';var LK='gratto_sup'+GK,ST={tok:'',slug:'',mesas:{},ev:[],mozos:{},qrs:{},vista:'t',ojo:false,visto:{},abierta:null};
 var $=function(s){return document.querySelector(s)},RAIZ=$('#raiz');
 var UMBRAL={llamado:3,listo:3,cocina:20,cafeteria:5};
 var DEST={cocina:'Cocina',cafeteria:'Cafetería',mozo:'Mozo'};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function min(ms){return Math.floor((Date.now()-ms)/60000)}
+if(GK)$('#cfg').style.display='none';
 function aviso(t,x,mal){RAIZ.innerHTML='<div class="msg'+(mal?' mal':'')+'"><b>'+esc(t)+'</b><br>'+x+'</div>'}
 function leer(){
   var h=new URLSearchParams(location.hash.slice(1)),t=h.get('t'),c=h.get('c');

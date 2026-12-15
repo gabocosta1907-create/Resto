@@ -63,7 +63,7 @@ const CON=R.listado==='conciso';
 // Pedido de mesa: solo si la carta lo habilita y la mesa viene identificada (?m=N desde el QR; ?demo para probar).
 let PED=null,PEDCTX=null,PEDON=false,PAUSA=false;
 {const qE=qs.get('e'),m=qs.get('m')||(qs.has('demo')?'3':null);if(m)try{sessionStorage.setItem('gratto_m',m)}catch(_){}
- const slug=dir.replace(/[^\w-]/g,'')||'carta';
+ const slug=(dir.replace(/[^\w-]/g,'')==='demo'&&/^demo-[a-z0-9]{16}$/.test(qs.get('c')||''))?qs.get('c'):(dir.replace(/[^\w-]/g,'')||'carta'); // demostración en vivo: cada visita tiene su comercio de prueba
  const servidor=qs.has('local')?'':(()=>{const q=qs.get('srv');return q&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(q)?q:(R.servidor||'')})();
  let mesa=m||null;
  // Etiqueta de la hoja (?e=<hoja>.<n>): Gratto sabe a qué mesa corresponde. El cliente no ve ese número.

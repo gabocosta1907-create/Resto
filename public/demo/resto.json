@@ -1,0 +1,799 @@
+{
+ "_nota": "Prototipo de carta de CENTENO (Cocina & Café, Las Cañitas). Carta v1.4 del documento de Drive; precios simulados; bodega ficticia. Layout \"hojas\": ver public/js/hojas.js. Historias y maridajes son texto de ejemplo.",
+ "resto": {
+  "layout": "hojas",
+  "nombre": "DEMO",
+  "subtitulo": "Carta de demostración",
+  "bajada": "Pedí desde acá: es una prueba, nada se cobra.",
+  "direccion": "Las Cañitas · Buenos Aires",
+  "horario": "",
+  "whatsapp": "",
+  "tema": {
+   "fondo": "#F7F5EE",
+   "texto": "#2B2B2B",
+   "acento": "#B5634A",
+   "cabecera": "#55634A",
+   "cabeceraTexto": "#F7F5EE",
+   "piedra": "#B7B1A1",
+   "titulos": "Newsreader",
+   "pesoTitulos": 400,
+   "cuerpo": "DM Sans"
+  },
+  "listado": "conciso",
+  "mozo": {
+   "nombre": "Lucía"
+  },
+  "mapa": "https://www.google.com/maps/place/Ceto/@-34.5690036,-58.5759053,12z/data=!4m12!1m2!2m1!1sceto!3m8!1s0x95bcb50052d387b7:0x1701d268bad7df01!8m2!3d-34.5690036!4d-58.4317097!9m1!1b1!15sCgRjZXRvkgEKcmVzdGF1cmFudOABAA!16s%2Fg%2F11zfj06v9k",
+  "resena": {
+   "titulo": "Dejanos tu opinión",
+   "texto": "Si te gustó, contanos en Google Maps. Tu reseña nos ayuda a seguir mejorando.",
+   "boton": "Dejar mi reseña"
+  },
+  "pedido": true,
+  "servidor": "https://gratto.marianacaci.com"
+ },
+ "marian": {
+  "web": "https://marian.marianacaci.com",
+  "retiro": true,
+  "despuesDe": "final",
+  "titulo": "Pastelería de Marian",
+  "corto": "Marian",
+  "texto": "Lo dulce para llevar lo hace Marian cakes boutique. Si querés una torta entera, encargala en su web con anticipación y retirala acá.",
+  "items": [
+   {
+    "id": "alfajor-coco-moka",
+    "nombre": "Alfajor de coco y crema moka",
+    "modo": "vitrina",
+    "precio": ""
+   },
+   {
+    "id": "cookie-chips",
+    "nombre": "Cookie con chips de chocolate",
+    "modo": "vitrina",
+    "precio": ""
+   },
+   {
+    "id": "brownie-palmer",
+    "nombre": "Brownie Palmer House",
+    "modo": "vitrina",
+    "precio": ""
+   },
+   {
+    "id": "barra-maracuya",
+    "nombre": "Barra de maracuyá",
+    "modo": "vitrina",
+    "precio": ""
+   },
+   {
+    "id": "vasca-san-sebastian",
+    "nombre": "Vasca San Sebastián",
+    "modo": "encargo",
+    "precio": ""
+   },
+   {
+    "id": "key-lime-pie",
+    "nombre": "Key lime pie",
+    "modo": "encargo",
+    "precio": ""
+   },
+   {
+    "id": "tarta-manzana-crumble",
+    "nombre": "Tarta de manzana con crumble",
+    "modo": "encargo",
+    "precio": ""
+   }
+  ]
+ },
+ "secciones": [
+  {
+   "id": "cafeteria",
+   "titulo": "Cafetería",
+   "foto": {
+    "src": "img/salon.jpg",
+    "alt": "Salón de CENTENO con ventanales, mesas de madera y plantas",
+    "ratio": "5/3"
+   },
+   "items": [
+    {
+     "id": "espresso",
+     "nombre": "Espresso",
+     "precio": 4200
+    },
+    {
+     "id": "cortado",
+     "nombre": "Cortado",
+     "precio": 4500
+    },
+    {
+     "id": "americano",
+     "nombre": "Americano",
+     "precio": 4800
+    },
+    {
+     "id": "cappuccino",
+     "nombre": "Cappuccino",
+     "precio": 5800
+    },
+    {
+     "id": "flat-white",
+     "nombre": "Flat White",
+     "precio": 6200
+    },
+    {
+     "id": "latte",
+     "nombre": "Latte",
+     "precio": 6000
+    },
+    {
+     "id": "te-en-hebras",
+     "nombre": "Té en hebras",
+     "precio": 4800
+    },
+    {
+     "id": "medialuna-de-manteca",
+     "nombre": "Medialuna de manteca",
+     "precio": 3200
+    },
+    {
+     "id": "budin-humedo-de-naranja",
+     "nombre": "Budín húmedo de naranja",
+     "precio": 7500
+    },
+    {
+     "id": "porcion-de-torta-de-chocolate",
+     "nombre": "Porción de torta de chocolate",
+     "precio": 10500
+    }
+   ],
+   "ficha": false,
+   "destino": "cafeteria"
+  },
+  {
+   "id": "desayunos",
+   "titulo": "Desayunos",
+   "foto": {
+    "src": "img/cafe.jpg",
+    "alt": "Taza de cerámica con café con leche y arte latte",
+    "ratio": "5/3"
+   },
+   "items": [
+    {
+     "id": "tostadas-de-campo",
+     "nombre": "Tostadas de campo",
+     "desc": "Pan de campo tostado hasta quedar ligeramente crocante. Se sirve tibio, con manteca, queso crema y mermelada para combinar a gusto.",
+     "precio": 8500,
+     "foto": {
+      "src": "https://images.unsplash.com/photo-1689020353604-8041221e1273?auto=format&fit=crop&fm=jpg&q=80&w=1600",
+      "alt": "Tostadas de pan de campo con manteca",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Pan de campo, manteca, queso crema y mermelada.",
+     "elaboracion": "Pan de campo tostado hasta quedar ligeramente crocante.",
+     "presentacion": "Se sirve tibio, con manteca, queso crema y mermelada para combinar a gusto."
+    },
+    {
+     "id": "huevos-cremosos",
+     "nombre": "Huevos cremosos",
+     "desc": "Huevos revueltos a fuego suave, para que queden tiernos y cremosos. Se acompañan con tostadas de masa madre y ciboulette fresco.",
+     "precio": 14500,
+     "foto": {
+      "src": "https://plus.unsplash.com/premium_photo-1713038455300-738111c141e1?auto=format&fit=crop&fm=jpg&q=80&w=1600",
+      "alt": "Huevos revueltos cremosos con tostadas",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Huevos revueltos, tostadas de masa madre y ciboulette.",
+     "elaboracion": "Huevos revueltos a fuego suave, para que queden tiernos y cremosos.",
+     "presentacion": "Se acompañan con tostadas de masa madre y ciboulette fresco."
+    },
+    {
+     "id": "toston-verde",
+     "nombre": "Tostón verde",
+     "desc": "Una rebanada gruesa de masa madre, tostada hasta quedar crocante. Lleva palta, huevo a punto, tomates cherry y semillas. Al cortar el huevo, lo cremoso contrasta con el pan crocante.",
+     "precio": 16500,
+     "resumen": "Masa madre, palta, huevo a punto, cherry y semillas.",
+     "elaboracion": "Una rebanada gruesa de masa madre, tostada hasta quedar crocante.",
+     "presentacion": "Lleva palta, huevo a punto, tomates cherry y semillas. Al cortar el huevo, lo cremoso contrasta con el pan crocante."
+    },
+    {
+     "id": "yogur-de-estacion",
+     "nombre": "Yogur de estación",
+     "desc": "Yogur natural como base, con granola y coco tostado que suman crocantez. Se termina con frutas frescas de estación y miel: texturas suaves y crocantes en el mismo bowl.",
+     "precio": 12500,
+     "foto": {
+      "src": "https://images.unsplash.com/photo-1639389756203-d1ae1b3c21ef?auto=format&fit=crop&fm=jpg&q=80&w=1600",
+      "alt": "Bowl de yogur con granola y frutillas",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Yogur natural, frutas frescas, granola, miel y coco.",
+     "elaboracion": "Yogur natural como base, con granola y coco tostado que suman crocantez.",
+     "presentacion": "Se termina con frutas frescas de estación y miel: texturas suaves y crocantes en el mismo bowl."
+    }
+   ]
+  },
+  {
+   "id": "brunch",
+   "titulo": "Brunch",
+   "items": [
+    {
+     "id": "rosti-de-papa-y-huevo",
+     "nombre": "Rosti de papa y huevo",
+     "desc": "Papa rallada que se dora en la plancha hasta formar una costra fina y queda tierna por dentro. Arriba, un huevo a punto, ricota cremosa y verdeo. Se corta con el tenedor y la yema hace de salsa.",
+     "precio": 19500,
+     "foto": {
+      "src": "https://static.wixstatic.com/media/1d7dfe_0c1745d56ac1498fa703d2ad38a1a769~mv2.jpg/v1/fill/w_1200,h_900,al_c,q_90/1d7dfe_0c1745d56ac1498fa703d2ad38a1a769~mv2.jpg",
+      "alt": "Rosti de papa con huevo poché y ricota",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Papa rallada, huevo, ricota cremosa y verdeo.",
+     "elaboracion": "Papa rallada que se dora en la plancha hasta formar una costra fina y queda tierna por dentro.",
+     "presentacion": "Arriba, un huevo a punto, ricota cremosa y verdeo. Se corta con el tenedor y la yema hace de salsa."
+    },
+    {
+     "id": "french-toast-de-banana",
+     "nombre": "French toast de banana",
+     "desc": "Brioche dorado en manteca, tierno por dentro y con los bordes ligeramente tostados. Se sirve con banana caramelizada, crema batida y dulce de leche; el pan absorbe los sabores.",
+     "precio": 17500,
+     "foto": {
+      "src": "https://api.photon.aremedia.net.au/wp-content/uploads/sites/4/2019/10/16/31310/web_frenchtoast.jpg?fit=1200%2C1000",
+      "alt": "French toast con banana caramelizada",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Brioche, banana caramelizada, crema y dulce de leche.",
+     "elaboracion": "Brioche dorado en manteca, tierno por dentro y con los bordes ligeramente tostados.",
+     "presentacion": "Se sirve con banana caramelizada, crema batida y dulce de leche; el pan absorbe los sabores."
+    },
+    {
+     "id": "huevos-benedictinos",
+     "nombre": "Huevos Benedictinos",
+     "desc": "Brioche tostado con panceta crocante y huevos poché. Van cubiertos con salsa holandesa de limón. Al cortarlos, la yema se mezcla con la salsa y el pan.",
+     "precio": 20500,
+     "foto": {
+      "src": "https://images.unsplash.com/photo-1776194569490-dac42ea51e5e?auto=format&fit=crop&fm=jpg&q=80&w=1600",
+      "alt": "Huevos benedictinos con salsa holandesa",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Brioche, panceta crocante, huevos poché y holandesa de limón.",
+     "elaboracion": "Brioche tostado con panceta crocante y huevos poché.",
+     "presentacion": "Van cubiertos con salsa holandesa de limón. Al cortarlos, la yema se mezcla con la salsa y el pan."
+    },
+    {
+     "id": "bagel-de-pollo-y-palta",
+     "nombre": "Bagel de pollo y palta",
+     "precio": 21500,
+     "desc": "Bagel de sésamo tostado, relleno de pollo grillado, palta, repollo violeta y cebolla encurtida. El aderezo de yogur y limón une los sabores y aporta frescura. Sin huevo.",
+     "resumen": "Bagel de sésamo, pollo grillado, palta y repollo violeta.",
+     "elaboracion": "Bagel de sésamo tostado, relleno de pollo grillado, palta, repollo violeta y cebolla encurtida.",
+     "presentacion": "El aderezo de yogur y limón une los sabores y aporta frescura. Sin huevo."
+    },
+    {
+     "id": "brunch-para-dos",
+     "nombre": "Brunch para dos",
+     "desc": "Una selección para compartir: huevos revueltos, tostadas, medialunas, quesos, frutas y yogur con granola. Se completa con dos cafés y dos jugos pequeños.",
+     "precio": 46000,
+     "foto": {
+      "src": "https://images.unsplash.com/photo-1793904485821-48988323a2cb?auto=format&fit=crop&fm=jpg&q=80&w=1600",
+      "alt": "Mesa de brunch con panificados y jugos",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Huevos, tostadas, medialunas, quesos, frutas, yogur y bebidas.",
+     "elaboracion": "Una selección para compartir: huevos revueltos, tostadas, medialunas, quesos, frutas y yogur con granola.",
+     "presentacion": "Se completa con dos cafés y dos jugos pequeños."
+    }
+   ],
+   "foto": {
+    "src": "https://images.unsplash.com/photo-1776194569490-dac42ea51e5e?auto=format&fit=crop&fm=jpg&q=80&w=1600&h=1200",
+    "alt": "Huevos benedictinos con salsa holandesa",
+    "ratio": "5/3",
+    "ref": true
+   }
+  },
+  {
+   "id": "entradas",
+   "titulo": "Entradas",
+   "foto": {
+    "src": "img/burrata.jpg",
+    "alt": "Burrata con tomates asados y albahaca en un plato de cerámica",
+    "ratio": "5/3"
+   },
+   "items": [
+    {
+     "id": "papas-rotas",
+     "nombre": "Papas rotas",
+     "desc": "Papas cocidas, aplastadas y doradas hasta formar bordes crocantes. Se sirven con queso cremoso, verdeo y panceta tostada.",
+     "precio": 14500,
+     "resumen": "Papas doradas, queso cremoso, verdeo y panceta.",
+     "elaboracion": "Papas cocidas, aplastadas y doradas hasta formar bordes crocantes.",
+     "presentacion": "Se sirven con queso cremoso, verdeo y panceta tostada."
+    },
+    {
+     "id": "provoleta-de-tomates-dulces",
+     "nombre": "Provoleta de tomates dulces",
+     "desc": "Provoleta dorada por fuera y fundida en el centro. Encima, tomates cherry asados lentamente, que concentran su dulzor. Se acompaña con pan de campo.",
+     "precio": 19500,
+     "resumen": "Provoleta fundida, cherry asados y pan de campo.",
+     "elaboracion": "Provoleta dorada por fuera y fundida en el centro.",
+     "presentacion": "Encima, tomates cherry asados lentamente, que concentran su dulzor. Se acompaña con pan de campo."
+    },
+    {
+     "id": "croquetas-de-hongos",
+     "nombre": "Croquetas de hongos",
+     "desc": "Cuatro croquetas de cubierta dorada y relleno suave de hongos y queso. Se sirven calientes, con alioli de ajo asado.",
+     "precio": 16500,
+     "resumen": "Cuatro croquetas de hongos y queso, con alioli de ajo asado.",
+     "elaboracion": "Cuatro croquetas de cubierta dorada y relleno suave de hongos y queso.",
+     "presentacion": "Se sirven calientes, con alioli de ajo asado."
+    },
+    {
+     "id": "burrata-remolachas-y-naranja",
+     "nombre": "Burrata, remolachas y naranja",
+     "desc": "Remolachas asadas, que aportan dulzor, y gajos de naranja, que traen acidez. Burrata fresca encima, con pistachos que suman un toque crocante al contraste entre queso cremoso, dulzor y acidez.",
+     "precio": 24500,
+     "resumen": "Burrata, remolachas asadas, naranja y pistachos.",
+     "elaboracion": "Remolachas asadas, que aportan dulzor, y gajos de naranja, que traen acidez.",
+     "presentacion": "Burrata fresca encima, con pistachos que suman un toque crocante al contraste entre queso cremoso, dulzor y acidez."
+    },
+    {
+     "id": "focaccia-con-tres-untables",
+     "nombre": "Focaccia con tres untables",
+     "desc": "Focaccia tibia, de interior aireado y superficie dorada. Llega con tres preparaciones de la casa para probar diferentes combinaciones en cada bocado.",
+     "precio": 16500,
+     "resumen": "Focaccia tibia con tres preparaciones de la casa.",
+     "elaboracion": "Focaccia tibia, de interior aireado y superficie dorada.",
+     "presentacion": "Llega con tres preparaciones de la casa para probar diferentes combinaciones en cada bocado."
+    }
+   ]
+  },
+  {
+   "id": "ensaladas",
+   "titulo": "Ensaladas",
+   "items": [
+    {
+     "id": "caesar-crocante",
+     "nombre": "Caesar crocante",
+     "desc": "Pollo grillado sobre hojas frescas, con parmesano y croutones de masa madre. El aderezo Caesar envuelve los ingredientes sin perder el contraste de texturas.",
+     "precio": 21500,
+     "foto": {
+      "src": "https://images.unsplash.com/photo-1690573313202-4493a7d02e9c?auto=format&fit=crop&fm=jpg&q=80&w=1600",
+      "alt": "Ensalada Caesar con pollo y croutones",
+      "ratio": "3/4",
+      "ref": true
+     },
+     "resumen": "Pollo grillado, hojas, parmesano y croutones de masa madre.",
+     "elaboracion": "Pollo grillado sobre hojas frescas, con parmesano y croutones de masa madre.",
+     "presentacion": "El aderezo Caesar envuelve los ingredientes sin perder el contraste de texturas."
+    },
+    {
+     "id": "calabaza-y-quinoa",
+     "nombre": "Calabaza y quinoa",
+     "desc": "Calabaza asada hasta quedar dorada en los bordes, con quinoa y hojas verdes. Se termina con queso y semillas: sabores suaves, notas tostadas y diferentes texturas.",
+     "precio": 19500,
+     "resumen": "Calabaza asada, quinoa, hojas verdes, queso y semillas.",
+     "elaboracion": "Calabaza asada hasta quedar dorada en los bordes, con quinoa y hojas verdes.",
+     "presentacion": "Se termina con queso y semillas: sabores suaves, notas tostadas y diferentes texturas."
+    },
+    {
+     "id": "pollo-palta-y-verdes",
+     "nombre": "Pollo, palta y verdes",
+     "desc": "Pollo grillado con palta, tomates frescos y hojas verdes. Almendras tostadas y un aderezo de limón aportan el contraste crocante y ácido.",
+     "precio": 22500,
+     "resumen": "Pollo grillado, palta, tomates, hojas verdes y almendras.",
+     "elaboracion": "Pollo grillado con palta, tomates frescos y hojas verdes.",
+     "presentacion": "Almendras tostadas y un aderezo de limón aportan el contraste crocante y ácido."
+    }
+   ],
+   "foto": {
+    "src": "https://images.unsplash.com/photo-1690573313202-4493a7d02e9c?auto=format&fit=crop&fm=jpg&q=80&w=1600&h=1200",
+    "alt": "Ensalada con pollo, tomates y hojas verdes",
+    "ratio": "5/3",
+    "ref": true
+   }
+  },
+  {
+   "id": "sandwiches",
+   "titulo": "Sándwiches y hamburguesas",
+   "corto": "Sándwiches",
+   "items": [
+    {
+     "id": "bondiola-con-repollo-violeta",
+     "nombre": "Bondiola con repollo violeta",
+     "desc": "Bondiola cocida lentamente hasta poder desmenuzarla. Se sirve en pan brioche con repollo violeta y cebolla encurtida; la frescura y la acidez equilibran la carne tierna.",
+     "precio": 24500,
+     "resumen": "Bondiola desmenuzada, repollo violeta y cebolla encurtida en brioche.",
+     "elaboracion": "Bondiola cocida lentamente hasta poder desmenuzarla.",
+     "presentacion": "Se sirve en pan brioche con repollo violeta y cebolla encurtida; la frescura y la acidez equilibran la carne tierna."
+    },
+    {
+     "id": "burger-centeno",
+     "nombre": "Burger CENTENO",
+     "desc": "Hamburguesa de carne vacuna con cheddar fundido, panceta crocante y cebolla caramelizada. Se sirve en pan brioche, con salsa de la casa y papas.",
+     "precio": 25500,
+     "resumen": "Carne vacuna, cheddar, panceta y cebolla caramelizada, con papas.",
+     "elaboracion": "Hamburguesa de carne vacuna con cheddar fundido, panceta crocante y cebolla caramelizada.",
+     "presentacion": "Se sirve en pan brioche, con salsa de la casa y papas."
+    },
+    {
+     "id": "focaccia-caprese",
+     "nombre": "Focaccia caprese",
+     "desc": "Focaccia de superficie dorada, rellena con mozzarella, tomates asados, albahaca y pesto. Se sirve tibia para que el queso se ablande y se mezclen los aromas.",
+     "precio": 18500,
+     "resumen": "Mozzarella, tomates asados, albahaca y pesto.",
+     "elaboracion": "Focaccia de superficie dorada, rellena con mozzarella, tomates asados, albahaca y pesto.",
+     "presentacion": "Se sirve tibia para que el queso se ablande y se mezclen los aromas."
+    }
+   ]
+  },
+  {
+   "id": "platos-principales",
+   "titulo": "Platos principales",
+   "corto": "Principales",
+   "items": [
+    {
+     "id": "milanesa-de-tomates-dulces",
+     "nombre": "Milanesa de tomates dulces",
+     "desc": "Milanesa de carne crocante, cubierta con mozzarella fundida y tomates cherry asados lentamente. La albahaca aporta frescura y las papas rústicas completan el plato.",
+     "precio": 31500,
+     "resumen": "Milanesa de carne, mozzarella, cherry asados y papas rústicas.",
+     "elaboracion": "Milanesa de carne crocante, cubierta con mozzarella fundida y tomates cherry asados lentamente.",
+     "presentacion": "La albahaca aporta frescura y las papas rústicas completan el plato."
+    },
+    {
+     "id": "pollo-al-limon-y-hierbas",
+     "nombre": "Pollo al limón y hierbas",
+     "desc": "Pollo dorado, jugoso por dentro. Se acompaña con papines al horno y vegetales. Una salsa suave de limón y hierbas aporta frescura sin tapar el sabor del pollo.",
+     "precio": 26500,
+     "resumen": "Pollo dorado, papines al horno, vegetales y salsa de limón.",
+     "elaboracion": "Pollo dorado, jugoso por dentro.",
+     "presentacion": "Se acompaña con papines al horno y vegetales. Una salsa suave de limón y hierbas aporta frescura sin tapar el sabor del pollo."
+    },
+    {
+     "id": "bondiola-de-manzana-y-mostaza",
+     "nombre": "Bondiola de manzana y mostaza",
+     "desc": "Bondiola al horno, tierna y dorada. Con manzanas salteadas y mostaza antigua. Se acompaña con puré de batata, que aporta suavidad y un dulzor natural.",
+     "precio": 32500,
+     "resumen": "Bondiola al horno, manzanas, mostaza antigua y puré de batata.",
+     "elaboracion": "Bondiola al horno, tierna y dorada.",
+     "presentacion": "Con manzanas salteadas y mostaza antigua. Se acompaña con puré de batata, que aporta suavidad y un dulzor natural."
+    },
+    {
+     "id": "ojo-de-bife-a-la-parrilla",
+     "nombre": "Ojo de bife a la parrilla",
+     "desc": "Ojo de bife cocido a la parrilla, con exterior dorado y el punto de cocción elegido. Se acompaña con papas rústicas, manteca de hierbas y chimichurri de la casa.",
+     "precio": 44500,
+     "resumen": "Ojo de bife a la parrilla, papas rústicas y chimichurri.",
+     "elaboracion": "Ojo de bife cocido a la parrilla, con exterior dorado y el punto de cocción elegido.",
+     "presentacion": "Se acompaña con papas rústicas, manteca de hierbas y chimichurri de la casa."
+    }
+   ]
+  },
+  {
+   "id": "pastas",
+   "titulo": "Pastas",
+   "items": [
+    {
+     "id": "noquis-dorados-de-calabaza",
+     "nombre": "Ñoquis dorados de calabaza",
+     "desc": "Ñoquis de calabaza que se terminan en la sartén para formar una superficie ligeramente dorada. Manteca de salvia, parmesano y avellanas tostadas completan el contraste de sabores y texturas.",
+     "precio": 26500,
+     "resumen": "Ñoquis de calabaza, manteca de salvia, parmesano y avellanas.",
+     "elaboracion": "Ñoquis de calabaza que se terminan en la sartén para formar una superficie ligeramente dorada.",
+     "presentacion": "Manteca de salvia, parmesano y avellanas tostadas completan el contraste de sabores y texturas."
+    },
+    {
+     "id": "tagliatelle-al-ragu",
+     "nombre": "Tagliatelle al ragú",
+     "desc": "Cintas de pasta al huevo con carne cocida lentamente en tomate y vino tinto. La salsa se integra a la pasta y se termina con queso rallado.",
+     "precio": 28500,
+     "resumen": "Tagliatelle al huevo, ragú de carne y queso rallado.",
+     "elaboracion": "Cintas de pasta al huevo con carne cocida lentamente en tomate y vino tinto.",
+     "presentacion": "La salsa se integra a la pasta y se termina con queso rallado."
+    },
+    {
+     "id": "sorrentinos-de-calabaza",
+     "nombre": "Sorrentinos de calabaza",
+     "desc": "Sorrentinos rellenos de calabaza y mozzarella. Se sirven con manteca de hierbas y almendras tostadas; la pasta tierna contrasta con el crocante de los frutos secos.",
+     "precio": 26500,
+     "resumen": "Sorrentinos de calabaza y mozzarella, manteca de hierbas y almendras.",
+     "elaboracion": "Sorrentinos rellenos de calabaza y mozzarella.",
+     "presentacion": "Se sirven con manteca de hierbas y almendras tostadas; la pasta tierna contrasta con el crocante de los frutos secos."
+    }
+   ]
+  },
+  {
+   "id": "postres",
+   "titulo": "Postres",
+   "items": [
+    {
+     "id": "brownie-de-tres-texturas",
+     "nombre": "Brownie de tres texturas",
+     "desc": "Brownie de chocolate húmedo y compacto. Cubierto con crema de dulce de leche y crumble crocante: tres texturas que se encuentran en cada cucharada.",
+     "precio": 14500,
+     "resumen": "Brownie húmedo, crema de dulce de leche y crumble crocante.",
+     "elaboracion": "Brownie de chocolate húmedo y compacto.",
+     "presentacion": "Cubierto con crema de dulce de leche y crumble crocante: tres texturas que se encuentran en cada cucharada."
+    },
+    {
+     "id": "cheesecake-vasco",
+     "nombre": "Cheesecake vasco",
+     "desc": "Tarta de queso horneada a temperatura alta, con superficie tostada e interior cremoso. Se sirve con frutos rojos, que aportan frescura y acidez.",
+     "precio": 13500,
+     "resumen": "Tarta de queso horneada, cremosa, con frutos rojos.",
+     "elaboracion": "Tarta de queso horneada a temperatura alta, con superficie tostada e interior cremoso.",
+     "presentacion": "Se sirve con frutos rojos, que aportan frescura y acidez."
+    },
+    {
+     "id": "flan-con-dulce-de-leche",
+     "nombre": "Flan con dulce de leche",
+     "desc": "Flan de vainilla de textura suave, con caramelo. Se sirve con dulce de leche y crema: el amargor ligero del caramelo se combina con la dulzura de los acompañamientos.",
+     "precio": 9500,
+     "resumen": "Flan de vainilla, caramelo, dulce de leche y crema.",
+     "elaboracion": "Flan de vainilla de textura suave, con caramelo.",
+     "presentacion": "Se sirve con dulce de leche y crema: el amargor ligero del caramelo se combina con la dulzura de los acompañamientos."
+    },
+    {
+     "id": "crumble-tibio-de-manzana",
+     "nombre": "Crumble tibio de manzana",
+     "desc": "Manzanas cocidas con especias suaves, cubiertas con una mezcla dorada y crocante. Se sirve tibio, con helado de crema que se funde lentamente sobre la fruta.",
+     "precio": 12500,
+     "resumen": "Manzanas con especias, cobertura crocante y helado de crema.",
+     "elaboracion": "Manzanas cocidas con especias suaves, cubiertas con una mezcla dorada y crocante.",
+     "presentacion": "Se sirve tibio, con helado de crema que se funde lentamente sobre la fruta."
+    }
+   ]
+  },
+  {
+   "id": "vinos",
+   "titulo": "Vinos",
+   "sub": "La bodega es ficticia para el prototipo.",
+   "items": [
+    {
+     "id": "malbec-joven",
+     "nombre": "Malbec joven",
+     "desc": "Tinto",
+     "variantes": [
+      {
+       "n": "Copa",
+       "p": 8500
+      },
+      {
+       "n": "Botella",
+       "p": 28000
+      }
+     ]
+    },
+    {
+     "id": "cabernet-franc",
+     "nombre": "Cabernet Franc",
+     "desc": "Tinto",
+     "variantes": [
+      {
+       "n": "Copa",
+       "p": 9500
+      },
+      {
+       "n": "Botella",
+       "p": 33000
+      }
+     ]
+    },
+    {
+     "id": "pinot-noir",
+     "nombre": "Pinot Noir",
+     "desc": "Tinto",
+     "variantes": [
+      {
+       "n": "Copa",
+       "p": 9500
+      },
+      {
+       "n": "Botella",
+       "p": 33000
+      }
+     ]
+    },
+    {
+     "id": "sauvignon-blanc",
+     "nombre": "Sauvignon Blanc",
+     "desc": "Blanco",
+     "variantes": [
+      {
+       "n": "Copa",
+       "p": 8500
+      },
+      {
+       "n": "Botella",
+       "p": 28000
+      }
+     ]
+    },
+    {
+     "id": "rosado-de-malbec",
+     "nombre": "Rosado de Malbec",
+     "desc": "Rosado",
+     "variantes": [
+      {
+       "n": "Copa",
+       "p": 8500
+      },
+      {
+       "n": "Botella",
+       "p": 28000
+      }
+     ]
+    },
+    {
+     "id": "malbec-reserva",
+     "nombre": "Malbec Reserva",
+     "desc": "Tinto · Reserva",
+     "variantes": [
+      {
+       "n": "Copa",
+       "p": 12500
+      },
+      {
+       "n": "Botella",
+       "p": 46000
+      }
+     ]
+    },
+    {
+     "id": "espumante-extra-brut",
+     "nombre": "Espumante Extra Brut",
+     "desc": "La bodega es ficticia para el prototipo. La elección comercial real queda pendiente.",
+     "variantes": [
+      {
+       "n": "Botella",
+       "p": 39000
+      }
+     ]
+    }
+   ],
+   "ficha": false,
+   "destino": "mozo"
+  },
+  {
+   "id": "bebidas",
+   "titulo": "Bebidas",
+   "items": [
+    {
+     "id": "agua-mineral",
+     "nombre": "Agua mineral",
+     "precio": 4500
+    },
+    {
+     "id": "agua-con-gas",
+     "nombre": "Agua con gas",
+     "precio": 4500
+    },
+    {
+     "id": "gaseosas",
+     "nombre": "Gaseosas",
+     "precio": 5000
+    },
+    {
+     "id": "limonada-clasica",
+     "nombre": "Limonada clásica",
+     "precio": 7500,
+     "destino": "cocina"
+    },
+    {
+     "id": "limonada-de-menta-y-jengibre",
+     "nombre": "Limonada de menta y jengibre",
+     "precio": 8500,
+     "destino": "cocina"
+    },
+    {
+     "id": "limonada-de-frutos-rojos",
+     "nombre": "Limonada de frutos rojos",
+     "precio": 9000,
+     "destino": "cocina"
+    },
+    {
+     "id": "jugo-de-naranja",
+     "nombre": "Jugo de naranja",
+     "precio": 8000,
+     "destino": "cocina"
+    },
+    {
+     "id": "gin-tonic",
+     "nombre": "Gin tonic",
+     "precio": 14500
+    },
+    {
+     "id": "aperol-spritz",
+     "nombre": "Aperol Spritz",
+     "precio": 14500
+    },
+    {
+     "id": "vermut-con-soda",
+     "nombre": "Vermut con soda",
+     "precio": 11500
+    },
+    {
+     "id": "cerveza-tirada",
+     "nombre": "Cerveza tirada",
+     "precio": "A definir"
+    }
+   ],
+   "ficha": false,
+   "destino": "mozo"
+  }
+ ],
+ "editorial": [
+  {
+   "id": "burrata-remolachas-y-naranja",
+   "plato": "burrata-remolachas-y-naranja",
+   "titulo": "Burrata, remolachas y naranja",
+   "texto": [
+    "La burrata llega a temperatura ambiente, cuando la crema del centro ya se anima a salir.",
+    "Las remolachas se asan enteras y se pelan tibias; la naranja aporta el contraste ácido y los pistachos tostados, el crocante final."
+   ],
+   "maridaje": {
+    "vino": "sauvignon-blanc",
+    "nota": "La acidez del blanco acompaña los cítricos y limpia la crema."
+   },
+   "placeholder": true
+  },
+  {
+   "id": "milanesa-de-tomates-dulces",
+   "plato": "milanesa-de-tomates-dulces",
+   "titulo": "Milanesa de tomates dulces",
+   "texto": [
+    "Una milanesa de las de siempre, con mozzarella gratinada. Arriba, tomates cherry asados hasta que se ponen dulces y casi se deshacen.",
+    "El gesto de la casa está en los tomates: ácidos y dulces a la vez, con albahaca fresca al final."
+   ],
+   "maridaje": {
+    "vino": "malbec-joven",
+    "nota": "Un tinto joven y frutado acompaña los tomates asados sin tapar la milanesa."
+   },
+   "placeholder": true
+  },
+  {
+   "id": "rosti-de-papa-y-huevo",
+   "plato": "rosti-de-papa-y-huevo",
+   "titulo": "Rosti de papa y huevo",
+   "texto": [
+    "Papa rallada que se dora en la plancha hasta formar una costra fina, y queda tierna por dentro.",
+    "Arriba, un huevo a punto, ricota cremosa y verdeo. Se corta con el tenedor y la yema hace de salsa."
+   ],
+   "maridaje": {
+    "vino": "espumante-extra-brut",
+    "nota": "Las burbujas cortan lo untuoso del huevo y la ricota. Pensado para el brunch."
+   },
+   "placeholder": true
+  },
+  {
+   "id": "noquis-dorados-de-calabaza",
+   "plato": "noquis-dorados-de-calabaza",
+   "titulo": "Ñoquis dorados de calabaza",
+   "texto": [
+    "Ñoquis de calabaza que se doran en la sartén antes de llegar a la mesa: costra por fuera, suaves por dentro.",
+    "Manteca de salvia, parmesano y avellanas tostadas."
+   ],
+   "maridaje": {
+    "vino": "pinot-noir",
+    "nota": "Un tinto liviano acompaña la calabaza y la manteca sin pesar."
+   },
+   "placeholder": true
+  },
+  {
+   "id": "brownie-de-tres-texturas",
+   "plato": "brownie-de-tres-texturas",
+   "titulo": "Brownie de tres texturas",
+   "texto": [
+    "Tres texturas en un solo postre: el brownie húmedo, una crema de dulce de leche y un crumble crocante."
+   ],
+   "maridaje": {
+    "vino": "malbec-reserva",
+    "nota": "Un reserva con más cuerpo acompaña el chocolate y el dulce de leche."
+   },
+   "placeholder": true
+  }
+ ]
+}
