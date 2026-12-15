@@ -90,7 +90,7 @@ const pn=(id,tit,badge,al,cont,extra)=>`<section class="pn${panelAb.has(id)?' on
 function pintarSup(){
  const SU=suspendidos();
  let h=`<header><b>${esc(base.resto.nombre||'Mi carta')}</b><span style="font-size:13px;opacity:.8">Supervisor</span></header><main>`;
- h+=`<section class="pn on"><div class="pb"><p style="margin:12px 0">Desde acá abrís Gratto y marcás lo que se acabó: podés usar el asistente de abajo («se acabó el flan») o los botones. Los precios, los pedidos a Marian y la llave son del dueño.</p>${who.gratto?'<div class="row"><button class="go" data-a="gratto">Abrir Gratto</button></div>':'<p style="opacity:.7">Pedidos por mesa todavía no está activo.</p>'}</div></section>`;
+ h+=`<section class="pn on"><div class="pb"><p style="margin:12px 0">Desde acá abrís Gratto y marcás lo que se acabó: podés usar el asistente de abajo («se acabó el flan») o los botones. Los precios, los pedidos a Marian y la llave son del dueño.</p>${who.gratto?'<div class="row"><button class="go" data-a="tablero">Abrir el Tablero</button><button class="q" data-a="gratto">Configuración de Gratto</button></div>':'<p style="opacity:.7">Pedidos por mesa todavía no está activo.</p>'}</div></section>`;
  h+=pn('susp','Suspendidos',SU.length,SU.length>0,SU.length?SU.map(x=>`<div class="sus" data-id="${esc(x.id)}"><div><b>${esc(x.n)}</b><small>${esc(x.s)}</small></div><button data-a="reactivar">Reactivar</button></div>`).join(''):'<div class="vac">No hay nada suspendido. Todo está disponible en la carta.</div>');
  let cart='';
  secs().filter(s=>!s.oculta).forEach(s=>{const L=lista(s),on=catAb===s.id;
@@ -163,6 +163,7 @@ app.addEventListener('click',async e=>{
  if(a==='supwa'){window.open('https://wa.me/?text='+encodeURIComponent('Tu acceso de supervisor a '+(base.resto.nombre||'la carta')+': '+supUrl),'_blank','noopener');return}
  if(a==='gsup'){const n=$('#gsupN');if(n)n.hidden=!n.hidden;return}
  if(a==='gactivar')return api('/api/gratto/activar',{method:'POST',body:'{}'}).then(()=>{who.gratto=true;who.pausa=true;pintar();toast('Pedidos por mesa activado (en pausa hasta que lo actives)')}).catch(e=>toast(e.message||'No se pudo activar'));
+ if(a==='tablero'){window.open('https://gratto.marianacaci.com/t#t='+encodeURIComponent(tok),'_blank','noopener');return}
  if(a==='gratto'){window.open('https://gratto.marianacaci.com/s/#t='+encodeURIComponent(tok),'_blank','noopener');return}
  if(a==='marir'){const w=window.open('','_blank');return abrirMarian(w)}
  if(a==='marsol'){const m=($('#mm')||{}).value||'';return api('/api/portal/solicitar',{method:'POST',body:JSON.stringify({email:m})}).then(r=>{who.marian={estado:r.estado==='vinculado'?'vinculado':'pendiente',mail:r.mail};pintar();toast(r.estado==='vinculado'?'Listo, ya tenés acceso al portal.':'Listo. Lo confirma nuestro equipo.')}).catch(e=>toast(e.message))}

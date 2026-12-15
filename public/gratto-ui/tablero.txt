@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#2F5D50">
+<title>Gratto · Tablero</title>
+<style>
+:root{--ink:#1d2b26;--sub:#5b6a64;--bg:#F6F4EE;--card:#fff;--ac:#2F5D50;--acs:#E3EEE8;--bad:#C0261C;--line:#e3dfd3;--am:#9a7414}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:70px}
+header{background:var(--ac);color:#fff;padding:12px 16px;display:flex;align-items:baseline;gap:10px;position:sticky;top:0;z-index:5}
+header b{font-size:19px}header span{opacity:.85;font-size:14px}header a{margin-left:auto;color:#fff;font-size:14px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:6}
+nav button{flex:1;border:0;background:none;font:inherit;font-weight:600;padding:14px 0;color:var(--sub)}nav button.on{color:var(--ac);box-shadow:inset 0 3px 0 var(--ac)}
+button{font:inherit;cursor:pointer}
+.cinta{background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;font-size:14px;white-space:nowrap;overflow-x:auto;color:var(--sub)}
+.cinta b{color:var(--bad)}
+.lanes{display:flex;gap:10px;padding:12px;overflow-x:auto;align-items:flex-start}
+.lane{flex:0 0 min(78vw,260px);background:#ece9de;border-radius:14px;padding:8px}
+.lane h3{margin:2px 4px 8px;font-size:14px;display:flex;justify-content:space-between;color:var(--sub);text-transform:uppercase;letter-spacing:.03em}
+.ficha{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;min-height:84px;padding:10px 12px;margin:0 0 8px;color:var(--ink)}
+.ficha .m{display:flex;justify-content:space-between;align-items:baseline}.ficha .m b{font-size:19px}
+.ficha .mozo{font-size:14px;color:var(--sub)}.ficha .mas{color:var(--bad);font-weight:700;font-size:14px}
+.ficha .dest{display:inline-block;margin-top:6px;border:1px solid var(--am);color:var(--am);border-radius:10px;padding:1px 8px;font-size:13px}
+.ficha .rev{margin-top:6px;font-size:13px;color:var(--bad);font-weight:600}
+.ficha.tit{border:2px solid var(--bad);animation:tit 1s infinite}
+@keyframes tit{50%{border-color:transparent}}
+@media (prefers-reduced-motion:reduce){.ficha.tit{animation:none}}
+.vacio{color:var(--sub);font-size:14px;padding:4px 6px 10px}
+.plegada{margin:0 12px 12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.plegada summary{font-weight:600;color:var(--sub)}.plegada .g{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.plegada .g .ficha{width:auto;min-height:46px;margin:0}
+.vel{position:fixed;inset:0;background:rgba(20,30,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.hoja{background:#fff;width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+.hoja h2{margin:0 0 2px}.hoja .sub{color:var(--sub);margin:0 0 10px;font-size:14px}
+.hoja h4{margin:14px 0 4px;font-size:15px}.hoja ul{margin:0;padding-left:18px}.hoja li{margin:2px 0}
+.hoja .bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.hoja .bar span{background:var(--acs);color:var(--ac);border-radius:20px;padding:4px 12px;font-size:14px;font-weight:600}
+.hoja .alerta{background:#f7e4e2;color:var(--bad);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:600}
+.cerrar{float:right;border:0;background:#f1eee4;border-radius:50%;width:38px;height:38px;font-size:20px}
+.ojo{border:0;background:var(--acs);color:var(--ac);border-radius:10px;padding:6px 12px;font-weight:600}
+.tarj{display:block;width:calc(100% - 24px);margin:12px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;color:var(--ink)}
+.tarj small{color:var(--sub);display:block;font-size:13px;text-transform:uppercase;letter-spacing:.03em}.tarj big{display:block;font-size:30px;font-weight:700;margin:4px 0}
+.tarj .d{color:var(--sub);font-size:14px}
+.msg{margin:20px;background:var(--acs);border-radius:12px;padding:14px}.msg.mal{background:#f7e4e2;color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:5px 4px;text-align:left;border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right}
+@media(min-width:900px){.lane{flex:1 1 0}.lanes{flex-wrap:nowrap}}
+</style></head><body>
+<header><b>Tablero</b><span id="com"></span><a id="cfg" href="/s/">Configuración</a></header>
+<div class="cinta" id="cinta"></div>
+<main id="raiz"></main>
+<nav><button id="tb" class="on">Tablero</button><button id="tm">Monitoreo</button></nav>
+<script>
+(function(){
+'use strict';
+var LK='gratto_sup',ST={tok:'',slug:'',mesas:{},ev:[],mozos:{},qrs:{},vista:'t',ojo:false,visto:{},abierta:null};
+var $=function(s){return document.querySelector(s)},RAIZ=$('#raiz');
+var UMBRAL={llamado:3,listo:3,cocina:20,cafeteria:5};
+var DEST={cocina:'Cocina',cafeteria:'Cafetería',mozo:'Mozo'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function min(ms){return Math.floor((Date.now()-ms)/60000)}
+function aviso(t,x,mal){RAIZ.innerHTML='<div class="msg'+(mal?' mal':'')+'"><b>'+esc(t)+'</b><br>'+x+'</div>'}
+function leer(){
+  var h=new URLSearchParams(location.hash.slice(1)),t=h.get('t'),c=h.get('c');
+  try{if(t){localStorage.setItem(LK,JSON.stringify({t:t,c:c||''}));history.replaceState(null,'',location.pathname)}
+    var g=JSON.parse(localStorage.getItem(LK)||'null');if(g&&g.t){ST.tok=g.t;ST.slug=g.c||''}}catch(e){if(t){ST.tok=t;ST.slug=c||''}}
+}
+async function api(ruta){
+  var r=await fetch('/api/'+ST.slug+ruta,{headers:{'x-personal-token':ST.tok}}),j={};try{j=await r.json()}catch(e){}
+  j.status=r.status;return j;
+}
+async function entrar(){
+  leer();
+  if(!ST.tok){aviso('Falta tu acceso','Abrí esta página desde el enlace del supervisor.',true);return}
+  if(!ST.slug){var r=await fetch('/api/quien',{headers:{'x-personal-token':ST.tok}}),j={};try{j=await r.json()}catch(e){}
+    if(!j.ok){aviso('Este enlace ya no vale','Pedile uno nuevo al dueño o al operador.',true);return}ST.slug=j.slug;}
+  var y=await api('/personal/yo');
+  if(y.status!==200||y.rol!=='supervisor'){aviso('Este enlace ya no vale','Pedile uno nuevo al dueño o al operador.',true);return}
+  try{localStorage.setItem(LK,JSON.stringify({t:ST.tok,c:ST.slug}))}catch(e){}
+  $('#com').textContent=ST.slug;document.title='Gratto · Tablero · '+ST.slug;
+  await refrescar();setInterval(function(){if(!document.hidden)refrescar()},4000);setInterval(pintar,30000);
+}
+async function refrescar(){
+  var r=await Promise.all([api('/estado'),api('/eventos'),api('/config/mesas')]);
+  if(r[0].ok)ST.mesas=r[0].mesas||{};if(r[1].ok)ST.ev=r[1].eventos||[];
+  if(r[2].ok){ST.mozos=r[2].mozos||{};ST.qrs=r[2].qrs||{}}
+  pintar();
+}
+function numeros(){
+  var s={};Object.keys(ST.mesas).forEach(function(k){s[k]=1});Object.keys(ST.mozos).forEach(function(k){s[k]=1});
+  Object.keys(ST.qrs).forEach(function(k){var v=ST.qrs[k];if(v!=null)s[v]=1});
+  return Object.keys(s).filter(function(k){return /^\d+$/.test(k)}).sort(function(a,b){return a-b});
+}
+// ---- cálculo de la situación de una mesa
+function situacion(n){
+  var e=ST.mesas[n]||{},o={n:n,e:e,lanes:[],mas:{},rev:null,dests:{},tit:{}};
+  var rs=(e.rondas||[]).filter(function(r){return r.estado!=='cancelado'});
+  if(e.llamado){o.lanes.push('llamados');var m=min(e.llamado.desde);if(m>=UMBRAL.llamado){o.mas.llamados=m-UMBRAL.llamado;o.tit.llamados='llamado'}}
+  var curso=false,listo=false,serv=false;
+  rs.forEach(function(r){Object.keys(r.tramos||{}).forEach(function(d){var t=r.tramos[d];
+    if(t.estado==='enviado'||t.estado==='en_preparacion'){curso=true;o.dests[d]=1;var u=UMBRAL[d];if(u!=null&&min(t.desde)>=u){o.rev={d:d,m:min(t.desde)};o.tit.curso='rev'+d}}
+    else if(t.estado==='listo'){listo=true;var mm=min(t.desde);if(mm>=UMBRAL.listo){o.mas.listo=Math.max(o.mas.listo||0,mm-UMBRAL.listo);o.tit.listo='listo'}}
+    else if(t.estado==='entregado')serv=true}) });
+  if(curso)o.lanes.push('curso');if(listo)o.lanes.push('listo');
+  if(e.cuenta&&e.cuenta.paso!=='cobrada')o.lanes.push('cuenta');
+  if(e.reacomodar)o.lanes.push('reacomodar');
+  if(!o.lanes.length){o.lanes.push(e.ocupada||serv?'servido':'libres')}
+  return o;
+}
+function tid(n,t){return n+':'+t}
+function esTit(o,lane){var t=o.tit[lane];if(!t)return false;var v=ST.visto[tid(o.n,t)];return !(v&&Date.now()-v<180000)}
+function ficha(o,lane){
+  var mozo=ST.mozos[o.n],tit=esTit(o,lane),mas=o.mas[lane];
+  var h='<button class="ficha'+(tit?' tit':'')+'" data-n="'+o.n+'" data-l="'+lane+'"><div class="m"><b>Mesa '+o.n+'</b>'+(mas!=null?'<span class="mas">+'+mas+' min</span>':'')+'</div>';
+  h+='<div class="mozo">'+esc(mozo||'Sin mozo')+'</div>';
+  if(lane==='curso'){var ds=Object.keys(o.dests).map(function(d){return DEST[d]||d}).join(' · ');if(ds)h+='<span class="dest">'+esc(ds)+'</span>';
+    if(o.rev)h+='<div class="rev">Revisar '+(DEST[o.rev.d]||o.rev.d).toLowerCase()+' · '+o.rev.m+' min</div>'}
+  return h+'</button>';
+}
+var LANES=[['llamados','Llamados'],['curso','Pedidos en curso'],['listo','Listo para servir'],['cuenta','Cuenta pedida'],['reacomodar','Por reacomodar']];
+function pintar(){
+  if(ST.vista==='m'){pintarMon();pintarCinta([]);return}
+  var ns=numeros(),os=ns.map(situacion),alertas=[];
+  var h='<div class="lanes">';
+  LANES.forEach(function(L){
+    var l=os.filter(function(o){return o.lanes.indexOf(L[0])>=0});
+    l.forEach(function(o){if(esTit(o,L[0]))alertas.push(o.n)});
+    h+='<div class="lane"><h3><span>'+L[1]+'</span><span>'+l.length+'</span></h3>'+(l.length?l.map(function(o){return ficha(o,L[0])}).join(''):'<div class="vacio">—</div>')+'</div>';
+  });
+  h+='</div>';
+  [['servido','Servido'],['libres','Libres']].forEach(function(L){var l=os.filter(function(o){return o.lanes.indexOf(L[0])>=0});
+    h+='<details class="plegada"><summary>'+L[1]+' ('+l.length+')</summary><div class="g">'+l.map(function(o){return ficha(o,L[0])}).join('')+'</div></details>'});
+  if(!ns.length)h='<div class="msg">Todavía no hay mesas. Se ven cuando asignás etiquetas a mesas en la configuración.</div>';
+  RAIZ.innerHTML=h;pintarCinta(alertas);
+  if(ST.abierta)abrir(ST.abierta,true);
+}
+function pintarCinta(al){
+  var c=$('#cinta');if(ST.vista==='m'){c.textContent='Indicadores de hoy';return}
+  c.innerHTML=al.length?'<b>Atender:</b> '+al.filter(function(v,i,a){return a.indexOf(v)===i}).map(function(n){return 'Mesa '+n}).join(' · '):'Todo en orden';
+}
+// ---- card de detalle
+function abrir(n,mantener){
+  var o=situacion(n),e=o.e,mozo=ST.mozos[n];ST.abierta=n;
+  Object.keys(o.tit).forEach(function(k){if(!mantener)ST.visto[tid(n,o.tit[k])]=Date.now()});
+  var cur=[],ser=[],tot=0;
+  (e.rondas||[]).forEach(function(r){if(r.estado==='cancelado')return;(r.items||[]).forEach(function(it){var t=(r.tramos||{})[it.destino]||{};
+    var row={t:it.cant+' × '+(it.nombre||it.plato)+(it.variante?' ('+it.variante+')':''),d:DEST[it.destino]||it.destino,s:t.estado};tot+=(it.precio||0)*(it.cant||0);
+    (t.estado==='entregado'?ser:cur).push(row)})});
+  var EST={enviado:'En cola',en_preparacion:'Preparando',listo:'Listo'};
+  var h='<div class="vel" id="vel"><div class="hoja"><button class="cerrar" id="x">×</button><h2>Mesa '+n+'</h2><p class="sub">'+esc(mozo||'Sin mozo asignado')+'</p>';
+  if(e.llamado){var m=min(e.llamado.desde);h+='<div class="alerta">'+(e.llamado.para==='supervisor'?'Te llaman a vos':'Llamado al mozo')+' · hace '+m+' min</div>'}
+  if(o.rev)h+='<div class="alerta">Revisar '+(DEST[o.rev.d]||o.rev.d).toLowerCase()+' · '+o.rev.m+' min</div>';
+  if(cur.length)h+='<h4>Platos en curso</h4><ul>'+cur.map(function(r){return '<li>'+esc(r.t)+' — '+esc(r.d)+' · '+(EST[r.s]||r.s)+'</li>'}).join('')+'</ul>';
+  if(ser.length)h+='<h4>'+(e.cuenta?'Ticket':'En mesa')+'</h4><ul>'+ser.map(function(r){return '<li>'+esc(r.t)+'</li>'}).join('')+'</ul>';
+  if(e.cuenta&&tot)h+='<p><button class="ojo" id="ojo">'+(ST.ojo?'Ocultar importe':'Ver importe')+'</button> '+(ST.ojo?'<b>Total $'+tot.toLocaleString('es-AR')+'</b>':'<b>$ ••••</b>')+'</p>';
+  if(e.cuenta)h+='<div class="bar"><span>Cuenta: '+esc(e.cuenta.paso)+'</span></div>';
+  if(e.reacomodar)h+='<div class="bar"><span>Por reacomodar</span></div>';
+  var hs=ST.ev.filter(function(x){return Number(x.mesa)===Number(n)}).slice(-8).reverse();
+  if(hs.length)h+='<h4>Historial</h4><ul>'+hs.map(function(x){return '<li>'+esc(new Date(x.ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))+' · '+esc(String(x.tipo).replace(/_/g,' '))+(x.por?' · '+esc(x.por):'')+'</li>'}).join('')+'</ul>';
+  h+='</div></div>';
+  var v=$('#vel');if(v)v.remove();document.body.insertAdjacentHTML('beforeend',h);
+  $('#x').onclick=cerrar;$('#vel').onclick=function(ev){if(ev.target.id==='vel')cerrar()};
+  var oj=$('#ojo');if(oj)oj.onclick=function(){ST.ojo=!ST.ojo;abrir(n,true)};
+}
+function cerrar(){ST.abierta=null;ST.ojo=false;var v=$('#vel');if(v)v.remove();pintar()}
+// ---- Monitoreo: cuatro indicadores con datos reales de hoy
+function hoyIni(){var d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+function datos(){
+  var ini=hoyIni(),ev=ST.ev.filter(function(x){return x.ts>=ini}),ns=numeros(),os=ns.map(situacion);
+  var cobradas=ev.filter(function(x){return x.tipo==='cuenta_cobrada'}).length;
+  var ocup=os.filter(function(o){return o.e.ocupada||o.lanes.some(function(l){return l!=='libres'})}).length;
+  var llam=ev.filter(function(x){return x.tipo==='llamado'}).length;
+  var aten=ev.filter(function(x){return x.tipo==='llamado_atendido'});
+  var enT=aten.filter(function(x){return x.segundos<=UMBRAL.llamado*60}).length;
+  var dest={cocina:0,cafeteria:0,mozo:0},plato={},rondas=0;
+  Object.keys(ST.mesas).forEach(function(n){((ST.mesas[n].rondas)||[]).forEach(function(r){if((r.creada||0)<ini||r.estado==='cancelado')return;rondas++;(r.items||[]).forEach(function(it){dest[it.destino]=(dest[it.destino]||0)+it.cant;var k=it.nombre||it.plato;plato[k]=(plato[k]||0)+it.cant})})});
+  var top=Object.keys(plato).map(function(k){return[k,plato[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,5);
+  var prom=aten.length?Math.round(aten.reduce(function(s,x){return s+x.segundos},0)/aten.length):null;
+  return{cobradas:cobradas,ocup:ocup,total:ns.length,llam:llam,aten:aten.length,enT:enT,dest:dest,top:top,rondas:rondas,prom:prom};
+}
+function pintarMon(){
+  var d=datos(),pct=d.aten?Math.round(100*d.enT/d.aten):null;
+  var h='<button class="tarj" data-k="1"><small>Mesas atendidas hoy</small><big>'+d.cobradas+'</big><span class="d">cerradas · '+d.ocup+' en curso ahora</span></button>';
+  h+='<button class="tarj" data-k="2"><small>Hoy frente al lunes pasado</small><big>—</big><span class="d">Todavía no se guarda historial de días anteriores</span></button>';
+  h+='<button class="tarj" data-k="3"><small>Pedidos y platos del día</small><big>'+d.rondas+'</big><span class="d">Cocina '+d.dest.cocina+' · Cafetería '+d.dest.cafeteria+(d.dest.mozo?' · Mozo '+d.dest.mozo:'')+' platos</span></button>';
+  h+='<button class="tarj" data-k="4"><small>Calidad de atención</small><big>'+(pct==null?'—':pct+' %')+'</big><span class="d">'+(d.aten?'llamados atendidos dentro de '+UMBRAL.llamado+' min ('+d.aten+')':'Sin llamados atendidos hoy')+'</span></button>';
+  RAIZ.innerHTML=h;
+}
+function detalleMon(k){
+  var d=datos(),h='<div class="vel" id="vel"><div class="hoja"><button class="cerrar" id="x">×</button>';
+  if(k==='1')h+='<h2>Mesas atendidas hoy</h2><table><tr><td>Cerradas (cobradas)</td><td>'+d.cobradas+'</td></tr><tr><td>En curso ahora</td><td>'+d.ocup+'</td></tr><tr><td>Mesas configuradas</td><td>'+d.total+'</td></tr></table>';
+  if(k==='2')h+='<h2>Hoy frente al lunes pasado</h2><p class="sub">Gratto guarda los eventos recientes, no el historial de días. Para comparar contra el lunes pasado hay que empezar a guardar el resumen de cada día. Está pendiente.</p>';
+  if(k==='3')h+='<h2>Pedidos y platos del día</h2><table><tr><td>Pedidos</td><td>'+d.rondas+'</td></tr><tr><td>Platos a Cocina</td><td>'+d.dest.cocina+'</td></tr><tr><td>Platos a Cafetería</td><td>'+d.dest.cafeteria+'</td></tr><tr><td>Platos de servicio directo</td><td>'+(d.dest.mozo||0)+'</td></tr></table><h4>Los 5 más pedidos</h4>'+(d.top.length?'<table>'+d.top.map(function(t){return '<tr><td>'+esc(t[0])+'</td><td>'+t[1]+'</td></tr>'}).join('')+'</table>':'<p class="sub">Todavía no hay pedidos hoy.</p>');
+  if(k==='4')h+='<h2>Calidad de atención</h2><table><tr><td>Llamados hoy</td><td>'+d.llam+'</td></tr><tr><td>Atendidos</td><td>'+d.aten+'</td></tr><tr><td>Dentro de '+UMBRAL.llamado+' min</td><td>'+d.enT+'</td></tr><tr><td>Tiempo medio de atención</td><td>'+(d.prom==null?'—':Math.floor(d.prom/60)+' min '+(d.prom%60)+' s')+'</td></tr></table>';
+  h+='</div></div>';document.body.insertAdjacentHTML('beforeend',h);
+  $('#x').onclick=function(){$('#vel').remove()};$('#vel').onclick=function(ev){if(ev.target.id==='vel')$('#vel').remove()};
+}
+document.addEventListener('click',function(ev){
+  var f=ev.target.closest('.ficha');if(f){abrir(f.getAttribute('data-n'));return}
+  var t=ev.target.closest('.tarj');if(t){detalleMon(t.getAttribute('data-k'));return}
+});
+function vista(v){ST.vista=v;$('#tb').className=v==='t'?'on':'';$('#tm').className=v==='m'?'on':'';pintar()}
+$('#tb').onclick=function(){vista('t')};$('#tm').onclick=function(){vista('m')};
+entrar();
+})();
+</script></body></html>
