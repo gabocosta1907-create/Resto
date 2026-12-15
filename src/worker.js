@@ -3,6 +3,7 @@
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...h}});
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const SLUG=/^[a-z0-9-]{2,40}$/;
+const DESTINOS=['cocina','cafeteria','mozo'],DEST_TXT={cocina:'Cocina',cafeteria:'Cafetería',mozo:'el mozo'};
 const vacio=()=>({v:0,items:{},altas:[],bajas:[],hist:[],cats:{altas:[],mod:{},orden:[]}});
 const txt=(s,n)=>String(s??'').replace(/[<>]/g,'').trim().slice(0,n);
 const pub=e=>({v:e.v,items:e.items,altas:e.altas,bajas:e.bajas,cats:e.cats||{altas:[],mod:{},orden:[]}});
@@ -759,9 +760,9 @@ const app={
         return J({on:!!(g&&g.on),pausa:!!(g&&g.on&&g.pausa),gen:ct?(await sha('gen:'+ct)).slice(0,16):null},200,{'cache-control':'no-store'})}
       if(req.method==='GET'&&p==='/api/gratto/quien'){
         const t=(req.headers.get('authorization')||'').replace(/^Bearer /,'').trim();if(t.length<20)return J({error:'no'},404);
-        const r=await env.ESTADO.get('tok:'+await sha(t),'json');if(!r||!SLUG.test(r.slug)||r.rol!=='comercio')return J({error:'no'},404);
+        const r=await env.ESTADO.get('tok:'+await sha(t),'json');if(!r||!SLUG.test(r.slug)||(r.rol!=='comercio'&&r.rol!=='supervisor'))return J({error:'no'},404);
         if(r.apoyo&&(await env.ESTADO.get('ct:'+r.slug))!==r.gen)return J({error:'no'},404);
-        const g=await env.ESTADO.get('gr:'+r.slug,'json');return J({slug:r.slug,on:!!(g&&g.on)},200,{'cache-control':'no-store'});
+        const g=await env.ESTADO.get('gr:'+r.slug,'json');return J({slug:r.slug,rol:r.rol,on:!!(g&&g.on)},200,{'cache-control':'no-store'});
       }
       if(req.method==='GET'&&(m=p.match(/^\/api\/hoja\/([a-z2-9]{6})$/))){
         const h=await env.ESTADO.get('et:'+m[1],'json');if(!h)return J({error:'no existe'},404);
@@ -770,11 +771,13 @@ const app={
       const q=await quien(env,req);
       if(!q)return J({error:'sin acceso'},401);
       const slug=q.slug;
+      // Supervisor: un acceso propio, distinto del del dueño. Solo ve la carta para suspender/reactivar platos y entra a Gratto. No toca precios, Marian ni la llave.
+      if(q.rol==='supervisor'&&!(p==='/api/yo'||p==='/api/historial'||p==='/api/op'))return J({error:'este acceso es de supervisor: no incluye esto'},403);
       if(req.method==='GET'&&p==='/api/yo'){
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
-        const gr=q.rol==='comercio'?await env.ESTADO.get('gr:'+slug,'json'):null;
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+        const gr=(q.rol==='comercio'||q.rol==='supervisor')?await env.ESTADO.get('gr:'+slug,'json'):null;const sup=q.rol==='comercio'?!!(await env.ESTADO.get('st:'+slug)):undefined;
+        return J({slug,rol:q.rol,agente:q.rol==='supervisor'?false:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),supervisor:sup,pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
       }
       // Puesta en marcha de pedidos por mesa: lo activa quien implementa el servicio (operador o administrador entrando como apoyo). Queda en la bitácora.
       // Activar / desactivar (▶ / ⏸): el comercio empieza o suspende los llamados y pedidos de sus clientes. No corta al personal ni los QR (eso es la llave).
@@ -785,6 +788,20 @@ const app={
         await env.ESTADO.put('gr:'+slug,JSON.stringify({on:true,pausa:!bo.on}));
         await bit(env,q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'},bo.on?'gratto.operar':'gratto.pausar',slug,q.apoyo?{por:'apoyo'}:{por:'comercio'});
         return J({ok:true,operando:bo.on});
+      }
+      // Enlace del supervisor: lo genera el dueño (o quien implementa, como apoyo). Cambiarlo o anularlo no toca la llave del dueño.
+      if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/supervisor/enlace'){
+        const g0=await env.ESTADO.get('gr:'+slug,'json');if(!(g0&&g0.on))return J({error:'Pedidos por mesa no está activado'},409);
+        const viejo=await env.ESTADO.get('st:'+slug);if(viejo)await env.ESTADO.delete('tok:'+viejo);
+        const tok=aleatorio(32),h=await sha(tok);
+        await env.ESTADO.put('tok:'+h,JSON.stringify({slug,rol:'supervisor'}));await env.ESTADO.put('st:'+slug,h);
+        await bit(env,q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'},viejo?'supervisor.enlace.nuevo':'supervisor.enlace',slug,{});
+        return J({ok:true,url:'https://resto.marianacaci.com/herramienta/#t='+tok});
+      }
+      if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/supervisor/anular'){
+        const viejo=await env.ESTADO.get('st:'+slug);if(viejo){await env.ESTADO.delete('tok:'+viejo);await env.ESTADO.delete('st:'+slug);
+          await bit(env,q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'},'supervisor.anular',slug,{})}
+        return J({ok:true});
       }
       if(q.rol==='comercio'&&q.apoyo&&req.method==='POST'&&p==='/api/gratto/activar'){
         {const g0=await env.ESTADO.get('gr:'+slug,'json');await env.ESTADO.put('gr:'+slug,JSON.stringify({on:true,pausa:g0&&g0.on?!!g0.pausa:true}))}
@@ -858,6 +875,7 @@ const app={
       }
       if(req.method==='POST'&&p==='/api/op'){
         let b;try{b=await req.json()}catch(e){return J({error:'pedido inválido'},400)}
+        if(q.rol==='supervisor'&&!['suspender','reactivar'].includes(b.op))return J({error:'tu acceso permite suspender y reactivar platos'},403);
         const base=await carta(env,req,slug);if(!base)return J({error:'carta no encontrada'},404);
         const idx=indexar(base);
         const e=(await env.ESTADO.get('est:'+slug,'json'))||vacio();
@@ -895,6 +913,11 @@ const app={
               const o=ordenC(),d=Number(b.dir)<0?-1:1;let i=o.indexOf(id),j=i+d;while(j>=0&&j<o.length&&oculta(o[j]))j+=d;
               if(j<0||j>=o.length)return J({error:'ya está al '+(d<0?'principio':'final')},409);
               [o[i],o[j]]=[o[j],o[i]];C.orden=o;msg=`Moví ${c.titulo} ${d<0?'arriba':'abajo'}`;
+            }else if(b.op==='catDestino'){
+              const d=b.destino===''||b.destino==null?null:String(b.destino);
+              if(d!==null&&!DESTINOS.includes(d))return J({error:'destino inválido'},400);
+              C.mod[id]=Object.assign(C.mod[id]||{},{destino:d});if(d===null)delete C.mod[id].destino;
+              msg=d?`Los platos de ${c.titulo} van a ${DEST_TXT[d]}`:`Los platos de ${c.titulo} vuelven a su destino original`;
             }else if(b.op==='catEliminar'){
               if(!c.nueva)return J({error:'las categorías originales no se eliminan, se ocultan'},409);
               e.altas=e.altas.filter(a=>a.seccion!==id);C.altas=C.altas.filter(a=>a.id!==id);delete C.mod[id];C.orden=C.orden.filter(x=>x!==id);msg=`Eliminé la categoría ${c.titulo}`;
@@ -904,7 +927,7 @@ const app={
           await env.ESTADO.put('est:'+slug,JSON.stringify(e));
           return J({ok:true,msg,estado:pub(e)});
         }
-        if(['suspender','reactivar','precio','quitar','modificar'].includes(b.op)&&!existe(id))return J({error:'plato inexistente'},404);
+        if(['suspender','reactivar','precio','quitar','modificar','destino'].includes(b.op)&&!existe(id))return J({error:'plato inexistente'},404);
         const it=()=>(e.items[id]=e.items[id]||{});
         if(b.op==='suspender'){it().off=true;msg=`Suspendí ${nombreDe(id)}`}
         else if(b.op==='reactivar'){if(e.items[id])delete e.items[id].off;msg=`Reactivé ${nombreDe(id)}`}
@@ -920,6 +943,13 @@ const app={
             if(a)a.precio=Math.round(n);else it().precio=Math.round(n);
             msg=`Precio de ${nombreDe(id)}: $${Math.round(n).toLocaleString('es-AR')}`;
           }
+        }
+        else if(b.op==='destino'){
+          const d=b.destino===''||b.destino==null?null:String(b.destino);
+          if(d!==null&&!DESTINOS.includes(d))return J({error:'destino inválido'},400);
+          const al=e.altas.find(x=>x.id===id);const t=al||it();
+          if(d)t.destino=d;else delete t.destino;
+          msg=d?`${nombreDe(id)} va a ${DEST_TXT[d]}`:`${nombreDe(id)} vuelve al destino de su categoría`;
         }
         else if(b.op==='quitar'){
           const k=e.altas.findIndex(x=>x.id===id);
