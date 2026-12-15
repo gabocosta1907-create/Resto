@@ -165,7 +165,7 @@ async function equipo(env,req,p,q){
   const own=async s=>await env.ESTADO.get('own:'+s,'json');
   const puede=async s=>A.admin||(((await own(s))||{}).op===A.id);
   const NOES=J({error:'esa carta no es tuya'},403),SOLOADM=J({error:'solo el administrador'},403);
-  const link=async s=>{const tok=aleatorio(32);const old=await env.ESTADO.get('ct:'+s);if(old)await env.ESTADO.delete('tok:'+old);const h=await sha(tok);await env.ESTADO.put('tok:'+h,JSON.stringify({slug:s,rol:'comercio'}));await env.ESTADO.put('ct:'+s,h);return '/herramienta/#t='+tok};
+  const link=async s=>{const tok=aleatorio(32);const old=await env.ESTADO.get('ct:'+s);if(old){if(!(await env.ESTADO.get('pg:'+s)))await env.ESTADO.put('pg:'+s,(await sha('gen:'+old)).slice(0,16));await env.ESTADO.delete('tok:'+old)}const h=await sha(tok);await env.ESTADO.put('tok:'+h,JSON.stringify({slug:s,rol:'comercio'}));await env.ESTADO.put('ct:'+s,h);return '/herramienta/#t='+tok};
   // Gratto es una extensión del backoffice: el operador de la carta (o el administrador) lo activa al crearla o después.
   // La activación vive acá (gr:<slug>); Gratto le pregunta a Resto, y el supervisor entra con el mismo QR/link del backoffice.
   const activarGratto=async(s,on)=>{const g0=await env.ESTADO.get('gr:'+s,'json');await env.ESTADO.put('gr:'+s,JSON.stringify(on?(g0&&g0.on?{on:true,pausa:!!g0.pausa}:{on:true,pausa:true}):{on:false}));return{ok:true}};
@@ -587,14 +587,18 @@ async function equipo(env,req,p,q){
 const AG_OPS=['suspender','reactivar','precio','quitar','agregar','modificar','reposicion','abrir_portal'];
 const AG_TOOL={name:'responder',description:'Respuesta al comercio: un mensaje corto y, si corresponde, las operaciones propuestas.',input_schema:{type:'object',required:['mensaje','ops'],properties:{
   mensaje:{type:'string',description:'Mensaje corto en español rioplatense. Si falta información o hay ambigüedad, es la pregunta. Si no se puede hacer lo pedido, lo explica en una frase.'},
-  ops:{type:'array',maxItems:5,description:'Operaciones a proponer. Vacío si preguntás o no se puede.',items:{type:'object',required:['op'],properties:{
+  ops:{type:'array',maxItems:12,description:'Operaciones a proponer. Vacío si preguntás o no se puede.',items:{type:'object',required:['op'],properties:{
     op:{type:'string',enum:AG_OPS},id:{type:'string',description:'id exacto de la lista de platos'},
     precio:{type:'number'},variante:{type:'string',description:'nombre exacto de la versión si el plato tiene varias'},
     seccion:{type:'string',description:'id de sección, solo para agregar'},nombre:{type:'string'},desc:{type:'string'},
     lineas:{type:'array',maxItems:15,description:'Solo para reposicion: versiones del catálogo de Marian y cantidades',items:{type:'object',required:['pres','cantidad'],properties:{pres:{type:'integer',description:'id de versión del catálogo de Marian'},cantidad:{type:'integer'}}}}}}}}}};
+const AG_SUP=`
+Esta persona es SUPERVISOR del salón, no el dueño: solo podés suspender (se acabó algo) y reactivar platos. Si pide cambiar precios, agregar o quitar platos o pedir a Marian, explicá en una frase que eso lo hace el dueño y devolvé ops vacío.`;
 const AG_SISTEMA=`Sos el asistente de la carta digital de un comercio gastronómico. Hablás en español rioplatense, con frases cortas y simples; quien te escribe está trabajando y no es técnico.
 Tu único trabajo es traducir lo que pide a operaciones sobre SU carta: suspender (agotado), reactivar, cambiar precio, quitar, agregar plato, modificar nombre o descripción.
 Reglas:
+- Si dice que se acabó o hay que suspender una sección entera o varios platos, devolvé una operación suspender por cada plato (hasta 12 por vez); si son más, pedile que lo divida.
+- Si dice que se acabó un ingrediente (por ejemplo la palta), NO sabés qué platos lo llevan porque la lista solo tiene nombres: preguntale cuáles platos suspender y devolvé ops vacío.
 - Usá solo ids y nombres de versión de la lista que te doy. Nunca inventes platos, precios ni ids.
 - Si dos o más platos podrían ser el pedido, no elijas: preguntá cuál (en "mensaje") y devolvé ops vacío.
 - Si falta el precio de un plato nuevo, o el precio de una versión (copa/botella), preguntá.
@@ -635,7 +639,7 @@ const fichaCat=pr=>{const o={producto:pr.nombre,cat:pr.cat,versiones:pr.versione
   for(const k of ['creado','descripcion','ingredientes','conservacion','recomendaciones'])if(pr[k])o[k]=pr[k];
   if((pr.caracteristicas||[]).length)o.caracteristicas=pr.caracteristicas.slice(0,12).map(c=>c.etiqueta+': '+c.valor);
   return o};
-async function agente(env,req,slug){
+async function agente(env,req,slug,rol){
   if(!env.ANTHROPIC_API_KEY||!(await agOn(env,slug)))return J({error:'el asistente no está activado para esta carta'},403);
   let b;try{b=await req.json()}catch(e){return J({error:'pedido inválido'},400)}
   const texto=txt(b.texto,300);if(texto.length<2)return J({error:'escribí qué necesitás'},400);
@@ -650,7 +654,7 @@ async function agente(env,req,slug){
   (e.altas||[]).forEach(a=>lista.push({id:a.id,nombre:a.nombre,seccion:a.seccion,precio:a.precio,versiones:[],suspendido:false}));
   const secs=(base.secciones||[]).map(s=>({id:s.id,titulo:s.titulo}));
   let ctx='Secciones: '+JSON.stringify(secs)+'\nPlatos: '+JSON.stringify(lista.slice(0,400));
-  const vinc=!!(env.RESTO_SVC_KEY&&await env.ESTADO.get('pm:'+slug));let cat=null,prec={};
+  const SUP=rol==='supervisor';const vinc=!SUP&&!!(env.RESTO_SVC_KEY&&await env.ESTADO.get('pm:'+slug));let cat=null,prec={};
   if(vinc){const mail=await env.ESTADO.get('pm:'+slug);const [c,h]=await Promise.all([portal(env,'/api/svc/catalogo'),portal(env,'/api/svc/historial',{email:mail})]);
     if(c.ok&&Array.isArray(c.j.productos)){cat=c.j.productos;
       cat.forEach(pr=>pr.versiones.forEach(v=>prec[v.id]={n:pr.nombre+' '+v.nombre,p:v.precio}));
@@ -660,7 +664,7 @@ async function agente(env,req,slug){
   try{
     const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
     r=await fetch(env.ANTHROPIC_URL||'https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'x-api-key':env.ANTHROPIC_API_KEY,'anthropic-version':'2023-06-01','content-type':'application/json'},
-      body:JSON.stringify({model:env.AGENTE_MODELO||'claude-haiku-5-5',max_tokens:700,system:AG_SISTEMA+(cat?AG_REPO:'')+'\n\n'+ctx,tools:[AG_TOOL],tool_choice:{type:'tool',name:'responder'},messages:[{role:'user',content:'Pedido del comercio: «'+texto+'»'}]})});
+      body:JSON.stringify({model:env.AGENTE_MODELO||'claude-haiku-5-5',max_tokens:700,system:AG_SISTEMA+(SUP?AG_SUP:'')+(cat?AG_REPO:'')+'\n\n'+ctx,tools:[AG_TOOL],tool_choice:{type:'tool',name:'responder'},messages:[{role:'user',content:'Pedido del comercio: «'+texto+'»'}]})});
     clearTimeout(to);
   }catch(x){return J({error:'el asistente no respondió; probá de nuevo o usá los botones'},502)}
   if(!r.ok)return J({error:'el asistente no está disponible ahora; usá los botones'},502);
@@ -668,8 +672,9 @@ async function agente(env,req,slug){
   let out,uso=null;try{const j=await r.json();uso=j.usage||null;out=(j.content||[]).find(c=>c.type==='tool_use'&&c.name==='responder').input}catch(x){return J({error:'no entendí la respuesta del asistente; probá de nuevo'},502)}
   const nom=id=>(idx[id]&&idx[id].nombre)||((e.altas||[]).find(a=>a.id===id)||{}).nombre||id;
   const peso=n=>'$'+Math.round(n).toLocaleString('es-AR');
-  const ops=[],rech=[];
-  for(const o of (Array.isArray(out.ops)?out.ops:[]).slice(0,5)){
+  let dueno=false;const ops=[],rech=[];
+  for(const o of (Array.isArray(out.ops)?out.ops:[]).slice(0,12)){
+    if(SUP&&o&&!['suspender','reactivar'].includes(o.op)){rech.push('eso lo cambia el dueño');dueno=true;continue}
     if(!o||!AG_OPS.includes(o.op)||((o.op==='reposicion'||o.op==='abrir_portal')&&!cat)){rech.push('operación desconocida');continue}
     const k={op:o.op};
     if(o.op==='abrir_portal'){if(!ops.some(x=>x.op==='abrir_portal')){k.txt='Abrir la pantalla de Marian (entrás directo, sin ingresar nada)';ops.push(k)}continue}
@@ -709,6 +714,7 @@ async function agente(env,req,slug){
   let mensaje=txt(out.mensaje,300);
   if(rech.length&&!ops.length)mensaje='No pude armar eso con seguridad. ¿Me lo decís de otra forma o usás los botones?';
   else if(rech.length)mensaje=(mensaje?mensaje+' ':'')+'(Dejé afuera '+rech.length+' cosa(s) que no pude validar.)';
+  if(dueno)mensaje=(mensaje?mensaje+' ':'')+'Los precios, altas y bajas de platos los cambia el dueño.';
   try{const lk=`lg:${slug}:${dia}`,L=(await env.ESTADO.get(lk,'json'))||[];
     L.push({t:new Date().toISOString(),texto,mensaje,ops:ops.map(o=>o.txt),u:uso?[uso.input_tokens||0,uso.output_tokens||0]:null});
     await env.ESTADO.put(lk,JSON.stringify(L.slice(-400)),{expirationTtl:2592000})}catch(x){}
@@ -756,8 +762,11 @@ const app={
       }
       // Gratto consulta acá (por conexión interna entre Workers): si está activado para una carta, y de qué carta es el token del backoffice que le llegó.
       if(req.method==='GET'&&p==='/api/gratto/estado'){const s=u.searchParams.get('slug')||'';const g=SLUG.test(s)&&await env.ESTADO.get('gr:'+s,'json');const ct=SLUG.test(s)&&await env.ESTADO.get('ct:'+s);
-        // «gen» identifica el QR vigente del supervisor: si se regenera, cambia y Gratto anula lo que había creado bajo el anterior.
-        return J({on:!!(g&&g.on),pausa:!!(g&&g.on&&g.pausa),gen:ct?(await sha('gen:'+ct)).slice(0,16):null},200,{'cache-control':'no-store'})}
+        // «gen» identifica la generación de accesos del PERSONAL. Es un contador propio (pg): cambiar la llave del dueño no lo toca; solo «Anular todos los accesos del personal».
+        // Mientras no exista, se congela con el valor que ya venía de la llave del dueño, para que nadie pierda su acceso al pasar al contador propio.
+        let gen=SLUG.test(s)?await env.ESTADO.get('pg:'+s):null;
+        if(!gen&&ct){gen=(await sha('gen:'+ct)).slice(0,16);await env.ESTADO.put('pg:'+s,gen)}
+        return J({on:!!(g&&g.on),pausa:!!(g&&g.on&&g.pausa),gen:gen||null},200,{'cache-control':'no-store'})}
       if(req.method==='GET'&&p==='/api/gratto/quien'){
         const t=(req.headers.get('authorization')||'').replace(/^Bearer /,'').trim();if(t.length<20)return J({error:'no'},404);
         const r=await env.ESTADO.get('tok:'+await sha(t),'json');if(!r||!SLUG.test(r.slug)||(r.rol!=='comercio'&&r.rol!=='supervisor'))return J({error:'no'},404);
@@ -772,12 +781,12 @@ const app={
       if(!q)return J({error:'sin acceso'},401);
       const slug=q.slug;
       // Supervisor: un acceso propio, distinto del del dueño. Solo ve la carta para suspender/reactivar platos y entra a Gratto. No toca precios, Marian ni la llave.
-      if(q.rol==='supervisor'&&!(p==='/api/yo'||p==='/api/historial'||p==='/api/op'))return J({error:'este acceso es de supervisor: no incluye esto'},403);
+      if(q.rol==='supervisor'&&!(p==='/api/yo'||p==='/api/historial'||p==='/api/op'||p==='/api/agente'))return J({error:'este acceso es de supervisor: no incluye esto'},403);
       if(req.method==='GET'&&p==='/api/yo'){
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
         const gr=(q.rol==='comercio'||q.rol==='supervisor')?await env.ESTADO.get('gr:'+slug,'json'):null;const sup=q.rol==='comercio'?!!(await env.ESTADO.get('st:'+slug)):undefined;
-        return J({slug,rol:q.rol,agente:q.rol==='supervisor'?false:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),supervisor:sup,pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),supervisor:sup,pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
       }
       // Puesta en marcha de pedidos por mesa: lo activa quien implementa el servicio (operador o administrador entrando como apoyo). Queda en la bitácora.
       // Activar / desactivar (▶ / ⏸): el comercio empieza o suspende los llamados y pedidos de sus clientes. No corta al personal ni los QR (eso es la llave).
@@ -797,6 +806,12 @@ const app={
         await env.ESTADO.put('tok:'+h,JSON.stringify({slug,rol:'supervisor'}));await env.ESTADO.put('st:'+slug,h);
         await bit(env,q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'},viejo?'supervisor.enlace.nuevo':'supervisor.enlace',slug,{});
         return J({ok:true,url:'https://resto.marianacaci.com/herramienta/#t='+tok});
+      }
+      if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/personal/anular'){
+        const g0=await env.ESTADO.get('gr:'+slug,'json');if(!(g0&&g0.on))return J({error:'Pedidos por mesa no está activado'},409);
+        await env.ESTADO.put('pg:'+slug,(await sha('pg:'+aleatorio(16))).slice(0,16));
+        await bit(env,q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'},'personal.anular',slug,{});
+        return J({ok:true});
       }
       if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/supervisor/anular'){
         const viejo=await env.ESTADO.get('st:'+slug);if(viejo){await env.ESTADO.delete('tok:'+viejo);await env.ESTADO.delete('st:'+slug);
@@ -831,7 +846,7 @@ const app={
         return J({ok:true,estado:'pendiente',mail:m});
       }
       if(q.rol==='comercio'&&req.method==='POST'&&p==='/api/portal/cancelar'){await env.ESTADO.delete('pmq:'+slug);return J({ok:true,estado:'ninguno'})}
-      if(req.method==='POST'&&p==='/api/agente')return agente(env,req,slug);
+      if(req.method==='POST'&&p==='/api/agente')return agente(env,req,slug,q.rol);
       if(req.method==='POST'&&p==='/api/portal/acceso'){
         if(!env.RESTO_SVC_KEY||!(await agOn(env,slug)))return J({error:'el acceso a Marian no está activado para esta carta'},403);
         const mail=await env.ESTADO.get('pm:'+slug);if(!mail)return J({error:'esta carta no está vinculada a un comercio del portal'},403);
