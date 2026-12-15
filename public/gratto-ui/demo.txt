@@ -1,23 +1,25 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Demo en vivo · Resto + Gratto</title>
 <style>
-*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:15px/1.4 system-ui,sans-serif;background:#f3f1ea;color:#2b2b2b;display:flex;flex-direction:column}
-header{background:#55634a;color:#f7f5ee;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-header b{font-size:16px}header .sp{flex:1}
-header button{background:#f7f5ee;color:#55634a;border:0;border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer}
-#guia{background:#fff7d6;border-bottom:1px solid #e6d98f;padding:8px 12px;font-size:14px}
-#guia b{color:#8a5a00}
-nav{display:flex;overflow-x:auto;background:#e8e4d6;gap:2px;padding:4px 6px 0}
-nav button{border:0;background:#d8d3c0;padding:9px 12px;border-radius:10px 10px 0 0;font-weight:600;cursor:pointer;white-space:nowrap;position:relative;color:#444}
-nav button.on{background:#fff;color:#2b2b2b}
-nav button .pt{position:absolute;top:4px;right:3px;width:9px;height:9px;border-radius:50%;background:#d33;display:none}
+:root{--ink:#26231F;--sub:#5E584D;--bg:#F3F1EA;--ac:#2F5D50;--acs:#E3EFEA;--acf:#1d4036;--bad:#B3261E;--line:#D8D3C5}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+header{padding:10px 16px 6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header b{font-size:18px;letter-spacing:-.02em}header b span{font-size:13px;font-weight:400;color:var(--sub);letter-spacing:0}header .sp{flex:1}
+header label{font-size:13px;color:var(--sub)}
+header button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#guia{margin:0 12px 8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+#guia b{color:var(--ac)}
+nav{display:flex;overflow-x:auto;gap:6px;padding:0 12px 8px}
+nav button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;position:relative}
+nav button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+nav button .pt{position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:var(--bad);display:none}
 nav button.av .pt{display:block}
-main{flex:1;position:relative;background:#fff;min-height:0}
+main{flex:1;position:relative;background:#fff;min-height:0;border-top:1px solid var(--line)}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}iframe.on{display:block}
-#msg{padding:30px;text-align:center}
-#pie{font-size:12px;color:#666;padding:4px 12px;background:#e8e4d6}
+#msg{padding:30px;text-align:center;color:var(--sub)}
+#pie{font-size:12px;color:var(--sub);padding:6px 16px}
 </style></head><body>
-<header><b>Demo en vivo · Resto + Gratto</b><span class="sp"></span><label style="font-size:13px"><input type="checkbox" id="robots" checked> Robots activos</label><button id="nueva">Reiniciar demo</button></header>
+<header><b>Gratto<span> · Demo en vivo con Resto</span></b><span class="sp"></span><label style="font-size:13px"><input type="checkbox" id="robots" checked> Robots activos</label><button id="nueva">Reiniciar demo</button></header>
 <div id="guia">Preparando tu comercio de prueba…</div>
 <nav id="tabs"></nav>
 <main id="vista"><div id="msg">Creando el comercio de prueba…</div></main>
@@ -114,7 +116,7 @@ function guia(e){
       else if(lis)txt='<b>Paso 4.</b> Hay algo listo: en <b>Mozo Lucía</b> tocá «Servido» cuando lo llevás a la mesa.';
       else txt='<b>Paso 3.</b> Hacé de cocinero: en <b>Cocina</b> o <b>Cafetería</b> tocá «Avanzar» en el pedido de la Mesa 1. Si no tocás nada, los robots lo hacen.';}
   }
-  g.innerHTML=txt+' <span style="color:#777">· Los robots atienden las otras mesas solos.</span>';
+  g.innerHTML=txt+' <span style="color:#5E584D">· Los robots atienden las otras mesas solos.</span>';
 }
 $('#nueva').onclick=function(){crear()};
 try{var d0=JSON.parse(sessionStorage.getItem('demo')||'null');if(d0&&d0.slug){D=d0;EST={};armar();TICK=setInterval(paso,2500);paso()}else crear()}catch(e){crear()}
