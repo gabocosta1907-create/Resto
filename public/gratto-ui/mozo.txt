@@ -124,6 +124,7 @@ function mia(n){return !SOLO_MIAS||ES.mozos[n]===P.nombre}
 function firma(){
   var s={};
   Object.keys(ES.mesas).forEach(function(n){var m=ES.mesas[n];
+    if(GK&&String(n)!=='1')return; // demo: solo suena lo de la mesa del visitante; los robots no hacen ruido
     if(esMozo()){if(!mia(n))return;if(m.llamado)s['l'+n+m.llamado.desde]=1;m.rondas.forEach(function(r){if(r.estado!=='cancelado'){s['r'+n+r.id+r.items.length]=1;Object.keys(r.tramos).forEach(function(d){if(r.tramos[d].estado==='listo')s['k'+n+r.id+d]=1})}})}
     else m.rondas.forEach(function(r){var t=r.tramos[P.rol];if(t&&t.estado==='enviado')s['c'+n+r.id+r.items.length]=1});
   });return s;
