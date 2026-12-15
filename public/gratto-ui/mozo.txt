@@ -109,6 +109,7 @@ async function avisosInit(){
 }
 function activarSonido(){try{AUDIO=AUDIO||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
 function pitar(){
+  if(GK)return; // demo: el sonido lo maneja la página de la demo, solo cuando el visitante hace algo
   if(navigator.vibrate)navigator.vibrate([200,100,200]);
   if(!AUDIO)return;try{[0,0.22].forEach(function(d){var o=AUDIO.createOscillator(),g=AUDIO.createGain();o.frequency.value=d?988:784;g.gain.value=0.2;o.connect(g);g.connect(AUDIO.destination);o.start(AUDIO.currentTime+d);o.stop(AUDIO.currentTime+d+0.18)})}catch(e){}
 }
