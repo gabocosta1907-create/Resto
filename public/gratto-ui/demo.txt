@@ -16,108 +16,77 @@ nav button .pt{position:absolute;top:6px;right:6px;width:9px;height:9px;border-r
 nav button.av .pt{display:block}
 main{flex:1;position:relative;background:#fff;min-height:0;border-top:1px solid var(--line)}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#fff}iframe.on{display:block}
+#mesas{padding:0 12px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+#mesas button{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#mesas button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 #msg{padding:30px;text-align:center;color:var(--sub)}
 #pie{font-size:12px;color:var(--sub);padding:6px 16px}
 </style></head><body>
-<header><b>Gratto<span> · Demo en vivo con Resto</span></b><span class="sp"></span><label style="font-size:13px"><input type="checkbox" id="robots" checked> Robots activos</label><button id="nueva">Reiniciar demo</button></header>
+<header><b>Gratto<span> · Demo en vivo con Resto</span></b><span class="sp"></span><label style="font-size:13px;display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="snd" style="width:20px;height:20px"> Sonido de avisos</label><button id="nueva">Reiniciar demo</button></header>
 <div id="guia">Preparando tu comercio de prueba…</div>
 <nav id="tabs"></nav>
+<div id="mesas" hidden></div>
 <main id="vista"><div id="msg">Creando el comercio de prueba…</div></main>
 <div id="pie">Es una prueba aislada: es solo tuya, no toca ningún comercio real y se borra sola a las pocas horas.</div>
 <script>
 (function(){
-var AU=null,USER=0;function toca(){USER=Date.now();try{AU=AU||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-function pit(){if(!AU)return;try{[0,0.22].forEach(function(d){var o=AU.createOscillator(),g=AU.createGain();o.frequency.value=d?988:784;g.gain.value=0.15;o.connect(g);g.connect(AU.destination);o.start(AU.currentTime+d);o.stop(AU.currentTime+d+0.18)})}catch(e){}}
-var TABS=[{k:'cli',n:'Cliente (Mesa 1)'},{k:'lucia',n:'Mozo Lucía'},{k:'marcos',n:'Mozo Marcos'},{k:'cafeteria',n:'Cafetería'},{k:'cocina',n:'Cocina'},{k:'tab',n:'Tablero'}];
-var $=function(s){return document.querySelector(s)},D=null,EST={},ULTIMO=Date.now(),FR={},TICK=null,VISTO={},ACT={};
+var AU=null,MESA=1;
+function sonidoOn(){return !!$('#snd').checked}
+function pit(){if(!sonidoOn()||!AU)return;try{[0,0.22].forEach(function(d){var o=AU.createOscillator(),g=AU.createGain();o.frequency.value=d?988:784;g.gain.value=0.15;o.connect(g);g.connect(AU.destination);o.start(AU.currentTime+d);o.stop(AU.currentTime+d+0.18)})}catch(e){}}
+var TABS=[{k:'cli',n:'Cliente'},{k:'lucia',n:'Mozo Lucía'},{k:'marcos',n:'Mozo Marcos'},{k:'cafeteria',n:'Cafetería'},{k:'cocina',n:'Cocina'},{k:'tab',n:'Tablero'}];
+var $=function(s){return document.querySelector(s)},D=null,EST={},FR={},TICK=null;
 function hacer(){return window.fetch.apply(window,arguments).then(function(r){return r.json().catch(function(){return {}})}).catch(function(){return {}})}
 function sup(ruta,cuerpo){var o={headers:{'x-personal-token':D.personal.supervisor.token}};if(cuerpo){o.method='POST';o.headers['content-type']='application/json';o.body=JSON.stringify(cuerpo)}return hacer('/api/'+D.slug+ruta,o)}
 function actuar(clave,mesa,op){op.por=D.personal[clave].nombre;return hacer('/api/'+D.slug+'/mesa/'+mesa+'/personal',{method:'POST',headers:{'x-personal-token':D.personal[clave].token,'content-type':'application/json'},body:JSON.stringify(op)})}
 function cliente(mesa,op){return hacer('/api/'+D.slug+'/mesa/'+mesa+'/op',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(op)})}
-function ver(k){TABS.forEach(function(t){var b=$('#t_'+t.k),f=FR[t.k];if(b)b.classList.toggle('on',t.k===k);if(f)f.classList.toggle('on',t.k===k)});ULTIMO=Date.now()}
+function ver(k){TABS.forEach(function(t){var b=$('#t_'+t.k),f=FR[t.k];if(b)b.classList.toggle('on',t.k===k);if(f)f.classList.toggle('on',t.k===k)});$('#mesas').hidden=k!=='cli'}
+function cartaUrl(){return 'https://resto.marianacaci.com/demo/?m='+MESA+'&c='+D.slug}
+function barraMesas(){var h='Pedís como cliente de la mesa:';for(var n=1;n<=4;n++)h+='<button data-m="'+n+'" class="'+(n===MESA?'on':'')+'">'+n+'</button>';h+='<span>Elegí otra mesa para ser un cliente nuevo.</span>';var b=$('#mesas');b.innerHTML=h;b.onclick=function(e){var x=e.target.closest('button');if(!x)return;MESA=+x.dataset.m;if(FR.cli)FR.cli.src=cartaUrl();barraMesas();EST.f=undefined;paso()}}
 function armar(){
   var nav=$('#tabs'),v=$('#vista');nav.innerHTML='';v.innerHTML='';FR={};
-  var p=D.personal,cartaUrl='https://resto.marianacaci.com/demo/?m=1&c='+D.slug;
+  var p=D.personal;barraMesas();
   TABS.forEach(function(t){
-    var b=document.createElement('button');b.id='t_'+t.k;b.innerHTML=t.n+'<span class="pt"></span>';b.onclick=function(){toca();ver(t.k)};nav.appendChild(b);
+    var b=document.createElement('button');b.id='t_'+t.k;b.innerHTML=t.n+'<span class="pt"></span>';b.onclick=function(){ver(t.k)};nav.appendChild(b);
     var f=document.createElement('iframe');f.name='gk_'+t.k;f.setAttribute('allow','');
-    if(t.k==='cli')f.src=cartaUrl;
+    if(t.k==='cli')f.src=cartaUrl();
     else if(t.k==='tab'){localStorage.setItem('gratto_sup_'+t.k,JSON.stringify({t:p.supervisor.token,c:D.slug}));f.src='/t'}
     else{var q=p[t.k];localStorage.setItem('gratto_persona_'+t.k,JSON.stringify({c:D.slug,t:q.token,nombre:q.nombre,rol:q.rol}));f.src='/m/'}
     v.appendChild(f);FR[t.k]=f;
   });
   ver('cli');
-  document.addEventListener('visibilitychange',function(){ULTIMO=Date.now()});
-  window.addEventListener('blur',function(){ULTIMO=Date.now();USER=Date.now();try{AU=AU||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}); // el foco pasó a una pantalla: el espectador está actuando
 }
 async function crear(){
   $('#guia').textContent='Preparando tu comercio de prueba…';
   var j=await hacer('/api/demo/nueva',{method:'POST'});
   if(!j.ok){$('#vista').innerHTML='<div id="msg">'+(j.motivo==='muchas_demos'?'Hay muchas demos en este momento. Probá de nuevo en unos minutos.':'No se pudo preparar la demo ahora. Probá de nuevo en un rato.')+'</div>';$('#guia').textContent='';return}
-  D=j;EST={};VISTO={};ACT={};try{sessionStorage.setItem('demo',JSON.stringify(D))}catch(e){}armar();
+  D=j;EST={};MESA=1;try{sessionStorage.setItem('demo',JSON.stringify(D))}catch(e){}armar();
   if(TICK)clearInterval(TICK);TICK=setInterval(paso,2500);paso();
 }
-// ---------- los robots ----------
-var PLATOS={cocina:[{plato:'milanesa-de-tomates-dulces',nombre:'Milanesa de tomates dulces',precio:21000},{plato:'tagliatelle-al-ragu',nombre:'Tagliatelle al ragú',precio:19500},{plato:'burger-centeno',nombre:'Burger Centeno',precio:18500}],cafeteria:[{plato:'cappuccino',nombre:'Cappuccino',precio:5800},{plato:'flat-white',nombre:'Flat White',precio:6200}]};
-function quieto(seg){return Date.now()-ULTIMO>seg*1000}
-function una(a){return a[Math.floor(Math.random()*a.length)]}
-function ya(clave,seg){var t=ACT[clave]||0;if(Date.now()-t<seg*1000)return false;ACT[clave]=Date.now();return true}
-async function pedirRobot(m){
-  var es=[una(PLATOS.cocina)];if(Math.random()<.7)es.push(una(PLATOS.cafeteria));
-  for(var i=0;i<es.length;i++)await cliente(m,{op:'agregar',item:es[i]});
-  var r=await hacer('/api/'+D.slug+'/mesa/'+m);if(r&&r.estado)await cliente(m,{op:'enviar',version:r.estado.version});
-}
 function dueno(m){return m<=2?'lucia':'marcos'}
+function nomDueno(m){return m<=2?'Mozo Lucía':'Mozo Marcos'}
 async function paso(){
   if(!D)return;
   var j=await sup('/estado');if(!j||!j.mesas)return;var mesas=j.mesas;
-  // el Tablero y las pestañas con novedades para el espectador
-  var hay1=false;
-  var firma=JSON.stringify(mesas['1']||{});if(firma!==EST.f1){if(EST.f1!==undefined){ULTIMO=Date.now();if(Date.now()-USER<8000)pit()} EST.f1=firma}
-  guia(mesas['1']||{});
-  if(!$('#robots').checked)return;
-  var now=Date.now();
-  for(var m=1;m<=4;m++){
-    var e=mesas[m]||{rondas:[],lineas:[]},robot=m!==1,espera=robot||quieto(22); // la mesa 1 es del espectador: los robots solo la atienden si se queda quieto
-    var rs=(e.rondas||[]).filter(function(r){return r.estado!=='cancelado'});
-    // un cliente robot vuelve a pedir cuando su mesa quedó vacía
-    if(robot&&!e.cuenta&&rs.length===0&&ya('ped'+m,18+m*4))await pedirRobot(m);
-    if(!espera)continue;
-    if(e.llamado&&ya('lla'+m,6))await actuar(dueno(m),m,{op:'atender'});
-    for(var i=0;i<rs.length;i++){
-      var r=rs[i],clave='r'+r.id;
-      if(r.aval==='sin_avalar'&&ya('av'+clave,5))await actuar(dueno(m),m,{op:'aval',rondaId:r.id,valor:'avalado'});
-      for(var d in r.tramos){var t=r.tramos[d];
-        if((d==='cocina'||d==='cafeteria')&&(t.estado==='enviado'||t.estado==='en_preparacion')&&ya(clave+d+t.estado,d==='cocina'?7:5))await actuar(d,m,{op:'avanzar',rondaId:r.id,destino:d});
-        if(t.estado==='listo'&&ya(clave+d+'s',5))await actuar(dueno(m),m,{op:'servir',rondaId:r.id,destino:d});
-      }
-    }
-    // cuenta: cuando todo está servido
-    var todo=rs.length>0&&rs.every(function(r){var ts=Object.keys(r.tramos).map(function(k){return r.tramos[k].estado});return ts.length&&ts.every(function(x){return x==='entregado'})});
-    var c=e.cuenta&&e.cuenta.paso;
-    if(todo&&!c&&ya('cu'+m,14))await actuar(dueno(m),m,{op:'cuenta',paso:'pedida'});
-    else if(c==='pedida'&&ya('cc'+m,5))await sup('/mesa/'+m+'/personal',{op:'cuenta',paso:'cerrada',por:'Supervisor'});
-    else if(c==='cerrada'&&ya('cb'+m,5))await sup('/mesa/'+m+'/personal',{op:'cuenta',paso:'cobrada',por:'Supervisor'});
-    else if(c==='cobrada'&&ya('cl'+m,5))await actuar(dueno(m),m,{op:'cuenta',paso:'lista'});
-  }
-  // un llamado de vez en cuando desde una mesa robot
-  if(!ya('llamar',70))return;var mm=2+Math.floor(Math.random()*3);cliente(mm,{op:'llamar',para:'mozo'});
+  var e=mesas[String(MESA)]||{rondas:[],lineas:[]};
+  var firma=JSON.stringify(e);if(firma!==EST.f){if(EST.f!==undefined)pit();EST.f=firma}
+  guia(e);
 }
 function guia(e){
-  var rs=(e.rondas||[]).filter(function(r){return r.estado!=='cancelado'}),g=$('#guia'),txt;
-  if(!rs.length&&!(e.lineas||[]).length)txt='<b>Paso 1.</b> Estás en la <b>Mesa 1</b> como cliente: elegí un plato, tocá «Agregar» y enviá el pedido. Las otras mesas las manejan los robots.';
+  var rs=(e.rondas||[]).filter(function(r){return r.estado!=='cancelado'}),g=$('#guia'),txt,M='Mesa '+MESA,mz=nomDueno(MESA);
+  if(!rs.length&&!(e.lineas||[]).length)txt='<b>Paso 1.</b> Estás en la pestaña <b>Cliente</b>, en la <b>'+M+'</b>: elegí un plato, tocá «Agregar» y enviá el pedido. Podés cambiar de mesa para ser otro cliente.';
   else if(!rs.length)txt='<b>Paso 1.</b> Ya elegiste: abrí tu pedido y tocá «Enviar».';
   else{
     var r=rs[rs.length-1],c=e.cuenta&&e.cuenta.paso;
     if(c)txt='<b>Cuenta en marcha.</b> Mirá el <b>Tablero</b> y la pestaña del mozo para ver cómo se cierra la mesa.';
-    else if(r.aval==='sin_avalar')txt='<b>Paso 2.</b> Tu pedido ya está en <b>Cocina</b> y <b>Cafetería</b> (probá ver esas pestañas). Ahora sos el mozo: andá a <b>Mozo Lucía</b> y avalá el pedido de la Mesa 1.';
+    else if(r.aval==='sin_avalar')txt='<b>Paso 2.</b> El pedido de la '+M+' ya está en <b>Cocina</b> y <b>Cafetería</b>. Ahora sos el mozo: andá a <b>'+mz+'</b> y avalá el pedido.';
     else{var est=Object.keys(r.tramos).map(function(k){return r.tramos[k].estado}),fin=est.every(function(x){return x==='entregado'}),lis=est.some(function(x){return x==='listo'});
-      if(fin)txt='<b>Todo servido.</b> En la carta, pedí la cuenta, o mirá cómo el <b>Tablero</b> muestra las 4 mesas.';
-      else if(lis)txt='<b>Paso 4.</b> Hay algo listo: en <b>Mozo Lucía</b> tocá «Servido» cuando lo llevás a la mesa.';
-      else txt='<b>Paso 3.</b> Hacé de cocinero: en <b>Cocina</b> o <b>Cafetería</b> tocá «Avanzar» en el pedido de la Mesa 1. Si no tocás nada, los robots lo hacen.';}
+      if(fin)txt='<b>Todo servido.</b> En la carta, pedí la cuenta, o mirá cómo el <b>Tablero</b> muestra las mesas.';
+      else if(lis)txt='<b>Paso 4.</b> Hay algo listo: en <b>'+mz+'</b> tocá «Servido» cuando lo llevás a la mesa.';
+      else txt='<b>Paso 3.</b> Hacé de cocinero: en <b>Cocina</b> o <b>Cafetería</b> tocá «Avanzar» en el pedido de la '+M+'.';}
   }
-  g.innerHTML=txt+' <span style="color:#5E584D">· Los robots atienden las otras mesas solos.</span>';
+  g.innerHTML=txt;
 }
+$('#snd').onchange=function(){if(this.checked){try{AU=AU||new (window.AudioContext||window.webkitAudioContext)();AU.resume&&AU.resume()}catch(e){}pit()}};
 $('#nueva').onclick=function(){crear()};
 try{var d0=JSON.parse(sessionStorage.getItem('demo')||'null');if(d0&&d0.slug){D=d0;EST={};armar();TICK=setInterval(paso,2500);paso()}else crear()}catch(e){crear()}
 })();

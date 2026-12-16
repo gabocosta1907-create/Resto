@@ -138,6 +138,7 @@ function pintar(){
   if(ABIERTA&&$('#det'))pintarDetalle();
 }
 function pintarMesas(){
+  if(document.activeElement&&document.activeElement.id==='amn')return; // mientras escribe el n.º de mesa no se redibuja (si no, se pierde el foco y el teclado)
   var ns=Object.keys(ES.mesas).filter(mia),otras=Object.keys(ES.mozos).filter(function(n){return mia(n)&&ns.indexOf(n)<0});ns=ns.concat(otras);
   var ai=$('#amn'),av=ai?ai.value:'',af=!!ai&&document.activeElement===ai;
   var h='';
