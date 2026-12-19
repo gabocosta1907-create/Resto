@@ -86,7 +86,7 @@ const N=H.length,ND=H.filter(h=>!h.cierre).length;
 const ITEMS=new Map(),ED=new Map();
 SECS.forEach(s=>s.items.forEach(it=>ITEMS.set(it.id,{it,sec:s})));
 (cfg.editorial||[]).forEach(e=>{if(ITEMS.has(e.plato))ED.set(e.plato,e)});
-const DET=id=>{const x=ITEMS.get(id);return ED.has(id)||!!(x&&(x.it.foto||(CON&&x.it.desc&&x.sec.ficha!==false)))};
+const DET=id=>{const x=ITEMS.get(id);return ED.has(id)||!!(x&&(x.it.foto||(CON&&x.it.desc&&x.it.desc.length>60&&x.sec.ficha!==false)))};
 if(PEDCTX&&PEDON)try{PED=(await import('/js/pedido-ui.js')).crear({...PEDCTX,esc,fmt,track,ITEMS,mozo:(R.mozo&&R.mozo.nombre)||''})}catch(_){PED=null}
 
 // ── marcado ──
