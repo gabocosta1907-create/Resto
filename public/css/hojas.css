@@ -175,3 +175,5 @@ html.ptv,html.ptv body{overflow:hidden}
 .capa .foto.ent img{object-fit:contain}
 .hoja.cierre{overflow:hidden;background:#000}
 .pantf.pantc{position:absolute;inset:0;margin:0;transform:none;width:100%;height:100%;aspect-ratio:auto}
+
+.pant.bloq::after,.pantf.bloq::after{content:'';position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/26px no-repeat;pointer-events:none}
