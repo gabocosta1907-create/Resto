@@ -1014,20 +1014,6 @@ const app={
 const ORIGEN_AGENTE='https://agente.marianacaci.com';
 export default{
   async fetch(req,env){
-    // TEMPORAL (migración a R2): copia archivos de /img/ (assets) al bucket MEDIA. Se retira al terminar.
-    {const u0=new URL(req.url);if(req.method==='POST'&&u0.pathname==='/api/_mig'&&env.MEDIA){
-      const t=(req.headers.get('authorization')||'').replace(/^Bearer /,'').trim();
-      const h=t.length>=20?await sha(t):'';const ok=h&&(await env.ESTADO.get('migtok'))===h;
-      if(!ok)return new Response('no',{status:404});
-      const b=await req.json().catch(()=>({}));const out=[];
-      for(const p of (b.paths||[]).slice(0,40)){
-        if(!/^img\/[a-z0-9._\/-]+$/i.test(p)||p.includes('..')){out.push({p,e:'ruta'});continue}
-        const r=await env.ASSETS.fetch(new Request(u0.origin+'/'+p));
-        if(!r.ok){out.push({p,e:r.status});continue}
-        const buf=await r.arrayBuffer();const ct=r.headers.get('content-type')||(p.endsWith('.mp4')?'video/mp4':'image/jpeg');
-        await env.MEDIA.put(p.slice(4),buf,{httpMetadata:{contentType:ct,cacheControl:'public, max-age=604800'}});
-        out.push({p,n:buf.byteLength});}
-      return new Response(JSON.stringify(out),{headers:{'content-type':'application/json'}});}}
 
     const p=new URL(req.url).pathname,cross=p.startsWith('/api/equipo/')&&req.headers.get('origin')===ORIGEN_AGENTE;
     const h={'access-control-allow-origin':ORIGEN_AGENTE,'access-control-allow-headers':'authorization,content-type','access-control-allow-methods':'GET,POST,OPTIONS','access-control-max-age':'600',vary:'Origin'};
