@@ -143,7 +143,7 @@ function after(prev){posIg();const h=H[cur];if(typeof prev==='number'&&prev>=0&&
  $$('a',full).forEach((a,i)=>i===cur?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
  const a=tira.children[cur];if(a)tira.scrollTo({left:a.offsetLeft-(tira.clientWidth-a.offsetWidth)/2,behavior:reduce.matches?'auto':'smooth'});
  cnt.textContent=h.cierre?'':`${num(cur)} / ${String(ND).padStart(2,'0')}`;bprev.disabled=cur===0;bnext.disabled=cur===N-1;
- document.title=`${h.titulo} · ${R.nombre}`;live.textContent=`${h.titulo}, ${cur+1} de ${N}`;
+ document.title=R.tituloSinNombre?h.titulo:`${h.titulo} · ${R.nombre}`;live.textContent=`${h.titulo}, ${cur+1} de ${N}`;
 
  track('categoria',{cat:h.id});
  if(focusAfter){h.el.focus({preventScroll:true});focusAfter=false}}
