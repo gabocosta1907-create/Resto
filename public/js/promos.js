@@ -1,6 +1,6 @@
 // Popup de promociones sobre la carta. Lo carga hojas.js solo si hay promos para mostrar (o una vista previa).
-// Se abre solo a los 5 s de abrir la página, una vez por visita, y vuelve si el comercio publica o cambia una promo.
-const ESPERA=5;
+// Se abre solo a los 20 s de abrir la página, una vez por visita, y vuelve si el comercio publica o cambia una promo.
+const ESPERA=20;
 const huella=p=>{let h=5381;for(const c of JSON.stringify(p))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 const flecha=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 

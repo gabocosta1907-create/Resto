@@ -33,10 +33,10 @@ await b.waitForTimeout(3400);await foto(b,'3-backoffice-lista');
 
 // ── carta ──
 // auto: deja correr la apertura sola. Sin eso, se la espera y se la cierra, para que no se cruce con lo que se prueba.
-const abrir=async(c,h='',auto)=>{const p=await c.newPage();await p.clock.install();await p.goto(`${BASE}/${SLUG}/${h}`);await p.waitForSelector('.hoja');await p.waitForTimeout(300);if(auto)return p;await p.clock.runFor(6000);if(await p.locator('.promo').count()){await p.keyboard.press('Escape');await p.waitForTimeout(150);await p.clock.runFor(500)}return p};
+const abrir=async(c,h='',auto)=>{const p=await c.newPage();await p.clock.install();await p.goto(`${BASE}/${SLUG}/${h}`);await p.waitForSelector('.hoja');await p.waitForTimeout(300);if(auto)return p;await p.clock.runFor(21000);if(await p.locator('.promo').count()){await p.keyboard.press('Escape');await p.waitForTimeout(150);await p.clock.runFor(500)}return p};
 const hay=async p=>{await p.clock.runFor(100);return await p.locator('.promo.on').count()>0}; // el reloj está simulado: hay que avanzarlo
 let c=await contexto(),p=await abrir(c,'',true);
-es(!await hay(p),'no aparece al entrar');await p.clock.runFor(5000);es(await hay(p),'aparece a los 5 s');
+await p.clock.runFor(15000);es(!await hay(p),'a los 16 s todavía no aparece');await p.clock.runFor(5000);es(await hay(p),'aparece a los 20 s');
 await p.clock.runFor(600);const tx=await p.innerText('.ph.on');es(tx.includes('Promo Desayuno')&&tx.includes('$9.900')&&tx.includes('2 × '+otro.nombre),'título, precio del conjunto y cantidades');
 es(!tx.includes(conDesc.precio.toLocaleString('de-DE')),'sin precios individuales');es(await p.locator('.promo s,.promo del').count()===0,'sin precio tachado');
 es(await p.locator('.ph.on details').count()===1,'«Ver descripción» solo donde hay descripción');
@@ -65,7 +65,7 @@ c=await contexto();const conFicha=CART.secciones.flatMap(s=>s.items.map(i=>({s,i
 if(conFicha){p=await abrir(c,`#/${conFicha.s.id}/${conFicha.i.id}`,true);es(await p.locator('.capa.on').count()===1,'ficha abierta');await p.clock.runFor(45000);es(!await hay(p),'no tapa una ficha abierta');await p.locator('.capa [data-close]').first().click();await p.clock.runFor(2000);es(await hay(p),'aparece al cerrar la ficha')}await c.close();
 
 // Un clic que se suelta fuera de la hoja no la deja trabada
-c=await contexto({viewport:{width:1280,height:800},isMobile:false,hasTouch:false});p=await abrir(c,'',true);await p.clock.runFor(3200);{const x=await p.locator('.stage').boundingBox();await p.mouse.move(x.x+200,x.y+x.height-4);await p.mouse.down();await p.mouse.move(x.x+200,x.y+x.height+2);await p.mouse.move(x.x+202,x.y+x.height+20);await p.mouse.up()}await p.clock.runFor(5000);es(await hay(p),'aparece en la compu tras un clic soltado afuera');await c.close();
+c=await contexto({viewport:{width:1280,height:800},isMobile:false,hasTouch:false});p=await abrir(c,'',true);await p.clock.runFor(3200);{const x=await p.locator('.stage').boundingBox();await p.mouse.move(x.x+200,x.y+x.height-4);await p.mouse.down();await p.mouse.move(x.x+200,x.y+x.height+2);await p.mouse.move(x.x+202,x.y+x.height+20);await p.mouse.up()}await p.clock.runFor(20000);es(await hay(p),'aparece en la compu tras un clic soltado afuera');await c.close();
 
 // Disponibilidad: falta un producto → se oculta la promo entera
 const visibles=async()=>{const c=await contexto(),p=await abrir(c),n=await p.locator('.vpromo').count();await c.close();return n};
