@@ -79,6 +79,11 @@ await acc({accion:'desactivar',id:id2});await pide('/api/op',{t:D,b:{op:'quitar'
 const pr=kv.get('pr:'+S);await pide('/api/op',{t:D,b:{op:'deshacer'}});es(kv.get('pr:'+S)===pr,'deshacer la carta no toca promos');
 r=await pide('/api/equipo/borrador',{t:EQ,actor:'ana',b:{slug:S,paquete:carta}});await pide('/api/equipo/publicar',{t:EQ,actor:'ana',b:{slug:S,n:r.j.n}});
 es(JSON.parse(kv.get('pub:'+S)).n===2&&kv.get('pr:'+S)===pr&&(await cliente()).length>0,'republicar la carta conserva las promos');
+// KV devuelve una copia vieja justo después de guardar
+{const viejo=kv.get('pr:'+S),n0=v;r=await acc({accion:'ordenar',id:id2,dir:1});if(r.s!==200)r=await acc({accion:'ordenar',id:id2,dir:-1});const nuevo=kv.get('pr:'+S);kv.set('pr:'+S,viejo);
+es(v===n0+1&&(await pide('/api/promos?v='+v,{t:D})).j.v===v,'copia vieja: al recargar trae el último cambio');
+const x=await acc({accion:'desactivar',id:JSON.parse(nuevo).promos.find(p=>p.activa).id});es(x.s===200&&x.j.estado.v===n0+2&&x.j.estado.promos.map(p=>p.id).join()===JSON.parse(nuevo).promos.map(p=>p.id).join(),'copia vieja: el cambio siguiente no pisa el anterior');
+await acc({accion:'deshacer'})}
 // Bitácora
 const bits=[...kv].filter(([k])=>k.startsWith('bit:')).map(([,x])=>JSON.parse(x));for(const a of['promos.habilitar','promo.publicar','promo.activar','promo.desactivar','promo.eliminar','promo.ordenar','promo.deshacer'])es(bits.some(x=>x.accion===a&&x.slug===S),'bitácora: '+a);
 const AP='a'.repeat(40);kv.set('tok:'+sha(AP),JSON.stringify({slug:S,rol:'comercio',apoyo:{op:'ana',nombre:'Ana'},gen:sha(D)}));await acc({accion:'desactivar',id},AP);

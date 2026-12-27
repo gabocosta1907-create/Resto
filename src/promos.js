@@ -12,6 +12,9 @@ const enFecha=(p,hoy)=>!vencida(p,hoy)&&!(p.vigencia&&p.vigencia.desde&&p.vigenc
 
 export function crearPromos({J,txt,bit,carta,aleatorio}){
   const leer=async(env,slug)=>({...vacio(),...((await env.ESTADO.get('pr:'+slug,'json'))||{})});
+  // KV puede devolver por hasta un minuto una copia vieja de pr:. Cada cambio deja además una copia corta con su número (prs:<slug>:<v>):
+  // si el celular ya vio una versión más nueva que la leída, se sigue desde esa y no se pisa el último cambio.
+  const leerDesde=async(env,slug,v)=>{const e=await leer(env,slug);return Number.isInteger(v)&&v>e.v?{...e,...((await env.ESTADO.get(`prs:${slug}:${v}`,'json'))||{})}:e};
   const activo=async(env,slug)=>!!((await env.ESTADO.get('prm:'+slug,'json'))||{}).on;
 
   // Lo que recibe el celular del cliente: activas y en fecha, sin borradores ni datos de gestión.
@@ -65,11 +68,11 @@ export function crearPromos({J,txt,bit,carta,aleatorio}){
     const slug=q.slug;
     if(q.rol!=='comercio')return J({error:'este acceso no incluye promociones'},403);
     if(!(await activo(env,slug)))return J({error:'Promociones no está activado para esta carta'},403);
-    const e=await leer(env,slug),estado=()=>({v:e.v,promos:e.promos.map((p,i)=>({...p,orden:i+1})),borradores:e.borradores,hist:e.hist.map(h=>({t:h.t,txt:h.txt})).reverse(),hoy:hoyAR(),topes:{promos:MAX_PROMOS,activas:MAX_ACTIVAS,productos:MAX_PRODUCTOS}});
+    let b=null;
+    if(req.method==='POST'){try{b=await req.json()}catch(x){return J({error:'pedido inválido'},400)}if(!b||typeof b!=='object')return J({error:'pedido inválido'},400)}
+    const e=await leerDesde(env,slug,b?b.v:Number(new URL(req.url).searchParams.get('v'))),estado=()=>({v:e.v,promos:e.promos.map((p,i)=>({...p,orden:i+1})),borradores:e.borradores,hist:e.hist.map(h=>({t:h.t,txt:h.txt})).reverse(),hoy:hoyAR(),topes:{promos:MAX_PROMOS,activas:MAX_ACTIVAS,productos:MAX_PRODUCTOS}});
     if(req.method==='GET')return J(estado());
     if(req.method!=='POST')return J({error:'no existe'},404);
-    let b;try{b=await req.json()}catch(x){return J({error:'pedido inválido'},400)}
-    if(!b||typeof b!=='object')return J({error:'pedido inválido'},400);
     if(b.v!==e.v)return J({error:'Las promos cambiaron desde otro celular. Las volví a cargar: revisá y probá de nuevo.',conflicto:true,estado:estado()},409);
     const cat=await catalogo(env,req,slug);if(!cat)return J({error:'carta no encontrada'},404);
     const hoy=hoyAR(),A=q.apoyo?{id:q.apoyo.op,nombre:q.apoyo.nombre||q.apoyo.op}:{id:'comercio',nombre:'El comercio'};
@@ -77,7 +80,7 @@ export function crearPromos({J,txt,bit,carta,aleatorio}){
     const bor=ID_PROMO.test(String(b.id||''))&&Object.prototype.hasOwnProperty.call(e.borradores,b.id)?e.borradores[b.id]:null;
     const hayLugar=()=>e.promos.filter(p=>p.activa&&!vencida(p,hoy)).length<MAX_ACTIVAS;
     const LLENO=J({error:`ya hay ${MAX_ACTIVAS} promos activas: desactivá una primero`},409),NOESTA=J({error:'esa promo ya no existe'},404);
-    const guardar=async()=>{e.v++;await env.ESTADO.put('pr:'+slug,JSON.stringify(e))};
+    const guardar=async()=>{e.v++;const t=JSON.stringify(e);await Promise.all([env.ESTADO.put('pr:'+slug,t),env.ESTADO.put(`prs:${slug}:${e.v}`,t,{expirationTtl:600})])};
     // Cambio visible: queda en el historial (con lo necesario para deshacerlo) y en la bitácora del equipo.
     const registrar=async(accion,t,id,borrador)=>{
       e.hist.push({t:new Date().toISOString(),txt:t,snap:antes,...(borrador?{id,bor:borrador}:{})});if(e.hist.length>HIST)e.hist.shift();

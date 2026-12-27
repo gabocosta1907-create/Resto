@@ -16,7 +16,10 @@ const CSS=`.pr{padding:14px 0;border-bottom:1px solid var(--line)}.pr:last-of-ty
 
 export async function crear({api,esc,fmt,toast,dlg,pregunta,pn,secs,lista,repintar}){
   const st=document.createElement('style');st.textContent=CSS;document.head.append(st);
-  let E=await api('/api/promos');
+  // Pide al menos la última versión que vio este celular: justo después de un cambio, el servidor puede tener todavía una copia vieja.
+  let E;const VK='resto_promos_v',toma=e=>{E=e;try{localStorage.setItem(VK,e.v)}catch(_){}};
+  const traer=async()=>{let v='';try{v=localStorage.getItem(VK)||''}catch(_){}toma(await api('/api/promos'+(v?'?v='+encodeURIComponent(v):'')))};
+  await traer();
   const $=s=>document.querySelector(s);
 
   // Carta tal como está hoy (con los cambios del comercio): de acá salen nombres, precios y avisos.
@@ -34,8 +37,8 @@ export async function crear({api,esc,fmt,toast,dlg,pregunta,pn,secs,lista,repint
   const estado=p=>{const v=p.vigencia||{};return !p.activa?'Inactiva':v.hasta&&v.hasta<E.hoy?'Vencida':v.desde&&v.desde>E.hoy?'Programada':'Activa'};
 
   async function hacer(b){
-    try{const r=await api('/api/promos',{method:'POST',body:JSON.stringify({v:E.v,...b})});if(r.estado){E=r.estado;repintar()}return r}
-    catch(e){toast(e.message);if(/otro celular/.test(e.message))try{E=await api('/api/promos');repintar()}catch(_){}return null}
+    try{const r=await api('/api/promos',{method:'POST',body:JSON.stringify({v:E.v,...b})});if(r.estado){toma(r.estado);repintar()}return r}
+    catch(e){toast(e.message);if(/otro celular/.test(e.message))try{await traer();repintar()}catch(_){}return null}
   }
   const conAviso=async b=>{const r=await hacer(b);if(r&&r.msg)toast(r.msg);return r};
 

@@ -13,6 +13,7 @@ Etapa 1, más la foto de un producto de la promo (subir una foto propia es la et
 ## Datos (KV `ESTADO`)
 - `prm:<slug>` `{on}`: permiso del módulo. Apagado por defecto. Lo cambia el operador de la carta o el administrador con `POST /api/equipo/promos {slug,on}`. Apagar oculta, no borra.
 - `pr:<slug>` `{v,promos,borradores,hist}`: aparte de `cv:` y `est:`, así republicar o deshacer la carta no toca las promos.
+- `prs:<slug>:<v>`: copia de `pr:` por versión, 10 min. Evita pisar cambios seguidos cuando KV devuelve una copia vieja.
 - `prv:<token>`: vista previa, 24 h.
 
 ## Reglas
