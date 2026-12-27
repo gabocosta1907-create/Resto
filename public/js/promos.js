@@ -1,6 +1,6 @@
 // Popup de promociones sobre la carta. Lo carga hojas.js solo si hay promos para mostrar (o una vista previa).
-// Se abre solo a los 30 s de entrar (cuenta desde que se abre la página y se pausa si el cliente cambia de app), una vez por visita, y vuelve si el comercio publica o cambia una promo.
-const ESPERA=30;
+// Se abre solo a los 5 s de abrir la página, una vez por visita, y vuelve si el comercio publica o cambia una promo.
+const ESPERA=5;
 const huella=p=>{let h=5381;for(const c of JSON.stringify(p))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 const flecha=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -70,10 +70,9 @@ export function crear({promos,vista,falta,ITEMS,esc,fmt,imgSrc,imgAttr,track,app
     const t=setInterval(()=>{if(!libre())return;clearInterval(t);montar(p?[p]:[],0,aviso)},200);
   }else{
     const ya=new Set(vistas()),nueva=promos.findIndex(p=>!ya.has(huella(p)));
-    if(nueva>=0){let ult=performance.now(),s=document.visibilityState==='visible'?ult:0;const t=setInterval(()=>{
-      const ah=performance.now(),paso=Math.min(ah-ult,1500);ult=ah;if(document.visibilityState!=='visible')return;s+=paso;
-      if(caja){clearInterval(t);return}// ya la abrió desde «Ver promo»
-      if(s>=ESPERA*1000&&libre()){clearInterval(t);abrir(nueva)}},250)}
+    if(nueva>=0){const t=setInterval(()=>{
+      if(caja){clearInterval(t);return}// ya la abrió con el botón o desde «Ver promo»
+      if(performance.now()>=ESPERA*1000&&libre()){clearInterval(t);abrir(nueva)}},250)}
   }
   return{abrir,atras:()=>{if(!caja)return false;const h=historial;quitar();return h}};
 }

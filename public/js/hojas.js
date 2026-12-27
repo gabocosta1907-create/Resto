@@ -95,7 +95,8 @@ if(PEDCTX&&PEDON)try{PED=(await import('/js/pedido-ui.js')).crear({...PEDCTX,esc
 const falta=p=>p.productos.filter(q=>{const x=ITEMS.get(q.id);return !x||x.it.agotado||(q.variante?!(x.it.variantes||[]).some(v=>v.n===q.variante):!!(x.it.variantes||[]).length)});
 {const t=qs.get('promo');if(t&&R.estado)try{const r=await fetch('/api/promos/vista/'+encodeURIComponent(t),{cache:'no-store'}),j=await r.json();PROMO_VISTA=r.ok&&j.slug===R.estado?{promo:j.promo}:{error:j.error||'No pudimos abrir la vista previa.'}}catch(_){PROMO_VISTA={error:'No pudimos abrir la vista previa.'}}}
 PROMOS=PED?[]:PROMOS.filter(p=>!falta(p).length);
-const PROMO_DE=new Map();PROMOS.forEach((p,i)=>p.productos.forEach(q=>{if(!PROMO_DE.has(q.id))PROMO_DE.set(q.id,i)}));
+const PROMO_DE=new Map();// Si la promo es un solo producto, ese producto ya la muestra en la lista: «Ver promo» ahí sería redundante.
+PROMOS.forEach((p,i)=>(p.productos.length>1||p.productos[0].cantidad>1)&&p.productos.forEach(q=>{if(!PROMO_DE.has(q.id))PROMO_DE.set(q.id,i)}));
 
 // ── marcado ──
 const LEAF='<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 29V16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M16 18C9 18 5.5 12.5 6 5c6.500.5 10 4.500 10 13Z" fill="currentColor"/><path d="M16 16c0-7 3.500-11 9.500-11.500C26 10.500 23 16 16 16Z" fill="currentColor" opacity=".8"/></svg>';
@@ -302,7 +303,7 @@ if(PROMOS.length||PROMO_VISTA)try{
  const css=document.createElement('link');css.rel='stylesheet';css.href='/css/promos.css';document.head.appendChild(css);
  PROMO=(await import('/js/promos.js')).crear({promos:PROMOS,vista:PROMO_VISTA,falta,ITEMS,esc,fmt,imgSrc,imgAttr,track,app,clave:'promo:'+R.estado,
   // Espera si el cliente está leyendo otra cosa: ficha, índice, reseña, aviso al mozo, portada o un deslizamiento en curso.
-  libre:()=>overlayItem==null&&!fullOpen&&!dg&&!endFn&&!document.querySelector('.pt,.resena.pop:not([hidden]),.pmozo:not([hidden])')});
+  libre:()=>overlayItem==null&&!fullOpen&&!(dg&&dg.mode)&&!endFn&&!document.querySelector('.pt,.resena.pop:not([hidden]),.pmozo:not([hidden])')});
  // Acceso fijo: ocupa el comienzo de la barra de categorías, así no tapa nada de la carta.
  if(PROMOS.length){const b=document.createElement('button');b.className='bpromo';b.dataset.promo='0';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',PROMOS.length>1?`Ver las ${PROMOS.length} promociones`:'Ver la promoción');b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12.200V4.500a1 1 0 0 1 1-1h7.700l8.300 8.300a1.400 1.400 0 0 1 0 2l-6.700 6.700a1.400 1.400 0 0 1-2 0Z"/><circle cx="8.200" cy="8.200" r="1.300"/></svg><span>'+(PROMOS.length>1?'Promos':'Promo')+'</span>';tira.parentElement.classList.add('conpromo');tira.before(b)}
 }catch(_){}

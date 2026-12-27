@@ -32,10 +32,11 @@ await b.click('[data-a="pr-nue"]');await elegir(PR.find(i=>i!==otro&&i!==conDesc
 await b.waitForTimeout(3400);await foto(b,'3-backoffice-lista');
 
 // ── carta ──
-const abrir=async(c,h='')=>{const p=await c.newPage();await p.clock.install();await p.goto(`${BASE}/${SLUG}/${h}`);await p.waitForSelector('.hoja');await p.waitForTimeout(500);await p.clock.runFor(4000);return p};
+// auto: deja correr la apertura sola. Sin eso, se la espera y se la cierra, para que no se cruce con lo que se prueba.
+const abrir=async(c,h='',auto)=>{const p=await c.newPage();await p.clock.install();await p.goto(`${BASE}/${SLUG}/${h}`);await p.waitForSelector('.hoja');await p.waitForTimeout(300);if(auto)return p;await p.clock.runFor(6000);if(await p.locator('.promo').count()){await p.keyboard.press('Escape');await p.waitForTimeout(150);await p.clock.runFor(500)}return p};
 const hay=async p=>{await p.clock.runFor(100);return await p.locator('.promo.on').count()>0}; // el reloj está simulado: hay que avanzarlo
-let c=await contexto(),p=await abrir(c);
-await p.clock.runFor(20000);es(!await hay(p),'a los 24 s todavía no aparece');await p.clock.runFor(8000);es(await hay(p),'aparece a los 30 s');
+let c=await contexto(),p=await abrir(c,'',true);
+es(!await hay(p),'no aparece al entrar');await p.clock.runFor(5000);es(await hay(p),'aparece a los 5 s');
 await p.clock.runFor(600);const tx=await p.innerText('.ph.on');es(tx.includes('Promo Desayuno')&&tx.includes('$9.900')&&tx.includes('2 × '+otro.nombre),'título, precio del conjunto y cantidades');
 es(!tx.includes(conDesc.precio.toLocaleString('de-DE')),'sin precios individuales');es(await p.locator('.promo s,.promo del').count()===0,'sin precio tachado');
 es(await p.locator('.ph.on details').count()===1,'«Ver descripción» solo donde hay descripción');
@@ -61,19 +62,22 @@ await p.click(`#it-${otro.id} .vpromo`);await p.click('[data-px]');await p.waitF
 
 // No interrumpe
 c=await contexto();const conFicha=CART.secciones.flatMap(s=>s.items.map(i=>({s,i}))).find(x=>x.i.foto);
-if(conFicha){p=await abrir(c,`#/${conFicha.s.id}/${conFicha.i.id}`);es(await p.locator('.capa.on').count()===1,'ficha abierta');await p.clock.runFor(45000);es(!await hay(p),'no tapa una ficha abierta');await p.locator('.capa [data-close]').first().click();await p.clock.runFor(2000);es(await hay(p),'aparece al cerrar la ficha')}await c.close();
+if(conFicha){p=await abrir(c,`#/${conFicha.s.id}/${conFicha.i.id}`,true);es(await p.locator('.capa.on').count()===1,'ficha abierta');await p.clock.runFor(45000);es(!await hay(p),'no tapa una ficha abierta');await p.locator('.capa [data-close]').first().click();await p.clock.runFor(2000);es(await hay(p),'aparece al cerrar la ficha')}await c.close();
+
+// Un clic que se suelta fuera de la hoja no la deja trabada
+c=await contexto({viewport:{width:1280,height:800},isMobile:false,hasTouch:false});p=await abrir(c,'',true);await p.clock.runFor(3200);{const x=await p.locator('.stage').boundingBox();await p.mouse.move(x.x+200,x.y+x.height-4);await p.mouse.down();await p.mouse.move(x.x+200,x.y+x.height+2);await p.mouse.move(x.x+202,x.y+x.height+20);await p.mouse.up()}await p.clock.runFor(5000);es(await hay(p),'aparece en la compu tras un clic soltado afuera');await c.close();
 
 // Disponibilidad: falta un producto → se oculta la promo entera
 const visibles=async()=>{const c=await contexto(),p=await abrir(c),n=await p.locator('.vpromo').count();await c.close();return n};
-const base=await visibles();es(base===3,'tres productos con «Ver promo»');
-await op('/api/op',{op:'suspender',id:otro.id});es(await visibles()===1,'suspender un producto oculta la promo entera');
+const base=await visibles();es(base===2,'«Ver promo» en los productos de la promo combinada, no en la de un solo producto');
+await op('/api/op',{op:'suspender',id:otro.id});es(await visibles()===0,'suspender un producto oculta la promo entera');
 await b.reload();await b.click('[data-p="promos"]');es(await b.getByText('No se muestra: '+otro.nombre+' está suspendido.').isVisible(),'el backoffice dice por qué');await foto(b,'7-backoffice-aviso');
-await op('/api/op',{op:'reactivar',id:otro.id});es(await visibles()===3,'vuelve al reactivarlo');
-await op('/api/op',{op:'catOcultar',id:secDe(otro)});es(await visibles()<=1,'ocultar la categoría la oculta');await op('/api/op',{op:'catMostrar',id:secDe(otro)});es(await visibles()===3,'vuelve al mostrarla');
+await op('/api/op',{op:'reactivar',id:otro.id});es(await visibles()===2,'vuelve al reactivarlo');
+await op('/api/op',{op:'catOcultar',id:secDe(otro)});es(await visibles()===0,'ocultar la categoría la oculta');await op('/api/op',{op:'catMostrar',id:secDe(otro)});es(await visibles()===2,'vuelve al mostrarla');
 await op('/api/op',{op:'precio',id:otro.id,precio:12345});const pp=(await(await fetch(`${BASE}/api/estado/${SLUG}`)).json()).promos[0].precio;es(pp===9900,'cambiar un precio de la carta no cambia el de la promo');await op('/api/op',{op:'deshacer'});
 
 // Desactivar y deshacer desde la pantalla
-await b.reload();await b.click('[data-p="promos"]');await b.click('.pr:first-of-type [data-a="pr-des"]');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===1);es(await visibles()===1,'desactivar tiene efecto directo');
+await b.reload();await b.click('[data-p="promos"]');await b.click('.pr:first-of-type [data-a="pr-des"]');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===1);es(await visibles()===0,'desactivar tiene efecto directo');
 await b.click('[data-a="pr-und"]');await b.click('.pq .ok');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===2);es(true,'deshacer');
 
 // Acceso fijo en la barra de categorías
@@ -89,6 +93,6 @@ for(const carga of[true,false]){c=await contexto();await c.route(/\.(jpg|webp)/,
 es(await p.locator('.ph.on .pi').count()===(carga?1:0)&&await p.locator('.ph.on[data-f]').count()===(carga?1:0),carga?'muestra la foto':'si la foto no carga, no deja hueco');await c.close()}}
 
 // Pantalla chica y movimiento reducido
-c=await contexto({viewport:{width:320,height:480},reducedMotion:'reduce'});p=await abrir(c);await p.clock.runFor(30000);const m=await p.locator('.pc').boundingBox();es(m&&m.y>=0&&m.y+m.height<=480&&m.x>=0&&m.x+m.width<=320,'entra en una pantalla chica');es(await p.evaluate(()=>getComputedStyle(document.querySelector('.pc')).transitionDuration)==='0s','respeta «reducir movimiento»');await foto(p,'8-popup-chico');await c.close();
+c=await contexto({viewport:{width:320,height:480},reducedMotion:'reduce'});p=await abrir(c,'',true);await p.clock.runFor(30000);const m=await p.locator('.pc').boundingBox();es(m&&m.y>=0&&m.y+m.height<=480&&m.x>=0&&m.x+m.width<=320,'entra en una pantalla chica');es(await p.evaluate(()=>getComputedStyle(document.querySelector('.pc')).transitionDuration)==='0s','respeta «reducir movimiento»');await foto(p,'8-popup-chico');await c.close();
 es(!errores.length,'sin errores de JavaScript: '+errores.join(' | '));
 await nav.close();console.log(`${ok} bien, ${mal} mal`);process.exit(mal?1:0);
