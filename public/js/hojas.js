@@ -74,7 +74,8 @@ let PED=null,PEDCTX=null,PEDON=false,PAUSA=false;
   if(PEDCTX.demo||qs.has('local')||!servidor&&!R.servidor)PEDON=true;else try{const c=await fetch(servidor+'/api/'+slug+'/config',{cache:'no-store'});{const j=c.ok?await c.json():null;PEDON=!!j&&j.pedido===true;PAUSA=!!j&&j.pausa===true}}catch(_){PEDON=false}}}
 
 // Capa de estado del comercio (opt-in: resto.estado = slug). Suspensiones, precios, altas y bajas hechas con la herramienta de apoyo.
-if(R.estado)try{const r=await fetch('/api/estado/'+encodeURIComponent(R.estado),{cache:'no-cache'});if(r.ok){const e=await r.json();
+let PROMOS=[],PROMO_VISTA=null;
+if(R.estado)try{const r=await fetch('/api/estado/'+encodeURIComponent(R.estado),{cache:'no-cache'});if(r.ok){const e=await r.json();PROMOS=Array.isArray(e.promos)?e.promos:[];
  {const C=e.cats||{};(C.altas||[]).forEach(a=>cfg.secciones.push({id:a.id,titulo:a.titulo,items:[]}));cfg.secciones.forEach(s=>{const m=(C.mod||{})[s.id];if(m){if(m.titulo)s.titulo=m.titulo;if(m.oculta!==undefined)s.oculta=m.oculta}});if(C.orden&&C.orden.length){const p=new Map(C.orden.map((x,i)=>[x,i]));cfg.secciones=cfg.secciones.map((s,i)=>[s,i]).sort((a,b)=>((p.has(a[0].id)?p.get(a[0].id):1e6)-(p.has(b[0].id)?p.get(b[0].id):1e6))||a[1]-b[1]).map(x=>x[0])}}
  cfg.secciones.forEach(s=>{s.items=(s.items||[]).filter(i=>!(e.bajas||[]).includes(i.id)).map(i=>{const o=(e.items||{})[i.id];if(!o)return i;const n={...i};if(o.nombre)n.nombre=o.nombre;if(o.desc!==undefined)n.desc=o.desc;if(o.precio!=null)n.precio=o.precio;if(o.vp&&n.variantes)n.variantes=n.variantes.map(v=>o.vp[v.n]!=null?{...v,p:o.vp[v.n]}:v);if(o.off)n.agotado=true;return n});
   (e.altas||[]).filter(a=>a.seccion===s.id).forEach(a=>s.items.push({id:a.id,nombre:a.nombre,desc:a.desc,precio:a.precio}))})}}catch(_){}
@@ -89,6 +90,13 @@ SECS.forEach(s=>s.items.forEach(it=>ITEMS.set(it.id,{it,sec:s})));
 const DET=id=>{const x=ITEMS.get(id);return ED.has(id)||!!(x&&(x.it.foto||(CON&&x.it.desc&&x.it.desc.length>60&&x.sec.ficha!==false)))};
 if(PEDCTX&&PEDON)try{PED=(await import('/js/pedido-ui.js')).crear({...PEDCTX,esc,fmt,track,ITEMS,mozo:(R.mozo&&R.mozo.nombre)||''})}catch(_){PED=null}
 
+// Promociones (módulo opcional): un producto suspendido, quitado, sin esa versión o de una categoría oculta saca la promo entera.
+// Con pedido desde el celular no se ofrecen hasta que Gratto pueda tomarlas con su precio.
+const falta=p=>p.productos.filter(q=>{const x=ITEMS.get(q.id);return !x||x.it.agotado||(q.variante?!(x.it.variantes||[]).some(v=>v.n===q.variante):!!(x.it.variantes||[]).length)});
+{const t=qs.get('promo');if(t&&R.estado)try{const r=await fetch('/api/promos/vista/'+encodeURIComponent(t),{cache:'no-store'}),j=await r.json();PROMO_VISTA=r.ok&&j.slug===R.estado?{promo:j.promo}:{error:j.error||'No pudimos abrir la vista previa.'}}catch(_){PROMO_VISTA={error:'No pudimos abrir la vista previa.'}}}
+PROMOS=PED?[]:PROMOS.filter(p=>!falta(p).length);
+const PROMO_DE=new Map();PROMOS.forEach((p,i)=>p.productos.forEach(q=>{if(!PROMO_DE.has(q.id))PROMO_DE.set(q.id,i)}));
+
 // ── marcado ──
 const LEAF='<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 29V16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/><path d="M16 18C9 18 5.5 12.5 6 5c6.500.5 10 4.500 10 13Z" fill="currentColor"/><path d="M16 16c0-7 3.500-11 9.500-11.500C26 10.500 23 16 16 16Z" fill="currentColor" opacity=".8"/></svg>';
 const ARR='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -96,7 +104,7 @@ const chev=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" strok
 const vr=it=>(it.variantes||[]).filter(v=>v.p!=null&&v.p!=='').map(v=>`<li><span>${esc(v.n)}</span><b>${esc(fmt(v.p))}</b>${PED?PED.btn(it,v):''}</li>`).join('');
 const itemHTML=(it,s)=>{const e=DET(it.id),v=vr(it),h=`#/${esc(s.id)}/${esc(it.id)}`,th=it.foto&&!CON?`<img class="th"${/^\d{1,2}\/\d{1,2}$/.test(R.miniatura||'')?` style="aspect-ratio:${R.miniatura}"`:''} src="${esc(imgSrc(it.foto.src,320))}"${imgAttr(it.foto.src)} alt="" loading="lazy" decoding="async" onerror="this.remove()">`:'';
 const go=PED?(it.variantes?'<span class="add-vacio"></span>':PED.btn(it)):`<span class="go" aria-hidden="true">${(e&&!ED.has(it.id))?chev('M9 5l7 7-7 7'):''}</span>`;const ico=e&&!ED.has(it.id);
-return `<article class="it${e?' ed':''}${th?' cf':(CON?'':' nf')}${it.agotado?' agotado':''}" id="it-${esc(it.id)}"><div class="r"><h3>${e?`<a class="pl" href="${h}">${esc(it.nombre)}</a>`:esc(it.nombre)}</h3>${it.agotado?'<span class="ag">Agotado</span>':(it.variantes?'':`<span class="p">${esc(fmt(it.precio))}</span>`)}${go}</div>${(!CON||!e)&&(it.resumen||it.desc)?`<p class="d">${esc(it.resumen||it.desc)}</p>`:''}${v?`<ul class="vr">${v}</ul>`:''}${e&&!ico?`<a class="mas" href="${h}" tabindex="-1" aria-hidden="true">${ED.has(it.id)?'Historia y maridaje':'Ver el plato'} ${ARR}</a>`:''}${th}</article>`};
+return `<article class="it${e?' ed':''}${th?' cf':(CON?'':' nf')}${it.agotado?' agotado':''}" id="it-${esc(it.id)}"><div class="r"><h3>${e?`<a class="pl" href="${h}">${esc(it.nombre)}</a>`:esc(it.nombre)}</h3>${it.agotado?'<span class="ag">Agotado</span>':(it.variantes?'':`<span class="p">${esc(fmt(it.precio))}</span>`)}${go}</div>${(!CON||!e)&&(it.resumen||it.desc)?`<p class="d">${esc(it.resumen||it.desc)}</p>`:''}${v?`<ul class="vr">${v}</ul>`:''}${e&&!ico?`<a class="mas" href="${h}" tabindex="-1" aria-hidden="true">${ED.has(it.id)?'Historia y maridaje':'Ver el plato'} ${ARR}</a>`:''}${PROMO_DE.has(it.id)?`<button class="vpromo" data-promo="${PROMO_DE.get(it.id)}" aria-haspopup="dialog">Ver promo</button>`:''}${th}</article>`};
 const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 const reel=r=>{if(!r||!r.src)return'';const u=x=>ext(x)?x:dir+x;return `<div class="reel"><video src="${esc(u(r.src))}"${r.poster?` poster="${esc(u(r.poster))}"`:''} muted loop playsinline preload="metadata"${RM?' controls':' autoplay'} aria-label="${esc(r.titulo||'Video')}"></video>${r.titulo?`<p class="rt">${esc(r.titulo)}</p>`:''}</div>`};
 const pant=r=>{const u=x=>ext(x)?x:dir+x;return `<figure class="pant"><video src="${esc(u(r.src))}"${r.poster?` poster="${esc(u(r.poster))}"`:''} muted loop playsinline preload="none" aria-label="${esc(r.titulo||'Video')}"${r.foco?` style="object-position:${esc(r.foco)}"`:''}${RM?' controls':''}></video>${r.titulo?`<figcaption>${esc(r.titulo)}</figcaption>`:''}</figure>`};
@@ -232,7 +240,8 @@ function apply({animate=true,focus=false}={}){
 function nav(cat,item,{focus=false}={}){const want=url(cat,item);if(location.hash===want)return;
  history.pushState({app:1,ov:!!(item&&DET(item))},'',want);apply({animate:true,focus})}
 function reveal(id){const s=H[cur].el,it=$('#it-'+CSS.escape(id),s);if(!it)return;s.scrollTop=Math.max(0,it.offsetTop-90);it.classList.remove('hl');void it.offsetWidth;it.classList.add('hl');setTimeout(()=>it.classList.remove('hl'),2500)}
-addEventListener('popstate',()=>apply({animate:true}));
+let PROMO=null;
+addEventListener('popstate',()=>{if(PROMO&&PROMO.atras())return;apply({animate:true})});
 addEventListener('resize',()=>{if(!endFn)layout()});
 
 // ── capa de plato: historia → vino → volver a la carta ──
@@ -271,10 +280,11 @@ document.addEventListener('click',e=>{
  if(t.closest('[data-share]')){share();return}
  if(t.closest('#bmenu')){fullOpen?closeFull():openFull();return}
  if(t.closest('[data-closefull]')){closeFull();bmenu.focus();return}
+ const vp=t.closest('[data-promo]');if(vp){if(PROMO)PROMO.abrir(+vp.dataset.promo);return}
  const m=t.closest('.marian a[href^="http"]');if(m)track('marian_click',{href:m.href})},true);
 capa.addEventListener('toggle',e=>{if(e.target.matches('details.vino')&&e.target.open)track('vino_consultado',{item:overlayItem})},true);
 capa.addEventListener('play',()=>track('video_play',{item:overlayItem}),true);
-document.addEventListener('keydown',e=>{if(document.querySelector('.ped.on'))return;
+document.addEventListener('keydown',e=>{if(document.querySelector('.ped.on,.promo'))return;
  if(e.key==='Escape'){if(fullOpen){closeFull();bmenu.focus();e.preventDefault()}else if(overlayItem!=null){closeCapaUser();e.preventDefault()}return}
  if(e.key==='Tab'&&(fullOpen||overlayItem!=null)){const box=fullOpen?full:capa,f=$$('a[href],button:not([disabled]),summary,video[controls]',box).filter(x=>x.offsetParent!==null&&x.getAttribute('tabindex')!=='-1');
   if(f.length&&!box.contains(document.activeElement)){f[0].focus();e.preventDefault()}
@@ -288,4 +298,10 @@ layout();
 const first=parse(location.hash);if(first.item&&DET(first.item)&&!history.state)deepItem=first.item;
 apply({animate:false});
 track('abierta',{ruta:location.hash||'#/'});
+if(PROMOS.length||PROMO_VISTA)try{
+ const css=document.createElement('link');css.rel='stylesheet';css.href='/css/promos.css';document.head.appendChild(css);
+ PROMO=(await import('/js/promos.js')).crear({promos:PROMOS,vista:PROMO_VISTA,falta,ITEMS,esc,fmt,track,app,clave:'promo:'+R.estado,
+  // Espera si el cliente está leyendo otra cosa: ficha, índice, reseña, aviso al mozo, portada o un deslizamiento en curso.
+  libre:()=>overlayItem==null&&!fullOpen&&!dg&&!endFn&&!document.querySelector('.pt,.resena.pop:not([hidden]),.pmozo:not([hidden])')});
+}catch(_){}
 })();

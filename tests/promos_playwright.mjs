@@ -1,0 +1,82 @@
+// Módulo Promociones en el navegador: backoffice, vista previa y popup. Uso:
+//   BASE=http://localhost:8790 SLUG=<carta con prm: activo> TOKEN=<acceso del comercio> CAPTURAS=/tmp/caps node tests/promos_playwright.mjs
+// Necesita un `wrangler dev --local` con esa carta cargada en el KV local y sin promos. Nunca apuntarlo a producción.
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);let pw;try{pw=require('playwright')}catch(_){pw=require(process.env.PLAYWRIGHT||'/opt/node22/lib/node_modules/playwright')}
+const {chromium,devices}=pw,{BASE='http://localhost:8790',SLUG='kaldi-cafe-promos',TOKEN='d'.repeat(40),CAPTURAS}=process.env;
+if(!/^http:\/\/(localhost|127\.)/.test(BASE))throw new Error('solo contra un servidor local');
+let ok=0,mal=0;const es=(c,t)=>{c?ok++:(mal++,console.log('  FALLA',t))};
+const nav=await chromium.launch(),errores=[];
+const contexto=async(o={})=>{const c=await nav.newContext({...devices['iPhone 13'],defaultBrowserType:undefined,...o});await c.route(u=>!u.href.startsWith(BASE),r=>r.abort());c.on('weberror',e=>errores.push(e.error().message));return c};
+const foto=(p,n)=>CAPTURAS?p.screenshot({path:`${CAPTURAS}/${n}.png`}):null;
+const H={authorization:'Bearer '+TOKEN,'content-type':'application/json'};
+const op=(ruta,b)=>fetch(BASE+ruta,{method:'POST',headers:H,body:JSON.stringify(b)}).then(r=>r.json());
+const CART=await(await fetch(`${BASE}/${SLUG}/resto.json`)).json(),PR=CART.secciones.flatMap(s=>s.items).filter(i=>typeof i.precio==='number'&&!i.variantes);
+const conDesc=PR.find(i=>i.desc||i.resumen),otro=PR.find(i=>i!==conDesc&&!i.desc&&!i.resumen);
+
+// ── backoffice ──
+const cb=await contexto(),b=await cb.newPage();await b.goto(`${BASE}/herramienta/#t=${TOKEN}`);
+await b.click('[data-p="promos"]');es(await b.getByText('Todavía no armaste ninguna promo').isVisible(),'panel vacío');
+await b.click('[data-a="pr-nue"]');
+const elegir=async i=>{await b.fill('#prB',i.nombre);await b.click(`#prL [data-id="${i.id}"]`)};
+await b.fill('#prT','Promo Desayuno');await b.fill('#prX','De 8 a 11 h');await elegir(conDesc);await elegir(otro);await b.click('#prE .el:nth-child(2) [data-c="1"]');await b.fill('#prB','');
+const suma=conDesc.precio+2*otro.precio;await b.fill('#prP',String(suma));
+es((await b.textContent('#prR')).includes('no sale menos'),'avisa si no es más barata, sin impedirlo');
+await b.fill('#prP','9900');es((await b.textContent('#prR')).includes(suma.toLocaleString('de-DE')),'muestra la suma de referencia');
+await foto(b,'1-backoffice-editar');
+const [vp]=await Promise.all([cb.waitForEvent('page'),b.click('#prVer')]);await vp.waitForSelector('.promo.on');
+es((await vp.textContent('.pa')).includes('Vista previa'),'la vista previa abre la carta con el popup');await vp.waitForTimeout(400);await foto(vp,'2-vista-previa');await vp.close();
+es((await(await fetch(`${BASE}/api/estado/${SLUG}`)).json()).promos.length===0,'la vista previa no publica');
+await b.click('#prPub');await b.waitForSelector('.pr .es.si');es(await b.getByText('Promo Desayuno',{exact:true}).isVisible(),'publicada y activa');
+await b.click('[data-a="pr-nue"]');await elegir(PR.find(i=>i!==otro&&i!==conDesc));await b.fill('#prP','5000');await b.click('#prPub');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===2);
+await b.waitForTimeout(3400);await foto(b,'3-backoffice-lista');
+
+// ── carta ──
+const abrir=async(c,h='')=>{const p=await c.newPage();await p.clock.install();await p.goto(`${BASE}/${SLUG}/${h}`);await p.waitForSelector('.hoja');await p.waitForTimeout(500);await p.clock.runFor(4000);return p};
+const hay=async p=>{await p.clock.runFor(100);return await p.locator('.promo.on').count()>0}; // el reloj está simulado: hay que avanzarlo
+let c=await contexto(),p=await abrir(c);
+await p.clock.runFor(20000);es(!await hay(p),'a los 24 s todavía no aparece');await p.clock.runFor(8000);es(await hay(p),'aparece a los 30 s');
+await p.clock.runFor(600);const tx=await p.innerText('.ph.on');es(tx.includes('Promo Desayuno')&&tx.includes('$9.900')&&tx.includes('2 × '+otro.nombre),'título, precio del conjunto y cantidades');
+es(!tx.includes(conDesc.precio.toLocaleString('de-DE')),'sin precios individuales');es(await p.locator('.promo s,.promo del').count()===0,'sin precio tachado');
+es(await p.locator('.ph.on details').count()===1,'«Ver descripción» solo donde hay descripción');
+await p.click('.ph.on summary');es(await p.locator('.ph.on details p').isVisible(),'despliega la descripción');await foto(p,'4-popup-con-titulo');
+const cat=p.url();await p.keyboard.press('ArrowRight');es((await p.getAttribute('.ph.on','data-i'))==='1'&&p.url()===cat,'pasa de promo sin cambiar de categoría');
+await p.clock.runFor(400);await foto(p,'5-popup-sin-titulo');
+{const x=await p.locator('.pg').boundingBox();await p.mouse.move(x.x+60,x.y+40);await p.mouse.down();await p.mouse.move(x.x+220,x.y+44,{steps:5});await p.mouse.up();es((await p.getAttribute('.ph.on','data-i'))==='0'&&p.url()===cat&&await hay(p),'se desliza entre promos')}
+await p.clock.runFor(100);await p.click('[data-px]');es(!await hay(p),'cierra con la X');await p.clock.runFor(60000);es(!await hay(p),'no vuelve en la visita');
+await p.reload();await p.waitForSelector('.hoja');await p.clock.runFor(40000);es(!await hay(p),'tampoco al recargar');
+const secDe=i=>CART.secciones.find(s=>s.items.includes(i)).id;
+await p.goto(`${BASE}/${SLUG}/#/${secDe(otro)}`);await p.reload();await p.waitForSelector(`#it-${otro.id} .vpromo`);await p.clock.runFor(1000);
+es((await p.innerText(`#it-${otro.id} .p`)).includes(otro.precio.toLocaleString('de-DE')),'el producto conserva su precio');
+await p.locator(`#it-${otro.id}`).scrollIntoViewIfNeeded();await foto(p,'6-lista-ver-promo');
+const y=await p.evaluate(()=>[...document.querySelectorAll('.hoja')].find(h=>!h.inert).scrollTop);
+await p.click(`#it-${otro.id} .vpromo`);es(await hay(p),'«Ver promo» abre el popup');
+await p.keyboard.press('Escape');es(!await hay(p),'cierra con Escape');
+await p.click(`#it-${otro.id} .vpromo`);await p.clock.runFor(400);await p.mouse.click(8,8);es(!await hay(p),'cierra tocando afuera');
+es(await p.evaluate(()=>[...document.querySelectorAll('.hoja')].find(h=>!h.inert).scrollTop)===y,'al cerrar queda en el mismo lugar');await c.close();
+
+// Atrás sin CloseWatcher (iPhone)
+c=await contexto();await c.addInitScript(()=>{delete window.CloseWatcher});p=await abrir(c,'#/'+secDe(otro));await p.click(`#it-${otro.id} .vpromo`);const u=p.url();await p.goBack();await p.clock.runFor(400);es(!await hay(p)&&p.url()===u&&await p.locator('.hoja').count()>0,'Atrás cierra el popup sin salir de la carta');
+await p.click(`#it-${otro.id} .vpromo`);await p.click('[data-px]');await p.waitForTimeout(150);es(!await hay(p)&&p.url()===u,'la X limpia el historial');await c.close();
+
+// No interrumpe
+c=await contexto();const conFicha=CART.secciones.flatMap(s=>s.items.map(i=>({s,i}))).find(x=>x.i.foto);
+if(conFicha){p=await abrir(c,`#/${conFicha.s.id}/${conFicha.i.id}`);es(await p.locator('.capa.on').count()===1,'ficha abierta');await p.clock.runFor(45000);es(!await hay(p),'no tapa una ficha abierta');await p.locator('.capa [data-close]').first().click();await p.clock.runFor(2000);es(await hay(p),'aparece al cerrar la ficha')}await c.close();
+
+// Disponibilidad: falta un producto → se oculta la promo entera
+const visibles=async()=>{const c=await contexto(),p=await abrir(c),n=await p.locator('.vpromo').count();await c.close();return n};
+const base=await visibles();es(base===3,'tres productos con «Ver promo»');
+await op('/api/op',{op:'suspender',id:otro.id});es(await visibles()===1,'suspender un producto oculta la promo entera');
+await b.reload();await b.click('[data-p="promos"]');es(await b.getByText('No se muestra: '+otro.nombre+' está suspendido.').isVisible(),'el backoffice dice por qué');await foto(b,'7-backoffice-aviso');
+await op('/api/op',{op:'reactivar',id:otro.id});es(await visibles()===3,'vuelve al reactivarlo');
+await op('/api/op',{op:'catOcultar',id:secDe(otro)});es(await visibles()<=1,'ocultar la categoría la oculta');await op('/api/op',{op:'catMostrar',id:secDe(otro)});es(await visibles()===3,'vuelve al mostrarla');
+await op('/api/op',{op:'precio',id:otro.id,precio:12345});const pp=(await(await fetch(`${BASE}/api/estado/${SLUG}`)).json()).promos[0].precio;es(pp===9900,'cambiar un precio de la carta no cambia el de la promo');await op('/api/op',{op:'deshacer'});
+
+// Desactivar y deshacer desde la pantalla
+await b.reload();await b.click('[data-p="promos"]');await b.click('.pr:first-of-type [data-a="pr-des"]');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===1);es(await visibles()===1,'desactivar tiene efecto directo');
+await b.click('[data-a="pr-und"]');await b.click('.pq .ok');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===2);es(true,'deshacer');
+
+// Pantalla chica y movimiento reducido
+c=await contexto({viewport:{width:320,height:480},reducedMotion:'reduce'});p=await abrir(c);await p.clock.runFor(30000);const m=await p.locator('.pc').boundingBox();es(m&&m.y>=0&&m.y+m.height<=480&&m.x>=0&&m.x+m.width<=320,'entra en una pantalla chica');es(await p.evaluate(()=>getComputedStyle(document.querySelector('.pc')).transitionDuration)==='0s','respeta «reducir movimiento»');await foto(p,'8-popup-chico');await c.close();
+es(!errores.length,'sin errores de JavaScript: '+errores.join(' | '));
+await nav.close();console.log(`${ok} bien, ${mal} mal`);process.exit(mal?1:0);

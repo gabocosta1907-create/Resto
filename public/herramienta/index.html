@@ -74,6 +74,7 @@ try{who=await api('/api/yo')}catch(e){app.innerHTML='<div class="cent"><b>No ten
 base=await (await fetch('/'+who.slug+'/resto.json')).json();
 let conf=[];async function cargarConf(){try{conf=who.marian&&who.marian.estado==='vinculado'?((await api('/api/portal/confirmaciones')).pedidos||[]):[]}catch(e){conf=[]}}
 await cargarConf();
+let promos=null;
 async function cargar(){est=await (await fetch('/api/estado/'+who.slug,{cache:'no-cache'})).json();pintar()}
 const DEST={cocina:'Cocina',cafeteria:'Cafetería',mozo:'Lo sirve el mozo'};
 const destOpts=(act,vacio)=>`<option value=""${!act?' selected':''}>${vacio}</option>`+Object.keys(DEST).map(k=>`<option value="${k}"${act===k?' selected':''}>${DEST[k]}</option>`).join('');
@@ -113,6 +114,7 @@ function pintar(){
    <div class="s">${i.v.length?i.v.map(v=>esc(v.n)+' '+fmt(v.p)).join(' · '):(i.p!=null?fmt(i.p):'')}</div>
    <div class="acc"><button data-a="editar">Editar</button><button class="q" data-a="quitar">Quitar</button></div></div>`});cart+='</div>'}});
   h+=pn('carta','Carta',secs().filter(s=>!s.oculta).length+' categorías',false,cart,'<button class="ad ncb" data-a="catnueva" aria-label="Nueva categoría" title="Nueva categoría">+</button>');
+ if(promos)h+=promos.panel();
  if(who.agente)h+=pn('hist','Conversación con el Agente',hist.length||'',false,hist.length?hist.map(x=>`<div class="hi ${x.k}"><small>${esc(x.h)}</small><p>${x.k==='yo'?'<b>Vos:</b> ':x.k==='ok'?'<b>Hecho:</b> ':'<b>Agente:</b> '}${esc(x.txt)}</p></div>`).join('')+'<button class="lim" data-a="limpiar">Borrar conversación</button>':'<div class="vac">Todavía no hablaste con el Agente hoy.</div>');
 
  {const ap=!!who.apoyo,nh=who.hojas||0,on=!!who.gratto,paso=(ok,t,d)=>`<div style="display:flex;gap:10px;margin:12px 0;align-items:flex-start"><b style="flex:0 0 22px;height:22px;border-radius:50%;background:${ok?'#2F5D50':'#D9D3C6'};color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px">${ok?'✓':''}</b><div style="flex:1"><b>${t}</b><div style="opacity:.8;margin-top:2px">${d}</div></div></div>`;
@@ -141,7 +143,7 @@ async function op(b){try{const r=await api('/api/op',{method:'POST',body:JSON.st
 const buscar=id=>{for(const s of secs()){const x=lista(s).find(i=>i.id===id);if(x)return x}};
 app.addEventListener('click',async e=>{
  if(e.target.id==='und'){if(await pregunta('¿Deshacer el último cambio?','Deshacer'))op({op:'deshacer'});return}
- const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,row=b.closest('.it,.sus'),id=row&&row.dataset.id,it=id&&buscar(id);
+ const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a;if(a.startsWith('pr-'))return promos.click(a,b);const row=b.closest('.it,.sus'),id=row&&row.dataset.id,it=id&&buscar(id);
  if(a==='suspender'||a==='reactivar')return op({op:a,id});
  if(a==='quitar')return dlg(`<h3>¿Quitar «${esc(it.n)}» de la carta?</h3><p>Se puede deshacer desde el botón Deshacer.</p><div class="row"><button data-x>Cancelar</button><button class="go" id="ok">Quitar</button></div>`,()=>$('#ok').onclick=()=>{$('#dlg').classList.remove('on');op({op:'quitar',id})});
  if(a==='catnueva')return dlg(`<h3>Nueva categoría</h3><input id="cn" placeholder="Nombre, ej. Promos" maxlength="60"><div class="row"><button data-x>Cancelar</button><button class="go" id="ok">Crear</button></div>`,()=>{$('#cn').focus();$('#ok').onclick=()=>{const t=$('#cn').value.trim();if(!t)return toast('Escribí el nombre');$('#dlg').classList.remove('on');panelAb.add('carta');op({op:'catCrear',titulo:t})}});
@@ -224,6 +226,7 @@ function propuesta(r,porVoz){
   logh('ok',falla?`${n} hecho(s); falló uno: ${falla}`:ops.map(o=>o.txt).join('; '));pintar();$('#agt').value='';if(rep&&!falla){dlg(`<h3>Pedido armado</h3><p>Quedó cargado en tu borrador del portal de Marian${rep.total?' (el borrador suma '+fmt(rep.total)+')':''}. Todavía no se envió: revisalo, elegí la fecha de entrega y tocá Enviar.</p>${(rep.problemas||[]).length?'<p style="color:#B3402F">Ojo: '+rep.problemas.map(esc).join('; ')+'</p>':''}<div class="row"><button data-x>Después</button><button class="go" id="irp">Abrir el portal</button></div>`,()=>{$('#irp').onclick=()=>{abrirMarian(window.open('','_blank'));$('#dlg').classList.remove('on')}})}if(!(rep&&!falla)&&!(ops.length===1&&ops[0].op==='abrir_portal'&&!falla))toast(falla?`Hice ${n} y falló uno: ${falla}`:(rep&&n===1?'Listo. El pedido a Marian es un borrador: no se envía hasta que lo confirmes en el portal.':n===1?'Listo. Podés deshacerlo con «Deshacer».':`Listo: ${n} cambios. «Deshacer» los revierte de a uno.`))}});
 }
 if(who.agente)initAg();
-cargar();
+await cargar();
+if(who.promos)try{promos=await (await import('/js/herramienta-promos.js')).crear({api,esc,fmt,toast,dlg,pregunta,pn,secs,lista,repintar:pintar});pintar()}catch(e){toast('No se pudo cargar Promociones: '+e.message)}
 })();
 </script></body></html>

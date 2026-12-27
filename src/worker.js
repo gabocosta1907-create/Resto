@@ -1,5 +1,6 @@
 // Resto · API de estado por comercio (etapa A de HERRAMIENTA-apoyo-comercio.md)
 // Todo lo que no es /api/* lo sirven los assets estáticos (run_worker_first solo para /api/*).
+import {crearPromos} from './promos.js';
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...h}});
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const SLUG=/^[a-z0-9-]{2,40}$/;
@@ -141,6 +142,9 @@ async function servirKV(env,req,p){
   return m[2]==='/resto.json'?jsonRes(c):plantilla(env,req,c);
 }
 
+// ───────── Promociones ─────────
+const PROMOS=crearPromos({J,txt,bit,carta,aleatorio});
+
 // ───────── Operadores, operador responsable por comercio y bitácora ─────────
 // Quién actúa lo declara el Agente (cabecera x-actor) y solo se acepta con el token del equipo, que solo tiene el servidor del Agente.
 // Sin cabecera = el equipo/administrador (así sigue funcionando /equipo/).
@@ -175,6 +179,17 @@ async function equipo(env,req,p,q){
     if(typeof b.on!=='boolean')return J({error:'falta on true/false'},400);
     await activarGratto(slug,b.on);await bit(env,A,b.on?'gratto.habilitar':'gratto.cortar',slug);
     return J({ok:true,slug,gratto:b.on});
+  }
+  // Promociones es un módulo opcional del backoffice: lo activa o desactiva el operador de la carta (o el administrador) con el check del Agente.
+  // Apagarlo oculta las promos en la carta y el panel en la herramienta, pero no borra nada.
+  if(req.method==='POST'&&p==='/api/equipo/promos'){
+    if(!SLUG.test(slug))return J({error:'dirección inválida'},400);
+    if(!(await puede(slug)))return NOES;
+    if(typeof b.on!=='boolean')return J({error:'falta on true/false'},400);
+    if(b.on&&!(await carta(env,req,slug)))return J({error:'no existe una carta con esa dirección'},404);
+    await env.ESTADO.put('prm:'+slug,JSON.stringify({on:b.on,t:new Date().toISOString(),por:A.id}));
+    await bit(env,A,b.on?'promos.habilitar':'promos.cortar',slug);
+    return J({ok:true,slug,promos:b.on});
   }
   // Entrar como apoyo: el operador (de la carta) o el administrador abre la herramienta o el Gratto del comercio con un acceso propio y corto,
   // sin tocar ni anular el link del dueño. Queda en la bitácora. Vale 2 h y deja de valer si el dueño (o el equipo) cambia su acceso o se anula la carta.
@@ -234,9 +249,9 @@ async function equipo(env,req,p,q){
     const hj={};for(const h of await hojasDe(env))if(h.slug)(hj[h.slug]=hj[h.slug]||[]).push({c:h.codigo,t:h.tipo,d:h.desde});
     const G=(k,t)=>env.ESTADO.get(k,t);
     const res=await Promise.all([...sl].map(async s=>{if(!SLUG.test(s))return null;const ow=await own(s);if(!A.admin&&!(ow&&ow.op===A.id))return null;const pb=pubs[s];
-      const [c,asis,gr,im,pm,pmq,bd,wa]=await Promise.all([(pb?G(`cv:${s}:${pb.n}`,'json'):carta(env,req,s)).catch(()=>null),agOn(env,s),G('gr:'+s,'json'),G('im:'+s,'json'),G('pm:'+s),G('pmq:'+s,'json'),pb?G('bd:'+s,'json'):null,G('wa:'+s)]);
+      const [c,asis,gr,im,pm,pmq,bd,wa,prm]=await Promise.all([(pb?G(`cv:${s}:${pb.n}`,'json'):carta(env,req,s)).catch(()=>null),agOn(env,s),G('gr:'+s,'json'),G('im:'+s,'json'),G('pm:'+s),G('pmq:'+s,'json'),pb?G('bd:'+s,'json'):null,G('wa:'+s),PROMOS.activo(env,s)]);
       const bv=bd&&pb&&bd.n!==pb.n?await G(`cv:${s}:${bd.n}`):null;
-      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:pm||null,whatsapp:(()=>{if(!wa)return null;try{const o=JSON.parse(wa);return o&&typeof o==='object'?o:{n:String(o),nombre:'',rol:''}}catch(e){return null}})(),pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
+      return {slug:s,n:pb?pb.n:null,prev:pb&&pb.prev||null,borrador:bv?{n:bd.n,vista:`/p/${bd.tok}/`,t:bd.t}:null,nombre:c&&c.resto&&c.resto.nombre,fija:!pb,asistente:asis,gratto:!!((gr||{}).on),promos:prm,imagenes:(im||{}).modo||'off',marian:!!pm,marianMail:pm||null,whatsapp:(()=>{if(!wa)return null;try{const o=JSON.parse(wa);return o&&typeof o==='object'?o:{n:String(o),nombre:'',rol:''}}catch(e){return null}})(),pendiente:(pmq||{}).mail||null,hojas:hj[s]||[],op:ow&&ow.op?{id:ow.op,nombre:ow.nombre}:null}}));
     const out=res.filter(Boolean);
     return J(out);
   }
@@ -368,7 +383,7 @@ async function equipo(env,req,p,q){
     const n=Number(await env.ESTADO.get('cn:'+slug,'json'))||0;let borr=0;
     for(const k of (await env.ESTADO.list({prefix:`cv:${slug}:`})).keys){await env.ESTADO.delete(k.name);borr++}
     for(const k of (await env.ESTADO.list({prefix:'pv:'})).keys){const v=await env.ESTADO.get(k.name,'json');if(v&&v.slug===slug)await env.ESTADO.delete(k.name)}
-    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:','bd:','wa:'])await env.ESTADO.delete(k+slug);
+    for(const k of ['cn:','own:','anu:','gr:','im:','agoff:','bd:','wa:','pr:','prm:'])await env.ESTADO.delete(k+slug);
     await bit(env,A,'carta.eliminar',slug,{versiones:borr,n,todo:b.todo===true,hojas:lib});
     return J({ok:true,versiones:borr,hojasLiberadas:lib.length});
   }
@@ -757,9 +772,10 @@ const app={
     try{
       let m;
       if(req.method==='GET'&&(m=p.match(/^\/api\/estado\/([a-z0-9-]{2,40})$/))){
-        const e=await env.ESTADO.get('est:'+m[1],'json');
-        return J(e?pub(e):pub(vacio()),200,{'cache-control':'no-cache'});
+        const [e,promos]=await Promise.all([env.ESTADO.get('est:'+m[1],'json'),PROMOS.publicas(env,m[1])]);
+        return J({...pub(e||vacio()),promos},200,{'cache-control':'no-cache'});
       }
+      if(req.method==='GET'&&(m=p.match(/^\/api\/promos\/vista\/([a-f0-9]{32})$/)))return PROMOS.vista(env,m[1]);
       // Gratto consulta acá (por conexión interna entre Workers): si está activado para una carta, y de qué carta es el token del backoffice que le llegó.
       if(req.method==='GET'&&p==='/api/gratto/estado'){const s=u.searchParams.get('slug')||'';const g=SLUG.test(s)&&await env.ESTADO.get('gr:'+s,'json');const ct=SLUG.test(s)&&await env.ESTADO.get('ct:'+s);
         // «gen» identifica la generación de accesos del PERSONAL. Es un contador propio (pg): cambiar la llave del dueño no lo toca; solo «Anular todos los accesos del personal».
@@ -786,7 +802,7 @@ const app={
         let marian=null;
         if(q.rol==='comercio'&&env.RESTO_SVC_KEY){const pm=await env.ESTADO.get('pm:'+slug),pq=await env.ESTADO.get('pmq:'+slug,'json');marian={estado:pm?'vinculado':(pq?'pendiente':'ninguno'),mail:pq&&pq.mail||null}}
         const gr=(q.rol==='comercio'||q.rol==='supervisor')?await env.ESTADO.get('gr:'+slug,'json'):null;const sup=q.rol==='comercio'?!!(await env.ESTADO.get('st:'+slug)):undefined;
-        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),marian,gratto:!!(gr&&gr.on),supervisor:sup,pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
+        return J({slug,rol:q.rol,agente:!!(env.ANTHROPIC_API_KEY&&await agOn(env,slug)),promos:q.rol==='comercio'?await PROMOS.activo(env,slug):undefined,marian,gratto:!!(gr&&gr.on),supervisor:sup,pausa:q.rol==='comercio'?!!(gr&&gr.on&&gr.pausa):undefined,hojas:q.rol==='comercio'?(await hojasDe(env).catch(()=>[])).filter(h=>h.slug===slug).length:undefined,apoyo:q.apoyo?{nombre:q.apoyo.nombre||q.apoyo.op}:null,imagenes:q.rol==='comercio'?((await env.ESTADO.get('im:'+slug,'json'))||{}).modo||'off':undefined});
       }
       // Puesta en marcha de pedidos por mesa: lo activa quien implementa el servicio (operador o administrador entrando como apoyo). Queda en la bitácora.
       // Activar / desactivar (▶ / ⏸): el comercio empieza o suspende los llamados y pedidos de sus clientes. No corta al personal ni los QR (eso es la llave).
@@ -884,6 +900,7 @@ const app={
         return J({ok:true,total:r.j.pedido&&r.j.pedido.total,problemas:(r.j.problemas||[]).map(x=>x.error).slice(0,5),url:PORTAL(env)+'/b2b/inicio.html'});
       }
       if(p.startsWith('/api/equipo/'))return equipo(env,req,p,q);
+      if(p==='/api/promos')return PROMOS.ruta(env,req,q);
       if(req.method==='GET'&&p==='/api/historial'){
         const e=(await env.ESTADO.get('est:'+slug,'json'))||vacio();
         return J(e.hist.map(h=>({t:h.t,txt:h.txt})).reverse());
