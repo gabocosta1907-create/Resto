@@ -10,7 +10,7 @@ const ESTADO={get:async(k,t)=>{const v=kv.get(k);return v==null?null:t==='json'?
 const env={ESTADO,ASSETS:{fetch:async()=>new Response('',{status:404})}};
 const S='bar',D='d'.repeat(40),SU='s'.repeat(40),EQ='e'.repeat(40);
 const TEMA={fondo:'#FFFFFF',texto:'#111111',acento:'#884422',cabecera:'#111111',cabeceraTexto:'#FFFFFF'};
-const carta={resto:{nombre:'Bar',estado:S,tema:TEMA},secciones:[{id:'a',titulo:'A',items:[{id:'cafe',nombre:'Café',precio:4000},{id:'luna',nombre:'Medialuna',precio:3000},{id:'vino',nombre:'Vino',variantes:[{n:'Copa',p:5000},{n:'Botella',p:20000}]}]}]};
+const carta={resto:{nombre:'Bar',estado:S,tema:TEMA},secciones:[{id:'a',titulo:'A',items:[{id:'cafe',nombre:'Café',precio:4000,foto:{src:'https://media.marianacaci.com/x.jpg',alt:'',ratio:'1/1'}},{id:'luna',nombre:'Medialuna',precio:3000},{id:'vino',nombre:'Vino',variantes:[{n:'Copa',p:5000},{n:'Botella',p:20000}]}]}]};
 kv.set('pub:'+S,JSON.stringify({n:1}));kv.set(`cv:${S}:1`,JSON.stringify(carta));kv.set('cn:'+S,'1');
 kv.set('ct:'+S,sha(D));kv.set('tok:'+sha(D),JSON.stringify({slug:S,rol:'comercio'}));kv.set('tok:'+sha(SU),JSON.stringify({slug:S,rol:'supervisor'}));kv.set('tok:'+sha(EQ),JSON.stringify({slug:'equipo',rol:'equipo'}));
 for(const o of['ana','beto'])kv.set('op:'+o,JSON.stringify({id:o,nombre:o,activo:true}));kv.set('own:'+S,JSON.stringify({op:'ana',nombre:'ana'}));
@@ -53,6 +53,9 @@ await acc({accion:'publicar',id});es((await cliente())[0].precio===7000,'publica
 // Contrato
 for(const[n,x]of Object.entries({'sin productos':{productos:[]},'producto inexistente':{productos:[{id:'nada'}]},'sin precio':{precio:0},'precio con decimales':{precio:10.5},'repetido':{productos:[{id:'cafe'},{id:'cafe'}]},'cantidad 0':{productos:[{id:'cafe',cantidad:0}]},'cantidad 21':{productos:[{id:'cafe',cantidad:21}]},'sin versión':{productos:[{id:'vino'}]},'fecha rota':{vigencia:{hasta:'2026-02-30'}},'fin antes del inicio':{vigencia:{desde:dia(3),hasta:dia(1)}},'9 productos':{productos:Array(9).fill({id:'cafe'})}}))es((await acc({accion:'guardar',promo:P(x)})).s===400,'rechaza '+n);
 es((await acc({accion:'guardar',promo:null})).s===400,'rechaza promo nula');
+// Foto: solo la de un producto de la promo que tenga foto
+es((await acc({accion:'guardar',promo:P({foto:'luna'})})).s===400&&(await acc({accion:'guardar',promo:P({foto:'vino'})})).s===400&&(await acc({accion:'guardar',promo:P({foto:'https://otro.com/a.jpg'})})).s===400,'rechaza fotos ajenas a la promo');
+r=await crear({foto:'cafe'});es((await cliente()).find(p=>p.id===r.id).foto==='cafe','guarda la foto del producto');await acc({accion:'eliminar',id:r.id});
 // Sin título
 r=await crear({titulo:'',texto:'<b>x</b>',productos:[{id:'vino',variante:'Copa'},{id:'cafe'}]});const id2=r.id;
 es(r.j.msg==='Publiqué Vino + Café','sin título se nombra por sus productos');c=await cliente();es(!('titulo' in c[1])&&!/[<>]/.test(c[1].texto),'sin título ni etiquetas HTML');

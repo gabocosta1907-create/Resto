@@ -15,7 +15,7 @@ export function crearPromos({J,txt,bit,carta,aleatorio}){
   const activo=async(env,slug)=>!!((await env.ESTADO.get('prm:'+slug,'json'))||{}).on;
 
   // Lo que recibe el celular del cliente: activas y en fecha, sin borradores ni datos de gestión.
-  const paraCliente=p=>{const o={id:p.id,productos:p.productos,precio:p.precio};if(p.titulo)o.titulo=p.titulo;if(p.texto)o.texto=p.texto;if(p.vigencia&&p.vigencia.hasta)o.hasta=p.vigencia.hasta;return o};
+  const paraCliente=p=>{const o={id:p.id,productos:p.productos,precio:p.precio};if(p.titulo)o.titulo=p.titulo;if(p.texto)o.texto=p.texto;if(p.foto)o.foto=p.foto;if(p.vigencia&&p.vigencia.hasta)o.hasta=p.vigencia.hasta;return o};
   async function publicas(env,slug){
     const [on,e]=await Promise.all([activo(env,slug),leer(env,slug)]);if(!on)return[];
     const hoy=hoyAR();return e.promos.filter(p=>p.activa&&enFecha(p,hoy)).map(paraCliente);
@@ -30,7 +30,7 @@ export function crearPromos({J,txt,bit,carta,aleatorio}){
   async function catalogo(env,req,slug){
     const [base,est]=await Promise.all([carta(env,req,slug),env.ESTADO.get('est:'+slug,'json')]);if(!base)return null;
     const e=est||{},bajas=new Set(e.bajas||[]),m=new Map();
-    for(const s of base.secciones||[])for(const i of s.items||[])if(!bajas.has(i.id))m.set(i.id,{nombre:((e.items||{})[i.id]||{}).nombre||i.nombre,vars:(i.variantes||[]).map(v=>v.n)});
+    for(const s of base.secciones||[])for(const i of s.items||[])if(!bajas.has(i.id))m.set(i.id,{nombre:((e.items||{})[i.id]||{}).nombre||i.nombre,vars:(i.variantes||[]).map(v=>v.n),foto:!!i.foto});
     for(const a of e.altas||[])m.set(a.id,{nombre:a.nombre,vars:[]});
     return m;
   }
@@ -49,6 +49,8 @@ export function crearPromos({J,txt,bit,carta,aleatorio}){
       const cl=JSON.stringify([id,k.variante||'']);if(vistos.has(cl))return{error:`${c.nombre} está repetido: cambiá la cantidad`};
       vistos.add(cl);o.productos.push(k);
     }
+    // La foto es la de uno de los productos de la promo: se guarda cuál, nunca una dirección.
+    if(x.foto){const f=String(x.foto);if(!o.productos.some(q=>q.id===f)||!cat.get(f).foto)return{error:'esa foto ya no está disponible: elegí otra o publicá sin foto'};o.foto=f}
     const n=Number(x.precio);if(!Number.isInteger(n)||n<=0||n>10000000)return{error:'falta el precio de la promo'};o.precio=n;
     const v=x.vigencia||{},g={};
     for(const k of['desde','hasta'])if(v[k]){if(!fechaOk(String(v[k])))return{error:'la fecha no es válida'};g[k]=String(v[k])}

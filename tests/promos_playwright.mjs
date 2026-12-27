@@ -76,6 +76,18 @@ await op('/api/op',{op:'precio',id:otro.id,precio:12345});const pp=(await(await 
 await b.reload();await b.click('[data-p="promos"]');await b.click('.pr:first-of-type [data-a="pr-des"]');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===1);es(await visibles()===1,'desactivar tiene efecto directo');
 await b.click('[data-a="pr-und"]');await b.click('.pq .ok');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===2);es(true,'deshacer');
 
+// Acceso fijo en la barra de categorías
+c=await contexto();p=await abrir(c);{const q=await p.locator('.bpromo').boundingBox(),i=await p.locator('.indice').boundingBox(),t=await p.locator('.tira').boundingBox();es(q&&q.y>=i.y&&q.y+q.height<=i.y+i.height+1&&t.x>=q.x+q.width-1&&q.width>=44&&q.height>=44,'el acceso está dentro de la barra, sin tapar categorías')}
+await p.click('.bpromo');es(await hay(p),'el acceso abre el popup sin esperar');await p.click('[data-px]');await c.close();
+
+// Foto: la de un producto de la promo
+if(conFicha&&!conFicha.i.variantes){await b.click('[data-a="pr-nue"]');await elegir(conFicha.i);es(await b.locator('#prF [aria-pressed=true] img').count()===1,'propone la foto del producto');
+await b.fill('#prP','26000');await foto(b,'12-backoffice-foto');await b.click('#prPub');await b.waitForFunction(()=>document.querySelectorAll('.pr .es.si').length===3);
+const J=(await(await fetch(`${BASE}/api/estado/${SLUG}`)).json()).promos[2];es(J.foto===conFicha.i.id,'guarda de qué producto es la foto');
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64');
+for(const carga of[true,false]){c=await contexto();await c.route(/\.(jpg|webp)/,r=>carga?r.fulfill({body:png,contentType:'image/png'}):r.abort());p=await abrir(c);await p.click('.bpromo');await p.keyboard.press('ArrowLeft');await p.waitForTimeout(300);
+es(await p.locator('.ph.on .pi').count()===(carga?1:0)&&await p.locator('.ph.on[data-f]').count()===(carga?1:0),carga?'muestra la foto':'si la foto no carga, no deja hueco');await c.close()}}
+
 // Pantalla chica y movimiento reducido
 c=await contexto({viewport:{width:320,height:480},reducedMotion:'reduce'});p=await abrir(c);await p.clock.runFor(30000);const m=await p.locator('.pc').boundingBox();es(m&&m.y>=0&&m.y+m.height<=480&&m.x>=0&&m.x+m.width<=320,'entra en una pantalla chica');es(await p.evaluate(()=>getComputedStyle(document.querySelector('.pc')).transitionDuration)==='0s','respeta «reducir movimiento»');await foto(p,'8-popup-chico');await c.close();
 es(!errores.length,'sin errores de JavaScript: '+errores.join(' | '));

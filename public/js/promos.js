@@ -1,10 +1,10 @@
 // Popup de promociones sobre la carta. Lo carga hojas.js solo si hay promos para mostrar (o una vista previa).
-// Se abre solo a los 30 s de carta a la vista, una vez por visita, y vuelve si el comercio publica o cambia una promo.
+// Se abre solo a los 30 s de entrar (cuenta desde que se abre la página y se pausa si el cliente cambia de app), una vez por visita, y vuelve si el comercio publica o cambia una promo.
 const ESPERA=30;
 const huella=p=>{let h=5381;for(const c of JSON.stringify(p))h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 const flecha=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
-export function crear({promos,vista,falta,ITEMS,esc,fmt,track,app,clave,libre}){
+export function crear({promos,vista,falta,ITEMS,esc,fmt,imgSrc,imgAttr,track,app,clave,libre}){
   let caja=null,cual=0,lista=promos,foco=null,cerrojo=null,historial=false;
   const vistas=()=>{try{return JSON.parse(sessionStorage.getItem(clave)||'[]')}catch(_){return[]}};
   const marcar=()=>{try{sessionStorage.setItem(clave,JSON.stringify([...new Set([...vistas(),...promos.map(huella)])]))}catch(_){}};
@@ -13,7 +13,9 @@ export function crear({promos,vista,falta,ITEMS,esc,fmt,track,app,clave,libre}){
   const fecha=f=>{const[,m,d]=f.split('-');return +d+'/'+ +m};
   const producto=q=>{const x=ITEMS.get(q.id);if(!x)return'';const it=x.it,desc=it.desc||it.resumen;
     return `<li><p class="pn">${q.cantidad>1?`${q.cantidad} × `:''}${esc(it.nombre)}${q.variante?` <span>(${esc(q.variante)})</span>`:''}</p>${desc?`<details><summary><span class="dv">Ver descripción</span><span class="do">Ocultar descripción</span></summary><p>${esc(desc)}</p></details>`:''}</li>`};
-  const hoja=(p,i)=>`<div class="ph" data-i="${i}"${p.titulo?'':' data-st'}>${p.titulo?`<h2>${esc(p.titulo)}</h2>`:''}${p.texto?`<p class="pt-x">${esc(p.texto)}</p>`:''}<ul>${p.productos.map(producto).join('')}</ul><p class="pp">${esc(fmt(p.precio))}</p>${p.hasta?`<p class="pv">Válida hasta el ${fecha(p.hasta)}</p>`:''}</div>`;
+  // La foto es la de un producto de la promo. Si no carga, la promo queda como si no tuviera.
+  const foto=p=>{const it=p.foto&&(ITEMS.get(p.foto)||{it:{}}).it,f=it&&(it.fotoFicha||it.foto);return f&&f.src?`<img class="pi" src="${esc(imgSrc(f.src,900))}"${imgAttr(f.src)} alt="${esc(f.alt||'')}" decoding="async" draggable="false" onerror="this.closest('.ph').removeAttribute('data-f');this.remove()">`:''};
+  const hoja=(p,i)=>`<div class="ph" data-i="${i}"${p.titulo?'':' data-st'}${foto(p)?' data-f':''}>${foto(p)}${p.titulo?`<h2>${esc(p.titulo)}</h2>`:''}${p.texto?`<p class="pt-x">${esc(p.texto)}</p>`:''}<ul>${p.productos.map(producto).join('')}</ul><p class="pp">${esc(fmt(p.precio))}</p>${p.hasta?`<p class="pv">Válida hasta el ${fecha(p.hasta)}</p>`:''}</div>`;
 
   function mostrar(i){
     cual=(i+lista.length)%lista.length;const p=lista[cual];
@@ -68,10 +70,10 @@ export function crear({promos,vista,falta,ITEMS,esc,fmt,track,app,clave,libre}){
     const t=setInterval(()=>{if(!libre())return;clearInterval(t);montar(p?[p]:[],0,aviso)},200);
   }else{
     const ya=new Set(vistas()),nueva=promos.findIndex(p=>!ya.has(huella(p)));
-    if(nueva>=0){let s=0;const t=setInterval(()=>{
-      if(document.visibilityState!=='visible')return;
+    if(nueva>=0){let ult=performance.now(),s=document.visibilityState==='visible'?ult:0;const t=setInterval(()=>{
+      const ah=performance.now(),paso=Math.min(ah-ult,1500);ult=ah;if(document.visibilityState!=='visible')return;s+=paso;
       if(caja){clearInterval(t);return}// ya la abrió desde «Ver promo»
-      if(++s>=ESPERA&&libre()){clearInterval(t);abrir(nueva)}},1000)}
+      if(s>=ESPERA*1000&&libre()){clearInterval(t);abrir(nueva)}},250)}
   }
   return{abrir,atras:()=>{if(!caja)return false;const h=historial;quitar();return h}};
 }

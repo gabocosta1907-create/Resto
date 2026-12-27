@@ -11,6 +11,7 @@ const CSS=`.pr{padding:14px 0;border-bottom:1px solid var(--line)}.pr:last-of-ty
 .fm .el button{width:42px;min-height:42px;padding:0;font-size:20px;line-height:1}.fm .el output{min-width:22px;text-align:center;font-weight:700}
 .fm .ls{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:0 0 6px}.fm .ls h4{position:sticky;top:0;margin:0;padding:8px 12px;background:#F6F2E9;font:700 13px system-ui}
 .fm .ls button{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:46px;font-weight:500}.fm .ls button span{flex:1}.fm .ls button small{opacity:.7}
+.fm .fts{display:flex;flex-wrap:wrap;gap:10px}.fm .fts button{width:76px;height:76px;padding:0;border-radius:10px;overflow:hidden;font-size:13px;opacity:.75}.fm .fts button[aria-pressed=true]{outline:3px solid var(--ac);outline-offset:1px;opacity:1}.fm .fts img{width:100%;height:100%;object-fit:cover;display:block}
 .fm .dos{display:flex;gap:10px}.fm .dos>div{flex:1;min-width:0}.fm .ref{margin:-4px 0 6px;font-size:14px;opacity:.8}.fm .bts{flex-wrap:wrap;margin-top:16px}.fm .bts .go{flex:1 0 100%}`;
 
 export async function crear({api,esc,fmt,toast,dlg,pregunta,pn,secs,lista,repintar}){
@@ -55,12 +56,14 @@ export async function crear({api,esc,fmt,toast,dlg,pregunta,pn,secs,lista,repint
     const orig=id?(E.borradores[id]||E.promos.find(p=>p.id===id)):null;if(id&&!orig)return;
     const publicada=!!id&&E.promos.some(p=>p.id===id),c=catalogo(),v=(orig&&orig.vigencia)||{};
     const el=orig?orig.productos.map(q=>({...q})):[];
+    let ft=orig?orig.foto||'':null;// null: todavía no eligió, va la primera disponible; '': sin foto
     const cerrar=()=>$('#dlg').classList.remove('on');
     dlg(`<div class="fm"><h3>${id?'Editar promo':'Nueva promo'}</h3>
       <label for="prT">Título (opcional)</label><input id="prT" maxlength="60" placeholder="Ej: Menú del Día" value="${esc(orig&&orig.titulo||'')}">
       <label for="prX">Texto corto (opcional)</label><input id="prX" maxlength="140" placeholder="Ej: De 8 a 11 h" value="${esc(orig&&orig.texto||'')}">
       <div class="sec">Productos</div><div id="prE"></div>
       <input id="prB" type="search" placeholder="Buscar en tu carta" aria-label="Buscar en tu carta" autocomplete="off" style="margin-top:10px"><div class="ls" id="prL"></div>
+      <div id="prFS" hidden><div class="sec">Foto (opcional)</div><div class="fts" id="prF"></div></div>
       <div class="sec">Precio de la promo</div><input id="prP" inputmode="numeric" aria-label="Precio de la promo" placeholder="Un precio por el conjunto" value="${orig?orig.precio:''}"><p class="ref" id="prR"></p>
       <div class="sec">Fechas (opcional)</div><div class="dos"><div><label for="prD">Desde</label><input id="prD" type="date" value="${esc(v.desde||'')}"></div><div><label for="prH">Hasta</label><input id="prH" type="date" value="${esc(v.hasta||'')}"></div></div>
       <div class="row bts"><button class="go" id="prPub">Publicar</button><button id="prVer">Ver cómo queda</button><button id="prGua">Guardar borrador</button><button data-x>Cerrar</button></div>
@@ -70,17 +73,21 @@ export async function crear({api,esc,fmt,toast,dlg,pregunta,pn,secs,lista,repint
         if(!el.length||ps.includes(null)){r.textContent='';return}
         const s=ps.reduce((a,p,i)=>a+p*el[i].cantidad,0),n=precio();
         r.textContent=`Por separado suman ${fmt(s)}. Solo lo ves vos.`+(n&&n>=s?' La promo no sale menos que eso, pero podés publicarla igual.':'')};
-      const elegidos=()=>{$('#prE').innerHTML=el.length?el.map((q,i)=>{const pb=problema(q,c),p=precioDe(q,c);return `<div class="el" data-i="${i}"><span>${esc(nomQ(q,c))}${p!=null?`<small>${fmt(p)} en la carta</small>`:''}${pb?`<small style="color:var(--no);opacity:1">${esc(pb)}</small>`:''}</span><button data-c="-1" aria-label="${q.cantidad>1?'Uno menos':'Sacar'}">${q.cantidad>1?'−':'×'}</button><output>${q.cantidad}</output><button data-c="1" aria-label="Uno más"${q.cantidad>=20?' disabled':''}>+</button></div>`}).join(''):'<p style="opacity:.7;margin:0">Elegilos de tu carta, acá abajo.</p>';referencia()};
+      const conFoto=()=>[...new Set(el.map(q=>q.id))].map(x=>c.get(x)).filter(x=>x&&x.foto);
+      const fotoAct=()=>{const L=conFoto();return ft===null?(L[0]?L[0].id:''):L.some(x=>x.id===ft)?ft:''};
+      const fotos=()=>{const L=conFoto(),a=fotoAct();$('#prFS').hidden=!L.length;$('#prF').innerHTML=`<button data-f="" aria-pressed="${!a}">Sin foto</button>`+L.map(x=>`<button data-f="${esc(x.id)}" aria-pressed="${x.id===a}" aria-label="Foto de ${esc(x.n)}"><img src="${esc(x.foto)}" alt="" referrerpolicy="no-referrer"></button>`).join('')};
+      const elegidos=()=>{fotos();$('#prE').innerHTML=el.length?el.map((q,i)=>{const pb=problema(q,c),p=precioDe(q,c);return `<div class="el" data-i="${i}"><span>${esc(nomQ(q,c))}${p!=null?`<small>${fmt(p)} en la carta</small>`:''}${pb?`<small style="color:var(--no);opacity:1">${esc(pb)}</small>`:''}</span><button data-c="-1" aria-label="${q.cantidad>1?'Uno menos':'Sacar'}">${q.cantidad>1?'−':'×'}</button><output>${q.cantidad}</output><button data-c="1" aria-label="Uno más"${q.cantidad>=20?' disabled':''}>+</button></div>`}).join(''):'<p style="opacity:.7;margin:0">Elegilos de tu carta, acá abajo.</p>';referencia()};
       const plano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
       const buscar=()=>{const t=plano($('#prB').value.trim());let h='';
         secs().forEach(s=>{if(s.oculta)return;const f=lista(s).filter(i=>!t||plano(i.n).includes(t)).flatMap(i=>(i.v.length?i.v:[null]).map(vr=>({i,vr}))).filter(({i,vr})=>!el.some(q=>q.id===i.id&&(q.variante||'')===(vr?vr.n:'')));
           if(f.length)h+=`<h4>${esc(s.titulo)}</h4>`+f.map(({i,vr})=>{const p=vr?vr.p:i.p;return `<button data-id="${esc(i.id)}"${vr?` data-v="${esc(vr.n)}"`:''}><span>${esc(i.n)}${vr?' ('+esc(vr.n)+')':''}${i.off?'<br><small>Suspendido: la promo no se verá hasta reactivarlo</small>':''}</span><small>${p!=null&&p!==''?esc(typeof p==='number'?fmt(p):p):''}</small></button>`}).join('')});
         $('#prL').innerHTML=h||'<p style="padding:12px;margin:0;opacity:.7">No hay productos con ese nombre.</p>'};
       elegidos();buscar();
+      $('#prF').onclick=e=>{const b=e.target.closest('[data-f]');if(b){ft=b.dataset.f;fotos()}};
       $('#prB').oninput=buscar;$('#prP').oninput=referencia;
       $('#prE').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const i=+b.closest('.el').dataset.i;el[i].cantidad+=+b.dataset.c;if(el[i].cantidad<1)el.splice(i,1);elegidos();buscar()};
       $('#prL').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;if(el.length>=E.topes.productos)return toast(`Una promo lleva hasta ${E.topes.productos} productos`);el.push({id:b.dataset.id,cantidad:1,...(b.dataset.v?{variante:b.dataset.v}:{})});const y=$('#prL').scrollTop;elegidos();buscar();$('#prL').scrollTop=y};
-      const datos=()=>({titulo:$('#prT').value,texto:$('#prX').value,productos:el,precio:precio(),vigencia:{desde:$('#prD').value,hasta:$('#prH').value}});
+      const datos=()=>({titulo:$('#prT').value,texto:$('#prX').value,productos:el,foto:fotoAct(),precio:precio(),vigencia:{desde:$('#prD').value,hasta:$('#prH').value}});
       const guardar=async()=>{const r=await hacer({accion:'guardar',...(id?{id}:{}),promo:datos()});if(r)id=r.id;return r};
       const ocupado=async f=>{const L=[...document.querySelectorAll('.fm .bts button')];L.forEach(x=>x.disabled=true);try{await f()}finally{L.forEach(x=>x.disabled=false)}};
       $('#prGua').onclick=()=>ocupado(async()=>{const r=await guardar();if(r){cerrar();toast('Borrador guardado: tus clientes todavía no lo ven')}});
