@@ -20,7 +20,7 @@ Etapa 1, más la foto de un producto de la promo (subir una foto propia es la et
 - `GET /api/estado/<slug>` entrega solo promos activas y en fecha (Buenos Aires, reloj del servidor).
 - Si un producto está suspendido, quitado, sin esa versión o en una categoría oculta, la promo entera no se muestra (lo resuelve `hojas.js` con la carta ya armada).
 - Con pedido desde el celular activo no se muestran promos, hasta que Gratto las pueda tomar.
-- Popup: a los 20 s de abrir la página, una vez por visita. Espera si el cliente está leyendo una ficha.
+- Popup: a los 10 s de abrir la página, una vez por visita. Espera si el cliente está leyendo una ficha.
 - «Ver promo» aparece en los productos de una promo combinada, no cuando la promo es un solo producto.
 - Acceso fijo: botón «Promo» al comienzo de la barra de categorías, solo si hay promos para mostrar.
 - `foto` guarda el `id` de un producto de la promo que tenga foto, nunca una dirección. Si la foto no carga, el popup queda sin foto.

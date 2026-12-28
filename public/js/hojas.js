@@ -200,12 +200,14 @@ stage.addEventListener('pointerup',e=>endDrag(e,false));
 stage.addEventListener('pointercancel',e=>endDrag(e,true));
 
 (()=>{const b=document.getElementById('bres'),pp=document.getElementById('pres');if(!b||!pp)return;let t;
-const set=v=>{clearTimeout(t);pp.hidden=!v;b.setAttribute('aria-expanded',v?'true':'false');if(v)track&&track('resena_abierta')};
+// data-paso: se abrió solo por pasar el mouse. No frena el popup de promos; si el cliente la toca, sí.
+const set=(v,paso)=>{clearTimeout(t);pp.hidden=!v;pp.toggleAttribute('data-paso',!!paso);b.setAttribute('aria-expanded',v?'true':'false');if(v)track&&track('resena_abierta')};
 b.addEventListener('click',e=>{e.stopPropagation();set(pp.hidden)});
 const fine=matchMedia('(hover:hover)');
-[b,pp].forEach(x=>{x.addEventListener('mouseenter',()=>{if(fine.matches){clearTimeout(t);if(pp.hidden)set(true)}});x.addEventListener('mouseleave',()=>{if(fine.matches)t=setTimeout(()=>set(false),250)})});
+[b,pp].forEach(x=>{x.addEventListener('mouseenter',()=>{if(fine.matches){clearTimeout(t);if(pp.hidden)set(true,true)}});x.addEventListener('mouseleave',()=>{if(fine.matches)t=setTimeout(()=>set(false),250)})});
 document.addEventListener('click',e=>{if(!pp.hidden&&!pp.contains(e.target))set(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pp.hidden){set(false);b.focus()}},true);
+pp.addEventListener('pointerdown',()=>pp.removeAttribute('data-paso'));
 window.addEventListener('hashchange',()=>set(false));})();
 
 (()=>{const b=document.getElementById('bmozo'),pp=document.getElementById('pmozo');if(!b)return;
@@ -303,7 +305,7 @@ if(PROMOS.length||PROMO_VISTA)try{
  const css=document.createElement('link');css.rel='stylesheet';css.href='/css/promos.css';document.head.appendChild(css);
  PROMO=(await import('/js/promos.js')).crear({promos:PROMOS,vista:PROMO_VISTA,falta,ITEMS,esc,fmt,imgSrc,imgAttr,track,app,clave:'promo:'+R.estado,
   // Espera si el cliente está leyendo otra cosa: ficha, índice, reseña, aviso al mozo, portada o un deslizamiento en curso.
-  libre:()=>overlayItem==null&&!fullOpen&&!(dg&&dg.mode)&&!endFn&&!document.querySelector('.pt,.resena.pop:not([hidden]),.pmozo:not([hidden])')});
+  libre:()=>overlayItem==null&&!fullOpen&&!(dg&&dg.mode)&&!endFn&&!document.querySelector('.pt,.resena.pop:not([hidden]):not([data-paso]),.pmozo:not([hidden])')});
  // Acceso fijo: ocupa el comienzo de la barra de categorías, así no tapa nada de la carta.
  if(PROMOS.length){const b=document.createElement('button');b.className='bpromo';b.dataset.promo='0';b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-label',PROMOS.length>1?`Ver las ${PROMOS.length} promociones`:'Ver la promoción');b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12.200V4.500a1 1 0 0 1 1-1h7.700l8.300 8.300a1.400 1.400 0 0 1 0 2l-6.700 6.700a1.400 1.400 0 0 1-2 0Z"/><circle cx="8.200" cy="8.200" r="1.300"/></svg><span>'+(PROMOS.length>1?'Promos':'Promo')+'</span>';tira.parentElement.classList.add('conpromo');tira.before(b)}
 }catch(_){}
